@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Mission;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class MissionController extends Controller
+{
+    public function index(Request $request)
+{
+    // $query = Mission::with(['association.domaine', 'offres.lieu'])
+    //     ->where('statut', 'PUBLIEE');
+
+    $query = Mission::where('statut', 'PUBLIEE');
+
+    /*
+    if ($request->filled('ville')) {
+        $ville = $request->input('ville');
+        $query->whereHas('offres.lieu', function ($q) use ($ville) {
+            $q->where('ville', 'ILIKE', '%' . $ville . '%');
+        });
+    }
+
+    if ($request->filled('categorie')) {
+        $categorie = strtoupper($request->input('categorie'));
+        $query->whereHas('association', function ($q) use ($categorie) {
+            $q->where('codedomaine', $categorie);
+        });
+    }
+    */
+
+    if ($request->filled('disponibilite')) {
+        $query->where('nature', strtoupper($request->input('disponibilite')));
+    }
+
+    $missions = $query->orderByDesc('publieele')
+        ->paginate(12)
+        ->withQueryString();
+
+    // $domaines = Domaine::orderBy('libelle')->get();
+
+    return view('missions', compact('missions'));
+}
+
+    public function create()
+    {
+        return view('missions.create');
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'idassociation' => ['required', 'integer', 'exists:association,idassociation'],
+            'idadhesionmembre' => [
+                'required',
+                'integer',
+                Rule::exists('adhesion_membre', 'idadhesionmembre')
+                    ->where('idassociation', $request->input('idassociation')),
+            ],
+            'titre' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'nature' => ['required', Rule::in(['REGULIERE', 'PONCTUELLE'])],
+            'modalitepresence' => ['required', Rule::in(['PRESENTIEL', 'DISTANCE'])],
+            'sensible' => ['nullable', 'boolean'],
+            'justificatifsexiges' => ['nullable', 'string', 'required_if:sensible,1,true'],
+            'inscriptiondirecte' => [
+                'required',
+                'boolean',
+                function ($attribute, $value, $fail) use ($request) {
+                    if ($value && $request->input('nature') !== 'PONCTUELLE') {
+                        $fail("L'inscription directe n'est possible que pour une mission ponctuelle.");
+                    }
+                },
+            ],
+            'competencessouhaitees' => ['nullable', 'string'],
+            'informationspratiques' => ['nullable', 'string'],
+            'formationproposee' => ['nullable', 'string'],
+            'debutsouhaite' => ['nullable', 'date'],
+            'duree' => ['nullable', 'string', 'max:255'],
+            'frequence' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $validated['statut'] = 'BROUILLON';
+        $validated['creele'] = now();
+
+        $mission = Mission::create($validated);
+
+        return redirect()
+            ->route('missions.show', $mission->idmission)
+            ->with('success', 'Mission créée en brouillon.');
+    }
+
+    public function show(Mission $mission)
+    {
+        $mission->load(['association', 'referent.compte', 'activites', 'creneaux', 'offres.lieu']);
+
+        return view('missions.show', compact('mission'));
+    }
+
+    public function edit(Mission $mission)
+    {
+        return view('missions.edit', compact('mission'));
+    }
+
+    public function update(Request $request, Mission $mission)
+    {
+        $validated = $request->validate([
+            'titre' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'nature' => ['required', Rule::in(['REGULIERE', 'PONCTUELLE'])],
+            'modalitepresence' => ['required', Rule::in(['PRESENTIEL', 'DISTANCE'])],
+            'sensible' => ['nullable', 'boolean'],
+            'justificatifsexiges' => ['nullable', 'string', 'required_if:sensible,1,true'],
+            'inscriptiondirecte' => [
+                'required',
+                'boolean',
+                function ($attribute, $value, $fail) use ($request) {
+                    if ($value && $request->input('nature') !== 'PONCTUELLE') {
+                        $fail("L'inscription directe n'est possible que pour une mission ponctuelle.");
+                    }
+                },
+            ],
+            'competencessouhaitees' => ['nullable', 'string'],
+            'informationspratiques' => ['nullable', 'string'],
+            'formationproposee' => ['nullable', 'string'],
+            'debutsouhaite' => ['nullable', 'date'],
+            'duree' => ['nullable', 'string', 'max:255'],
+            'frequence' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $mission->update($validated);
+
+        return redirect()
+            ->route('missions.show', $mission->idmission)
+            ->with('success', 'Mission mise à jour.');
+    }
+
+    public function delete(Mission $mission)
+    {
+        $mission->delete();
+
+        return redirect()
+            ->route('missions.index')
+            ->with('success', 'Mission supprimée.');
+    }
+}
