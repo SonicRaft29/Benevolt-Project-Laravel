@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Mission;
+use App\Models\Domaine;
+use App\Models\Association;
+use App\Models\Lieu;
+use App\Models\OffreMission;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
