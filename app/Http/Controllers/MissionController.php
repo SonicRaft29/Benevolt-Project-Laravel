@@ -97,6 +97,7 @@ class MissionController extends Controller
 
     public function show(Mission $mission)
     {
+<<<<<<< HEAD
             
         //DJIBRIL
         abort_unless($mission->statut === 'PUBLIEE', 404);
@@ -106,6 +107,11 @@ class MissionController extends Controller
         $localites = $mission->offres->pluck('lieu')->filter()->unique('idlieu');
 
         return view('mission-detail', compact('mission', 'localites'));
+=======
+        $mission->load(['association', 'activites', 'offres.lieu']);
+
+        return view('mission-detail', compact('mission'));
+>>>>>>> 3cf36a93c5dd7b204191758a26898a4ad94be763
     }
 
     public function edit(Mission $mission)
