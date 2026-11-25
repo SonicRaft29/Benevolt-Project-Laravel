@@ -97,9 +97,9 @@ class MissionController extends Controller
 
     public function show(Mission $mission)
     {
-        $mission->load(['association', 'referent.compte', 'activites', 'creneaux', 'offres.lieu']);
+        $mission->load(['association', 'activites', 'offres.lieu']);
 
-        return view('missions.show', compact('mission'));
+        return view('mission-detail', compact('mission'));
     }
 
     public function edit(Mission $mission)
