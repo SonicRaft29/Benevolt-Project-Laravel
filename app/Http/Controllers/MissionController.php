@@ -95,18 +95,41 @@ class MissionController extends Controller
             ->with('success', 'Mission créée en brouillon.');
     }
 
-    public function show(Mission $mission)
-    {
-            
-        //DJIBRIL
-        abort_unless($mission->statut === 'PUBLIEE', 404);
+public function show(Request $request, Mission $mission)
+{
+    //DJIBRIL
+    abort_unless($mission->statut === 'PUBLIEE', 404);
 
-        $mission->load(['association.domaine', 'activites', 'offres.lieu']);
+        $mission->load([
+            'association.domaine',
+            'activites',
+            'offres' => function ($query) {
+                $query->withCount(['engagements as inscrits' => function ($q) {
+                    $q->whereHas('inscription', function ($i) {
+                        $i->where('statut', 'CONFIRMEE');
+                    });
+                }]);
+            },
+            'offres.lieu',
+            'offres.creneau',
+        ]);
 
-        $localites = $mission->offres->pluck('lieu')->filter()->unique('idlieu');
+        $localites = $mission->offres->pluck('lieu')->filter()->unique('idlieu')->values();
 
-        return view('mission-detail', compact('mission', 'localites'));
-    }
+        $lieuChoisi = $request->integer('lieu');
+        if (! $localites->contains('idlieu', $lieuChoisi)) {
+            $lieuChoisi = $localites->count() === 1 ? $localites->first()->idlieu : null;
+        }
+
+        $offresChoisies = $mission->offres
+            ->filter(function ($offre) use ($mission, $lieuChoisi) {
+                return $mission->modalitepresence === 'DISTANCE'
+                    || (int) $offre->idlieu === (int) $lieuChoisi;
+            })
+            ->sortBy(fn ($offre) => $offre->creneau?->debut_creneau);
+
+        return view('mission-detail', compact('mission', 'localites', 'lieuChoisi', 'offresChoisies'));
+}
 
     public function edit(Mission $mission)
     {
