@@ -19,8 +19,3 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-
-// Route::get('/missions', function () {
-//     return view('missions');
-// });
-
