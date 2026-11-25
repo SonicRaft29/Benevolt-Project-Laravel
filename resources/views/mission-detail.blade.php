@@ -59,17 +59,70 @@
             {{ $mission->debutsouhaite ? $mission->debutsouhaite->format('d/m/Y') : 'Dès que possible' }}</p>
         <p><strong>Durée :</strong> {{ $mission->duree ?? 'Non précisée' }}</p>
         <p><strong>Fréquence :</strong> {{ $mission->frequence ?? 'Non précisée' }}</p>
+    </article>
 
-        <h4>Localités</h4>
+    {{-- HISTOIRE 8 : choix de la localité, créneaux et places restantes --}}
+    <article class="panel" id="localites">
+
         @if($mission->modalitepresence === 'DISTANCE')
-            <p class="muted">Mission réalisable à distance</p>
+            <h3>Mission à distance</h3>
+            <p class="muted">Cette mission se réalise depuis chez vous.</p>
         @else
-            <ul>
+            <h3>Choisir une localité</h3>
+            <p>
                 @foreach($localites as $lieu)
-                    <li>{{ $lieu->ville }} ({{ $lieu->departement }})</li>
+                    <a href="{{ route('missions.show', ['mission' => $mission->idmission, 'lieu' => $lieu->idlieu]) }}#localites"
+                       class="btn {{ (int) $lieuChoisi === (int) $lieu->idlieu ? 'btn-primary' : 'btn-outline' }}">
+                        {{ $lieu->ville }} ({{ $lieu->departement }})
+                    </a>
                 @endforeach
-            </ul>
+            </p>
         @endif
+
+        @if($mission->modalitepresence === 'DISTANCE' || $lieuChoisi)
+
+            @if($mission->nature === 'PONCTUELLE')
+                <h4>Créneaux</h4>
+                <ul>
+                    @forelse($offresChoisies as $offre)
+                        @if($offre->creneau)
+                            @php $places = $offre->placesRestantes(); @endphp
+                            <li>
+                                Le {{ $offre->creneau->debut_creneau->format('d/m/Y') }}
+                                de {{ $offre->creneau->debut_creneau->format('H\hi') }}
+                                à {{ $offre->creneau->fin_creneau->format('H\hi') }}
+                                —
+                                @if($offre->creneau->fin_creneau->isPast())
+                                    <span class="muted">Créneau terminé</span>
+                                @elseif($places === null)
+                                    <strong>Places illimitées</strong>
+                                @elseif($places === 0)
+                                    <strong>Complet</strong>
+                                @else
+                                    <strong>{{ $places }} {{ $places > 1 ? 'places restantes' : 'place restante' }}</strong>
+                                @endif
+                            </li>
+                        @endif
+                    @empty
+                        <li class="muted">Aucun créneau pour cette localité.</li>
+                    @endforelse
+                </ul>
+            @else
+                <h4>Mission régulière</h4>
+                <p class="muted">
+                    Pas de créneau précis : cette mission se déroule
+                    {{ $mission->frequence ? 'selon la fréquence suivante : ' . $mission->frequence : 'sur la durée indiquée' }}.
+                </p>
+                @php $places = $offresChoisies->first()?->placesRestantes(); @endphp
+                @if($places !== null)
+                    <p><strong>{{ $places }} {{ $places > 1 ? 'places restantes' : 'place restante' }}</strong></p>
+                @endif
+            @endif
+
+        @else
+            <p class="muted">Sélectionnez une localité pour afficher les créneaux disponibles.</p>
+        @endif
+
     </article>
 
 </div>
