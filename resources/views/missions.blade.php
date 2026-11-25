@@ -1,0 +1,90 @@
+@extends('layouts.app')
+
+@section('title', 'Benevolt - Missions')
+
+@section('sidebar')
+    @parent
+@endsection
+
+@section('content')
+<div class="missions-page section">
+    <div class="missions-toolbar panel">
+        <div>
+            <h2 class="intro-title">Les missions bénévoles</h2>
+            <p class="intro-text">Trouvez une mission qui vous correspond et engagez-vous près de chez vous.</p>
+        </div>
+
+        <button type="button" class="btn btn-outline mission-filter-btn" aria-controls="mission-filters" aria-expanded="true">
+            Filtrer les missions
+        </button>
+    </div>
+
+    <form id="mission-filters" class="mission-filters panel" method="GET" action="{{ route('missions.index') }}">
+        <div class="mission-filters-grid">
+            <div class="field">
+                <label for="ville">Ville</label>
+                <input type="text" id="ville" name="ville" placeholder="Ex: Annecy, Nantes" value="{{ request('ville') }}">
+            </div>
+
+            <div class="field">
+                <label for="categorie">Catégorie</label>
+                <select id="categorie" name="categorie">
+                    <option value="">Toutes les catégories</option>
+                    {{-- @foreach ($domaines as $domaine)
+                        <option value="{{ $domaine->codedomaine }}" @selected(request('categorie') === $domaine->codedomaine)>
+                            {{ $domaine->libelle }}
+                        </option>
+                    @endforeach --}}
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="disponibilite">Disponibilité</label>
+                <select id="disponibilite" name="disponibilite">
+                    <option value="">Toutes</option>
+                    <option value="PONCTUELLE" @selected(request('disponibilite') === 'PONCTUELLE')>Ponctuelle</option>
+                    <option value="REGULIERE" @selected(request('disponibilite') === 'REGULIERE')>Régulière</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mission-filters-actions">
+            <button type="submit" class="btn btn-primary">Appliquer</button>
+            <a href="{{ route('missions.index') }}" class="btn btn-outline">Réinitialiser</a>
+        </div>
+    </form>
+
+    <div class="missions-grid">
+        @forelse ($missions as $mission)
+            <article class="mission-card panel">
+                <p class="mission-card-meta">
+                    {{-- {{ $mission->offres->first()?->lieu?->ville ?? 'Ville non précisée' }} - --}}
+                    {{ $mission->modalitepresence }} - {{ $mission->nature === 'PONCTUELLE' ? 'Ponctuelle' : 'Régulière' }}
+                </p>
+
+                <h3>{{ $mission->titre }}</h3>
+                <p class="muted">{{ \Illuminate\Support\Str::limit($mission->description, 120) }}</p>
+
+                <div class="mission-card-footer">
+                    <span class="mission-tag">
+                        {{-- {{ $mission->association?->domaine?->libelle ?? 'Catégorie' }} --}}
+                        {{ $mission->nature }}
+                    </span>
+                    <a href="{{ route('missions.show', $mission->idmission) }}" class="btn btn-primary">
+                        Voir la mission
+                    </a>
+                </div>
+            </article>
+        @empty
+            <div class="mission-empty panel">
+                <h3>Aucune mission trouvée</h3>
+                <p class="muted">Ajustez vos filtres pour afficher davantage de résultats.</p>
+            </div>
+        @endforelse
+    </div>
+
+    <div class="missions-pagination">
+        {{ $missions->links() }}
+    </div>
+</div>
+@endsection
