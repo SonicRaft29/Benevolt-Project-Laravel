@@ -10,12 +10,10 @@ class MissionController extends Controller
 {
     public function index(Request $request)
 {
-    // $query = Mission::with(['association.domaine', 'offres.lieu'])
-    //     ->where('statut', 'PUBLIEE');
+    $query = Mission::with(['association.domaine', 'offres.lieu'])
+        ->where('statut', 'PUBLIEE');
 
-    $query = Mission::where('statut', 'PUBLIEE');
-
-    /*
+    // Filtre par ville
     if ($request->filled('ville')) {
         $ville = $request->input('ville');
         $query->whereHas('offres.lieu', function ($q) use ($ville) {
@@ -23,14 +21,15 @@ class MissionController extends Controller
         });
     }
 
+    // Filtre par catégorie (domaine)
     if ($request->filled('categorie')) {
         $categorie = strtoupper($request->input('categorie'));
         $query->whereHas('association', function ($q) use ($categorie) {
             $q->where('codedomaine', $categorie);
         });
     }
-    */
 
+    // Filtre par disponibilité (nature)
     if ($request->filled('disponibilite')) {
         $query->where('nature', strtoupper($request->input('disponibilite')));
     }
@@ -39,9 +38,9 @@ class MissionController extends Controller
         ->paginate(12)
         ->withQueryString();
 
-    // $domaines = Domaine::orderBy('libelle')->get();
+    $domaines = Domaine::orderBy('libelle')->get();
 
-    return view('missions', compact('missions'));
+    return view('missions', compact('missions', 'domaines'));
 }
 
     public function create()
