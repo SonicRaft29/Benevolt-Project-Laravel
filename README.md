@@ -1,3 +1,24 @@
+## Installation locale sous Windows
+
+Depuis la racine du projet, lancez cette commande dans PowerShell.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+Le script utilise WinGet pour installer PHP 8.4 et Node.js LTS s’ils sont absents. Il active les extensions PHP, installe Composer et les dépendances verrouillées, puis compile les ressources avec Vite.
+
+Gardez votre `.env` à la racine du projet. Lors d’une première installation, le script le crée depuis `.env.example` et génère `APP_KEY` si elle est vide. Pour afficher les missions, renseignez la connexion à une base PostgreSQL contenant le schéma Benevolt avec `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD`.
+
+Dans un nouveau terminal, lancez le serveur puis ouvrez [la liste des missions](http://localhost:6210/missions).
+
+```powershell
+npm.cmd start
+```
+
+Pour exécuter les tests Laravel, utilisez `php artisan test`.
+
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

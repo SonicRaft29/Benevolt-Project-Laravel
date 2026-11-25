@@ -1,0 +1,150 @@
+#Requires -Version 5.1
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+function Invoke-Checked {
+    param([string] $Program, [string[]] $Arguments)
+
+    & $Program @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "$([IO.Path]::GetFileName($Program)) a echoue (code $LASTEXITCODE)."
+    }
+}
+
+function Get-SetupApplication {
+    param([string] $Name, [string] $PackageId)
+
+    $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue
+    if (-not $application) {
+        $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+        if (-not $winget) {
+            throw "WinGet est necessaire pour installer $PackageId. Installez App Installer depuis le Microsoft Store."
+        }
+
+        Write-Host "Installation de $PackageId..."
+        Invoke-Checked -Program $winget.Source -Arguments @(
+            'install', '--id', $PackageId, '--exact', '--source', 'winget',
+            '--no-upgrade', '--accept-package-agreements', '--accept-source-agreements',
+            '--disable-interactivity'
+        ) | Out-Host
+
+        # Les installateurs modifient le PATH de Windows, pas celui du processus en cours.
+        $env:Path = @(
+            $env:Path
+            [Environment]::GetEnvironmentVariable('Path', 'Machine')
+            [Environment]::GetEnvironmentVariable('Path', 'User')
+        ) -join ';'
+
+        $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue
+        if (-not $application) {
+            throw "$Name est introuvable apres l'installation. Rouvrez le terminal et relancez le script."
+        }
+    }
+
+    return $application.Source
+}
+
+function Enable-PhpExtensions {
+    param([string] $Php)
+
+    $extensions = @('curl', 'fileinfo', 'mbstring', 'openssl', 'pdo_pgsql', 'zip')
+    $loaded = Invoke-Checked -Program $Php -Arguments @('-m')
+    $missing = @($extensions | Where-Object { $_ -notin $loaded })
+    if ($missing.Count -eq 0) {
+        return
+    }
+
+    $phpBinary = Invoke-Checked -Program $Php -Arguments @('-r', 'echo PHP_BINARY;')
+    $phpDirectory = Split-Path -Parent $phpBinary
+    $ini = Invoke-Checked -Program $Php -Arguments @('-r', 'echo php_ini_loaded_file();')
+    if (-not $ini) {
+        $ini = Join-Path $phpDirectory 'php.ini'
+    }
+
+    $dlls = foreach ($extension in $missing) {
+        $dll = Join-Path $phpDirectory "ext\php_$extension.dll"
+        if (-not (Test-Path -LiteralPath $dll -PathType Leaf)) {
+            throw "L'extension PHP $extension est introuvable dans $phpDirectory."
+        }
+        $dll
+    }
+
+    $options = foreach ($dll in $dlls) {
+        '-d'
+        "extension=$dll"
+    }
+    $loaded = Invoke-Checked -Program $Php -Arguments @($options + '-m')
+    $unavailable = @($missing | Where-Object { $_ -notin $loaded })
+    if ($unavailable.Count -ne 0) {
+        throw "PHP ne peut pas charger les extensions suivantes : $($unavailable -join ', ')."
+    }
+
+    $settings = $dlls | ForEach-Object { 'extension="{0}"' -f $_ }
+    $newLine = [Environment]::NewLine
+    [IO.File]::AppendAllText($ini, $newLine + ($settings -join $newLine) + $newLine)
+
+    $loaded = Invoke-Checked -Program $Php -Arguments @('-m')
+    if (@($extensions | Where-Object { $_ -notin $loaded }).Count -ne 0) {
+        throw "Les extensions PHP n'ont pas ete chargees. Verifiez $ini."
+    }
+}
+
+function Get-ComposerPhar {
+    param([string] $Php)
+
+    $directory = Join-Path $env:LOCALAPPDATA 'Benevolt\Composer'
+    $phar = Join-Path $directory 'composer.phar'
+    if (Test-Path -LiteralPath $phar -PathType Leaf) {
+        return $phar
+    }
+
+    Write-Host 'Installation de Composer...'
+    New-Item -ItemType Directory -Path $directory -Force | Out-Null
+    $installer = [IO.Path]::GetTempFileName()
+    $checksumFile = [IO.Path]::GetTempFileName()
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest 'https://composer.github.io/installer.sig' -UseBasicParsing -OutFile $checksumFile -TimeoutSec 45
+        Invoke-WebRequest 'https://getcomposer.org/installer' -UseBasicParsing -OutFile $installer -TimeoutSec 45
+        $expectedHash = (Get-Content -LiteralPath $checksumFile -Raw).Trim()
+        if ($expectedHash -notmatch '^[a-fA-F0-9]{96}$' -or
+            (Get-FileHash -LiteralPath $installer -Algorithm SHA384).Hash -ne $expectedHash) {
+            throw "L'empreinte de l'installateur Composer ne correspond pas."
+        }
+        Invoke-Checked -Program $Php -Arguments @($installer, "--install-dir=$directory", '--filename=composer.phar') | Out-Host
+    } finally {
+        Remove-Item -LiteralPath $installer, $checksumFile -ErrorAction SilentlyContinue
+    }
+
+    return $phar
+}
+
+Push-Location -LiteralPath $PSScriptRoot
+try {
+    $php = Get-SetupApplication -Name php.exe -PackageId PHP.PHP.8.4
+    if ((Invoke-Checked -Program $php -Arguments @('-r', 'echo (int) (PHP_VERSION_ID >= 80100 && PHP_VERSION_ID < 90000);')) -ne '1') {
+        throw 'Le PHP trouve dans le PATH doit etre en version 8.1 ou superieure (PHP 8.x).'
+    }
+    Enable-PhpExtensions -Php $php
+
+    $npm = Get-SetupApplication -Name npm.cmd -PackageId OpenJS.NodeJS.LTS
+    $composer = Get-ComposerPhar -Php $php
+
+    Write-Host 'Installation des dependances PHP...'
+    Invoke-Checked -Program $php -Arguments @($composer, 'install', '--no-interaction', '--prefer-dist', '--no-progress')
+
+    if (-not (Test-Path -LiteralPath '.env')) {
+        Copy-Item -LiteralPath '.env.example' -Destination '.env'
+    }
+    if (Select-String -LiteralPath '.env' -Pattern '^APP_KEY=[ \t]*$' -Quiet) {
+        Invoke-Checked -Program $php -Arguments @('artisan', 'key:generate', '--no-interaction')
+    }
+
+    Write-Host 'Installation des dependances JavaScript...'
+    Invoke-Checked -Program $npm -Arguments @('ci', '--no-fund')
+    Invoke-Checked -Program $npm -Arguments @('run', 'build')
+
+    Write-Host 'Installation terminee. Lancez npm.cmd start et ouvrez http://localhost:6210/missions.'
+} finally {
+    Pop-Location
+}
