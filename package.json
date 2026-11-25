@@ -3,7 +3,8 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "vite build"
+        "build": "vite build",
+        "start": "php -S 0.0.0.0:6210 -t public"
     },
     "devDependencies": {
         "axios": "^1.6.4",

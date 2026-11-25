@@ -30,11 +30,11 @@
                 <label for="categorie">Catégorie</label>
                 <select id="categorie" name="categorie">
                     <option value="">Toutes les catégories</option>
-                    {{-- @foreach ($domaines as $domaine)
+                    @foreach ($domaines as $domaine)
                         <option value="{{ $domaine->codedomaine }}" @selected(request('categorie') === $domaine->codedomaine)>
                             {{ $domaine->libelle }}
                         </option>
-                    @endforeach --}}
+                    @endforeach
                 </select>
             </div>
 
@@ -58,17 +58,16 @@
         @forelse ($missions as $mission)
             <article class="mission-card panel">
                 <p class="mission-card-meta">
-                    {{-- {{ $mission->offres->first()?->lieu?->ville ?? 'Ville non précisée' }} - --}}
-                    {{ $mission->modalitepresence }} - {{ $mission->nature === 'PONCTUELLE' ? 'Ponctuelle' : 'Régulière' }}
+                    {{ $mission->offres->first()?->lieu?->ville ?? 'Ville non précisée' }} -
+                    {{ $mission->nature === 'PONCTUELLE' ? 'Ponctuelle' : 'Régulière' }}
                 </p>
-
+            
                 <h3>{{ $mission->titre }}</h3>
                 <p class="muted">{{ \Illuminate\Support\Str::limit($mission->description, 120) }}</p>
-
+            
                 <div class="mission-card-footer">
                     <span class="mission-tag">
-                        {{-- {{ $mission->association?->domaine?->libelle ?? 'Catégorie' }} --}}
-                        {{ $mission->nature }}
+                        {{ $mission->association?->domaine?->libelle ?? 'Catégorie' }}
                     </span>
                     <a href="{{ route('missions.show', $mission->idmission) }}" class="btn btn-primary">
                         Voir la mission
