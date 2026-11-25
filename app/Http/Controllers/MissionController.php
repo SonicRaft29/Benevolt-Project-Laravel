@@ -97,9 +97,15 @@ class MissionController extends Controller
 
     public function show(Mission $mission)
     {
-        $mission->load(['association', 'referent.compte', 'activites', 'creneaux', 'offres.lieu']);
+            
+        //DJIBRIL
+        abort_unless($mission->statut === 'PUBLIEE', 404);
 
-        return view('missions.show', compact('mission'));
+        $mission->load(['association.domaine', 'activites', 'offres.lieu']);
+
+        $localites = $mission->offres->pluck('lieu')->filter()->unique('idlieu');
+
+        return view('mission-detail', compact('mission', 'localites'));
     }
 
     public function edit(Mission $mission)
