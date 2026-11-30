@@ -39,6 +39,27 @@
             </div>
 
             <div class="field">
+                <label for="activite">Type d’activité</label>
+                <select id="activite" name="activite">
+                    <option value="">Tous les types d’activité</option>
+                    @foreach ($typesActivite as $typeActivite)
+                        <option value="{{ $typeActivite->codeactivite }}" @selected(request('activite') === $typeActivite->codeactivite)>
+                            {{ $typeActivite->libelle }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="modalite">Lieu de réalisation</label>
+                <select id="modalite" name="modalite">
+                    <option value="">Tous</option>
+                    <option value="PRESENTIEL" @selected(request('modalite') === 'PRESENTIEL')>En présentiel</option>
+                    <option value="DISTANCE" @selected(request('modalite') === 'DISTANCE')>À distance</option>
+                </select>
+            </div>
+
+            <div class="field">
                 <label for="disponibilite">Disponibilité</label>
                 <select id="disponibilite" name="disponibilite">
                     <option value="">Toutes</option>
@@ -58,7 +79,7 @@
         @forelse ($missions as $mission)
             <article class="mission-card panel">
                 <p class="mission-card-meta">
-                    {{ $mission->offres->first()?->lieu?->ville ?? 'Ville non précisée' }} -
+                    {{ $mission->modalitepresence === 'DISTANCE' ? 'À distance' : ($mission->offres->first()?->lieu?->ville ?? 'Ville non précisée') }} -
                     {{ $mission->nature === 'PONCTUELLE' ? 'Ponctuelle' : 'Régulière' }}
                 </p>
             

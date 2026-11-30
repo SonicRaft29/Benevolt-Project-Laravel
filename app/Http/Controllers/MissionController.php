@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Mission;
 use App\Models\Domaine;
+use App\Models\TypeActivite;
 use App\Models\Association;
 use App\Models\Lieu;
 use App\Models\OffreMission;
@@ -14,6 +15,11 @@ class MissionController extends Controller
 {
     public function index(Request $request)
 {
+    $request->validate([
+        'activite' => ['nullable', 'string', 'max:40'],
+        'modalite' => ['nullable', 'string', Rule::in(['PRESENTIEL', 'DISTANCE'])],
+    ]);
+
     $query = Mission::with(['association.domaine', 'offres.lieu'])
         ->where('statut', 'PUBLIEE');
 
@@ -33,6 +39,19 @@ class MissionController extends Controller
         });
     }
 
+    // Filtre par type d’activité
+    if ($request->filled('activite')) {
+        $activite = strtoupper($request->input('activite'));
+        $query->whereHas('activites', function ($q) use ($activite) {
+            $q->where('type_activite.codeactivite', $activite);
+        });
+    }
+
+    // Filtre par lieu de réalisation
+    if ($request->filled('modalite')) {
+        $query->where('modalitepresence', $request->input('modalite'));
+    }
+
     // Filtre par disponibilité (nature)
     if ($request->filled('disponibilite')) {
         $query->where('nature', strtoupper($request->input('disponibilite')));
@@ -44,7 +63,9 @@ class MissionController extends Controller
 
     $domaines = Domaine::orderBy('libelle')->get();
 
-    return view('missions', compact('missions', 'domaines'));
+    $typesActivite = TypeActivite::orderBy('libelle')->get();
+
+    return view('missions', compact('missions', 'domaines', 'typesActivite'));
 }
 
     public function create()
