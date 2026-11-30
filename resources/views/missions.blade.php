@@ -7,6 +7,10 @@
 @endsection
 
 @section('content')
+@php
+    $hasFilters = request()->anyFilled(['ville', 'categorie', 'activite', 'modalite', 'disponibilite']);
+@endphp
+
 <div class="missions-page section">
     <div class="missions-toolbar panel">
         <div>
@@ -14,12 +18,20 @@
             <p class="intro-text">Trouvez une mission qui vous correspond et engagez-vous près de chez vous.</p>
         </div>
 
-        <button type="button" class="btn btn-outline mission-filter-btn" aria-controls="mission-filters" aria-expanded="true">
+        <button type="button"
+                id="toggle-filters-btn"
+                class="btn btn-outline mission-filter-btn"
+                aria-controls="mission-filters"
+                aria-expanded="{{ $hasFilters ? 'true' : 'false' }}">
             Filtrer les missions
         </button>
     </div>
 
-    <form id="mission-filters" class="mission-filters panel" method="GET" action="{{ route('missions.index') }}">
+    <form id="mission-filters"
+          class="mission-filters panel"
+          method="GET"
+          action="{{ route('missions.index') }}"
+          @if(!$hasFilters) style="display: none;" @endif>
         <div class="mission-filters-grid">
             <div class="field">
                 <label for="ville">Ville</label>
@@ -107,4 +119,19 @@
         {{ $missions->links() }}
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const btn = document.getElementById('toggle-filters-btn');
+        const form = document.getElementById('mission-filters');
+
+        if (btn && form) {
+            btn.addEventListener('click', function () {
+                const isOpen = btn.getAttribute('aria-expanded') === 'true';
+                btn.setAttribute('aria-expanded', String(!isOpen));
+                form.style.display = isOpen ? 'none' : '';
+            });
+        }
+    });
+</script>
 @endsection
