@@ -8,7 +8,8 @@
 
 @section('content')
 @php
-    $hasFilters = request()->anyFilled(['ville', 'categorie', 'activite', 'modalite', 'disponibilite']);
+    $hasAdvancedFilters = request()->anyFilled(['categorie', 'activite', 'modalite', 'disponibilite']);
+    $selectedRayon = request()->has('rayon') ? request('rayon') : '25';
 @endphp
 
 <div class="missions-page section">
@@ -22,82 +23,130 @@
                 id="toggle-filters-btn"
                 class="btn btn-outline mission-filter-btn"
                 aria-controls="mission-filters"
-                aria-expanded="{{ $hasFilters ? 'true' : 'false' }}">
-            Filtrer les missions
+                aria-expanded="{{ $hasAdvancedFilters ? 'true' : 'false' }}">
+            Filtres avancés
         </button>
     </div>
 
-    <form id="mission-filters"
-          class="mission-filters panel"
-          method="GET"
-          action="{{ route('missions.index') }}"
-          @if(!$hasFilters) style="display: none;" @endif>
-        <div class="mission-filters-grid">
-            <div class="field">
-                <label for="ville">Ville</label>
-                <input type="text" id="ville" name="ville" placeholder="Ex: Annecy, Nantes" value="{{ request('ville') }}">
-            </div>
-
-            <div class="field">
-                <label for="categorie">Catégorie</label>
-                <select id="categorie" name="categorie">
-                    <option value="">Toutes les catégories</option>
-                    @foreach ($domaines as $domaine)
-                        <option value="{{ $domaine->codedomaine }}" @selected(request('categorie') === $domaine->codedomaine)>
-                            {{ $domaine->libelle }}
-                        </option>
+    <form id="missions-search-form" method="GET" action="{{ route('missions.index') }}">
+        {{-- Barre de recherche géographique toujours visible --}}
+        <div class="mission-search-bar panel">
+            <div class="field mission-search-field">
+                <label for="ville">Autour de (ville ou code postal)</label>
+                <input type="text"
+                       id="ville"
+                       name="ville"
+                       list="villes-suggestions"
+                       placeholder="Ex: Annecy, 74000..."
+                       value="{{ request('ville') }}">
+                <datalist id="villes-suggestions">
+                    @foreach ($villes as $nomVille)
+                        <option value="{{ $nomVille }}"></option>
                     @endforeach
+                </datalist>
+            </div>
+
+            <div class="field mission-rayon-field">
+                <label for="rayon">Rayon</label>
+                <select id="rayon" name="rayon">
+                    <option value="" @selected($selectedRayon === '')>Ville exacte</option>
+                    <option value="10" @selected((string) $selectedRayon === '10')>10 km</option>
+                    <option value="25" @selected((string) $selectedRayon === '25')>25 km</option>
+                    <option value="50" @selected((string) $selectedRayon === '50')>50 km</option>
+                    <option value="100" @selected((string) $selectedRayon === '100')>100 km</option>
                 </select>
             </div>
 
-            <div class="field">
-                <label for="activite">Type d’activité</label>
-                <select id="activite" name="activite">
-                    <option value="">Tous les types d’activité</option>
-                    @foreach ($typesActivite as $typeActivite)
-                        <option value="{{ $typeActivite->codeactivite }}" @selected(request('activite') === $typeActivite->codeactivite)>
-                            {{ $typeActivite->libelle }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="field">
-                <label for="modalite">Lieu de réalisation</label>
-                <select id="modalite" name="modalite">
-                    <option value="">Tous</option>
-                    <option value="PRESENTIEL" @selected(request('modalite') === 'PRESENTIEL')>En présentiel</option>
-                    <option value="DISTANCE" @selected(request('modalite') === 'DISTANCE')>À distance</option>
-                </select>
-            </div>
-
-            <div class="field">
-                <label for="disponibilite">Disponibilité</label>
-                <select id="disponibilite" name="disponibilite">
-                    <option value="">Toutes</option>
-                    <option value="PONCTUELLE" @selected(request('disponibilite') === 'PONCTUELLE')>Ponctuelle</option>
-                    <option value="REGULIERE" @selected(request('disponibilite') === 'REGULIERE')>Régulière</option>
-                </select>
+            <div class="mission-search-actions">
+                <button type="submit" class="btn btn-primary">Rechercher</button>
+                @if (request()->anyFilled(['ville', 'categorie', 'activite', 'modalite', 'disponibilite']))
+                    <a href="{{ route('missions.index') }}" class="btn btn-outline">Réinitialiser</a>
+                @endif
             </div>
         </div>
 
-        <div class="mission-filters-actions">
-            <button type="submit" class="btn btn-primary">Appliquer</button>
-            <a href="{{ route('missions.index') }}" class="btn btn-outline">Réinitialiser</a>
+        {{-- Filtres avancés repliables --}}
+        <div id="mission-filters"
+             class="mission-filters panel"
+             @if(!$hasAdvancedFilters) style="display: none;" @endif>
+            <div class="mission-filters-grid">
+                <div class="field">
+                    <label for="categorie">Catégorie</label>
+                    <select id="categorie" name="categorie">
+                        <option value="">Toutes les catégories</option>
+                        @foreach ($domaines as $domaine)
+                            <option value="{{ $domaine->codedomaine }}" @selected(request('categorie') === $domaine->codedomaine)>
+                                {{ $domaine->libelle }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="activite">Type d’activité</label>
+                    <select id="activite" name="activite">
+                        <option value="">Tous les types d’activité</option>
+                        @foreach ($typesActivite as $typeActivite)
+                            <option value="{{ $typeActivite->codeactivite }}" @selected(request('activite') === $typeActivite->codeactivite)>
+                                {{ $typeActivite->libelle }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="modalite">Lieu de réalisation</label>
+                    <select id="modalite" name="modalite">
+                        <option value="">Tous</option>
+                        <option value="PRESENTIEL" @selected(request('modalite') === 'PRESENTIEL')>En présentiel</option>
+                        <option value="DISTANCE" @selected(request('modalite') === 'DISTANCE')>À distance</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="disponibilite">Disponibilité</label>
+                    <select id="disponibilite" name="disponibilite">
+                        <option value="">Toutes</option>
+                        <option value="PONCTUELLE" @selected(request('disponibilite') === 'PONCTUELLE')>Ponctuelle</option>
+                        <option value="REGULIERE" @selected(request('disponibilite') === 'REGULIERE')>Régulière</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mission-filters-actions">
+                <button type="submit" class="btn btn-primary">Appliquer les filtres</button>
+                <a href="{{ route('missions.index') }}" class="btn btn-outline">Réinitialiser</a>
+            </div>
         </div>
     </form>
 
+    @if ($lieuReference && $rayon)
+        <p class="muted" style="margin-bottom: 1rem;">
+            <strong>{{ $missions->total() }}</strong> mission(s) trouvée(s) dans un rayon de <strong>{{ $rayon }} km</strong> autour de <strong>{{ $lieuReference->ville }}</strong>.
+        </p>
+    @endif
+
     <div class="missions-grid">
         @forelse ($missions as $mission)
+            @php
+                $lieuMission = $mission->offres->first()?->lieu;
+                $distanceKm = ($lieuReference && $lieuMission)
+                    ? $lieuMission->distanceVers((float) $lieuReference->latitude, (float) $lieuReference->longitude)
+                    : null;
+            @endphp
+
             <article class="mission-card panel">
                 <p class="mission-card-meta">
-                    {{ $mission->modalitepresence === 'DISTANCE' ? 'À distance' : ($mission->offres->first()?->lieu?->ville ?? 'Ville non précisée') }} -
-                    {{ $mission->nature === 'PONCTUELLE' ? 'Ponctuelle' : 'Régulière' }}
+                    {{ $mission->modalitepresence === 'DISTANCE' ? 'À distance' : ($lieuMission?->ville ?? 'Ville non précisée') }}
+                    @if ($distanceKm !== null)
+                        ({{ $distanceKm }} km)
+                    @endif
+                    - {{ $mission->nature === 'PONCTUELLE' ? 'Ponctuelle' : 'Régulière' }}
                 </p>
-            
+
                 <h3>{{ $mission->titre }}</h3>
                 <p class="muted">{{ \Illuminate\Support\Str::limit($mission->description, 120) }}</p>
-            
+
                 <div class="mission-card-footer">
                     <span class="mission-tag">
                         {{ $mission->association?->domaine?->libelle ?? 'Catégorie' }}
@@ -110,7 +159,7 @@
         @empty
             <div class="mission-empty panel">
                 <h3>Aucune mission trouvée</h3>
-                <p class="muted">Ajustez vos filtres pour afficher davantage de résultats.</p>
+                <p class="muted">Essayez d’élargir le rayon ou d’ajuster vos filtres.</p>
             </div>
         @endforelse
     </div>
@@ -123,13 +172,13 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const btn = document.getElementById('toggle-filters-btn');
-        const form = document.getElementById('mission-filters');
+        const filters = document.getElementById('mission-filters');
 
-        if (btn && form) {
+        if (btn && filters) {
             btn.addEventListener('click', function () {
                 const isOpen = btn.getAttribute('aria-expanded') === 'true';
                 btn.setAttribute('aria-expanded', String(!isOpen));
-                form.style.display = isOpen ? 'none' : '';
+                filters.style.display = isOpen ? 'none' : '';
             });
         }
     });

@@ -481,3 +481,25 @@ img {
 .missions-pagination nav[role="navigation"] > div:first-child {
     display: none;
 }
+
+.mission-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+    margin-bottom: 1rem;
+}
+
+.mission-search-field {
+    flex: 2 1 240px;
+}
+
+.mission-rayon-field {
+    flex: 1 1 150px;
+}
+
+.mission-search-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
