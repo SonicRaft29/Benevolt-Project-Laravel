@@ -2,6 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MissionController;
+use App\Http\Controllers\ConnexionController;
+use App\Http\Controllers\TableauDeBordController;
+use App\Http\Middleware\VerifierAccesEspace;
 
 /*
 |--------------------------------------------------------------------------
@@ -14,6 +17,20 @@ use App\Http\Controllers\MissionController;
 |
 */
 Route::resource('missions', MissionController::class);
+
+Route::middleware('guest')->group(function () {
+    Route::get('/connexion', [ConnexionController::class, 'create'])->name('login');
+    Route::post('/connexion', [ConnexionController::class, 'store'])->name('login.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/deconnexion', [ConnexionController::class, 'destroy'])->name('logout');
+    Route::get('/tableau-de-bord', [TableauDeBordController::class, 'index'])->name('dashboard');
+    Route::get('/espace-benevole', [TableauDeBordController::class, 'benevole'])
+        ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.dashboard');
+    Route::get('/espace-asso', [TableauDeBordController::class, 'association'])
+        ->middleware(VerifierAccesEspace::class.':association')->name('association.dashboard');
+});
 
 Route::get('/', function () {
     return view('welcome');

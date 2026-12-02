@@ -19,6 +19,29 @@ npm.cmd start
 Pour exécuter les tests Laravel, utilisez `php artisan test`.
 
 
+## Connexion bénévole et Espace Asso (US 12)
+
+- Formulaire : http://localhost:6210/connexion ; accès Asso présélectionné : http://localhost:6210/connexion?espace=association.
+- Authentification par session Laravel sur la table `compte`, clé `idcompte`, e-mail `emailconnexion`, mot de passe `motdepassehache`.
+- Le hachage est bcrypt, configuré dans `config/hashing.php`. Le modèle `Compte` hache aussi automatiquement un mot de passe affecté en clair à `motdepassehache`.
+- Un compte doit avoir le statut `ACTIF` et un profil `benevole` pour ouvrir l’espace bénévole, ou une ligne `adhesion_membre` active pour ouvrir l’Espace Asso. Un compte disposant des deux profils peut choisir son espace.
+- Les tableaux de bord sont protégés, y compris par accès direct à leur URL. L’Espace Asso affiche uniquement les associations dont l’utilisateur est membre actif.
+- Après cinq tentatives échouées pour un même e-mail et une même IP, les nouvelles tentatives sont bloquées jusqu’à expiration du délai de 60 secondes. La connexion renouvelle la session ; la déconnexion par POST invalide la session et renouvelle le jeton CSRF.
+
+### Préparer un compte de test
+
+L’export fourni contient 69 comptes sans mot de passe et un seul compte avec un hash bcrypt, au statut `EN_ATTENTE`. Il ne permet donc pas de se connecter immédiatement avec un compte actif. Pour un compte de test existant et actif, définir son mot de passe avec :
+
+```powershell
+php artisan compte:mot-de-passe "adresse-du-compte@example.test"
+```
+
+Remplacer l’adresse par celle du compte choisi. La commande demande le nouveau mot de passe et sa confirmation sans les afficher. Elle écrit uniquement un hash bcrypt et ne modifie ni le statut ni les droits du compte. Cette commande agit sur la base configurée dans `.env` : utiliser une copie locale ou un compte de test autorisé.
+
+### Vérifier la connexion
+
+Activer `pdo_sqlite` dans le PHP utilisé pour les tests, puis exécuter `php artisan test`. Les tests `ConnexionTest` construisent une base SQLite en mémoire et ne modifient pas la base PostgreSQL. Ils couvrent les deux profils, les refus d’accès, les comptes inactifs, les mots de passe absents ou incorrects, la limitation des tentatives, les sessions, la déconnexion et la commande bcrypt.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

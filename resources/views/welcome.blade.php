@@ -647,6 +647,9 @@
                 transition: none;
             }
         }
+        .bv-logout { border: 0; background: transparent; padding: 0; cursor: pointer; color: inherit; }
+        .bv-account form { margin: 0; }
+        .bv-mobile-menu .bv-logout { padding: 9px 12px; }
     </style>
 </head>
 <body>
@@ -662,9 +665,16 @@
             </nav>
 
             <div class="bv-account">
-                @if (\Illuminate\Support\Facades\Route::has('login'))
+                @auth
+                    <a class="bv-login" href="{{ route('dashboard') }}">Mon tableau de bord</a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="bv-login bv-logout" type="submit">Déconnexion</button>
+                    </form>
+                @else
+                    <a class="bv-login" href="{{ route('login', ['espace' => 'association']) }}">Espace Asso</a>
                     <a class="bv-login" href="{{ route('login') }}">Se connecter</a>
-                @endif
+                @endauth
                 <a class="bv-button bv-button-red" href="{{ $missionsUrl }}">Trouver une mission <span aria-hidden="true">↗</span></a>
             </div>
 
@@ -675,9 +685,16 @@
                     <a href="#causes">Les causes</a>
                     <a href="#fonctionnement">Comment ça marche</a>
                     <a href="{{ route('missions.index', ['modalite' => 'DISTANCE']) }}">Les missions à distance</a>
-                    @if (\Illuminate\Support\Facades\Route::has('login'))
+                    @auth
+                        <a href="{{ route('dashboard') }}">Mon tableau de bord</a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="bv-login bv-logout" type="submit">Déconnexion</button>
+                        </form>
+                    @else
+                        <a href="{{ route('login', ['espace' => 'association']) }}">Espace Asso</a>
                         <a href="{{ route('login') }}">Se connecter</a>
-                    @endif
+                    @endauth
                 </nav>
             </details>
         </div>

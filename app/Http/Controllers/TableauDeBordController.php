@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class TableauDeBordController extends Controller
+{
+    public function index(Request $request): RedirectResponse
+    {
+        $espaces = array_unique([$request->session()->get('espace', 'benevole'), 'benevole', 'association']);
+
+        foreach ($espaces as $espace) {
+            if ($request->user()->peutAcceder($espace)) {
+                return redirect()->route($espace.'.dashboard');
+            }
+        }
+
+        abort(403, 'Votre compte ne dispose pas d’un accès actif à cet espace.');
+    }
+
+    public function benevole(Request $request): View
+    {
+        return view('dashboard.benevole', ['compte' => $request->user()]);
+    }
+
+    public function association(Request $request): View
+    {
+        return view('dashboard.association', [
+            'compte' => $request->user(),
+            'associations' => $request->user()->associations()->orderBy('association.nom')->get(),
+        ]);
+    }
+}

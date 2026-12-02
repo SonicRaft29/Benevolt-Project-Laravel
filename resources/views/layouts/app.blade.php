@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="fr">
     <head>
         <meta charset="utf-8">
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -16,13 +16,21 @@
                 <nav class="nav" aria-label="Navigation principale">
                     <a href="{{ url('/') }}">Accueil</a>
                     <a href="{{ url('/missions') }}">Missions</a>
-                    <a href="#">Espace Asso</a>
+                    <a href="{{ auth()->check() ? route('association.dashboard') : route('login', ['espace' => 'association']) }}">Espace Asso</a>
 
                     @hasSection('nav-actions')
                         @yield('nav-actions')
                     @else
-                        <a href="#" class="btn btn-outline">Connexion</a>
-                        <a href="#" class="btn btn-primary">Inscription</a>
+                        @auth
+                            <a href="{{ route('dashboard') }}" class="btn btn-outline">Mon tableau de bord</a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="btn btn-primary">Déconnexion</button>
+                            </form>
+                        @else
+                            <a href="{{ route('login') }}" class="btn btn-outline">Connexion</a>
+                            <a href="#" class="btn btn-primary">Inscription</a>
+                        @endauth
                     @endif
                 </nav>
             </div>
