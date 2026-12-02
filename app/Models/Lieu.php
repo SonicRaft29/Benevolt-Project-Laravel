@@ -23,4 +23,19 @@ class Lieu extends Model
         'latitude' => 'decimal:6',
         'longitude' => 'decimal:6',
     ];
+
+    public function distanceVers(float $lat, float $lng): ?float
+    {
+        if ($this->latitude === null || $this->longitude === null) {
+            return null;
+        }
+    
+        $dLat = deg2rad((float) $this->latitude - $lat);
+        $dLng = deg2rad((float) $this->longitude - $lng);
+    
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat)) * cos(deg2rad((float) $this->latitude)) * sin($dLng / 2) ** 2;
+    
+        return round(6371 * 2 * asin(min(1, sqrt($a))), 1);
+    }
 }
