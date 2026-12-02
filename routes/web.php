@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MissionController;
 use App\Http\Controllers\ConnexionController;
 use App\Http\Controllers\TableauDeBordController;
+use App\Http\Controllers\InscriptionAssociationController;
 use App\Http\Middleware\VerifierAccesEspace;
 
 /*
@@ -19,6 +20,9 @@ use App\Http\Middleware\VerifierAccesEspace;
 Route::resource('missions', MissionController::class);
 
 Route::middleware('guest')->group(function () {
+    Route::get('/inscription/association', [InscriptionAssociationController::class, 'create'])->name('association.register');
+    Route::post('/inscription/association', [InscriptionAssociationController::class, 'store'])
+        ->middleware('throttle:10,1')->name('association.register.store');
     Route::get('/connexion', [ConnexionController::class, 'create'])->name('login');
     Route::post('/connexion', [ConnexionController::class, 'store'])->name('login.store');
 });

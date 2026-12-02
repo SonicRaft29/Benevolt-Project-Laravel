@@ -530,3 +530,26 @@ img {
     align-items: center;
 }
 >>>>>>> f146324c4931d9519a60fa96bc01fb5ea210c224
+
+/* Inscription d’une association */
+.registration-page { max-width: 860px; margin: 24px auto; }
+.registration-page h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.2; margin: 8px 0 16px; }
+.registration-form { display: grid; gap: 24px; margin-top: 28px; }
+.registration-section { min-width: 0; margin: 0; }
+.registration-section legend { font-weight: 700; font-size: 1.1rem; padding: 0 8px; }
+.registration-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
+.registration-wide { grid-column: 1 / -1; }
+.registration-errors { margin-top: 24px; padding: 16px 20px; border: 1px solid #a32129; border-radius: 12px; color: #a32129; background: #fff5f5; }
+.registration-errors p { margin: 0; }
+.registration-errors ul { margin-bottom: 0; }
+.registration-errors a { text-decoration: underline; }
+.registration-checkbox { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.registration-checkbox input { margin-top: 5px; accent-color: var(--color-accent); }
+.registration-login { margin-top: 24px; }
+.registration-form > .btn { justify-self: start; }
+.registration-section #password-aide { margin-top: 0; margin-bottom: 20px; }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+@media (max-width: 640px) {
+    .registration-grid { grid-template-columns: 1fr; }
+    .registration-form > .btn { width: 100%; }
+}

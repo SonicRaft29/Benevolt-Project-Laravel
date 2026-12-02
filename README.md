@@ -19,6 +19,22 @@ npm.cmd start
 Pour exécuter les tests Laravel, utilisez `php artisan test`.
 
 
+## Inscription d’une association (US 11)
+
+Ouvrir http://localhost:6210/inscription/association ou utiliser le lien « Inscrire mon association ».
+
+Le formulaire demande le numéro RNA (W suivi de 9 chiffres), les informations de l’association (nom, domaine, ville, code postal, adresse facultative), les coordonnées du représentant et un mot de passe confirmé. Le numéro RNA est saisi manuellement : son format est vérifié, sans consultation d’un registre public.
+
+Le mot de passe doit comporter au moins 12 caractères avec une majuscule, une minuscule, un chiffre et un caractère spécial. La limite de 72 octets de bcrypt est contrôlée côté serveur. Les mots de passe et leur confirmation ne sont pas réaffichés après une erreur.
+
+Une transaction crée le `compte` actif, le `lieu`, l’`association` et son `adhesion_membre` active au rôle `ADMINISTRATEUR`. Le représentant est ensuite connecté à l’Espace Asso. Ce rôle concerne son association ; aucun administrateur de la plateforme n’est créé. L’association conserve un statut de vérification `EN_ATTENTE` et l’e-mail n’est pas marqué comme vérifié.
+
+Un RNA déjà enregistré ou un e-mail déjà utilisé est refusé. Un numéro RNA existant ne donne jamais accès à une association. Sous PostgreSQL, des verrous transactionnels par RNA et e-mail protègent aussi les inscriptions simultanées à travers ce formulaire, sans modifier le schéma de la base.
+
+Aucune migration ni donnée de démonstration n’est ajoutée. Les inscriptions réelles écrivent dans la base configurée dans `.env`. Les tests `InscriptionAssociationTest` utilisent une base SQLite en mémoire : création complète, accès Asso, reconnexion, validation, doublons, rollback, protection CSRF et limitation des requêtes. Exécuter `php artisan test` avec `pdo_sqlite` activé.
+
+La publication d’annonces reste gérée par les fonctionnalités de missions du projet ; cette US ajoute la création du compte et son rattachement à l’association.
+
 ## Connexion bénévole et Espace Asso (US 12)
 
 - Formulaire : http://localhost:6210/connexion ; accès Asso présélectionné : http://localhost:6210/connexion?espace=association.
