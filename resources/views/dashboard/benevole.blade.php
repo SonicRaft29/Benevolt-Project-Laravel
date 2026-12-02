@@ -1,0 +1,23 @@
+@extends('layouts.app')
+
+@section('title', 'Mon espace bénévole — Benevolt')
+
+@section('content')
+    <section class="dashboard-page" aria-labelledby="dashboard-titre">
+        <p class="auth-eyebrow">Mon espace bénévole</p>
+        <h1 id="dashboard-titre">Bonjour {{ $compte->prenom }} !</h1>
+        <p class="muted">Bienvenue sur votre tableau de bord.</p>
+        <div class="dashboard-grid">
+            <article class="panel">
+                <h2>Mon compte</h2>
+                <p>{{ $compte->prenom }} {{ $compte->nom }}</p>
+                <p class="muted">{{ $compte->emailconnexion }}</p>
+            </article>
+            <article class="panel">
+                <h2>Une mission qui me ressemble</h2>
+                <p>Découvrez les missions proposées par les associations et trouvez votre prochain engagement.</p>
+                <a class="btn btn-primary" href="{{ route('missions.index') }}">Explorer les missions</a>
+            </article>
+        </div>
+    </section>
+@endsection

@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Compte;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class ConnexionController extends Controller
+{
+    public function create(Request $request): View
+    {
+        $espace = $request->query('espace') === 'association' ? 'association' : 'benevole';
+
+        return view('auth.connexion', compact('espace'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:254'],
+            'password' => ['required', 'string', 'max:4096'],
+            'espace' => ['required', Rule::in(['benevole', 'association'])],
+        ], [
+            'email.required' => 'Renseignez votre adresse e-mail.',
+            'email.email' => 'Renseignez une adresse e-mail valide.',
+            'email.max' => 'L’adresse e-mail est trop longue.',
+            'password.required' => 'Renseignez votre mot de passe.',
+            'password.max' => 'Le mot de passe est trop long.',
+            'espace.required' => 'Choisissez votre espace.',
+            'espace.in' => 'Choisissez un espace valide.',
+        ]);
+
+        $email = Str::lower(trim($data['email']));
+        $key = 'connexion:'.hash('sha256', $email.'|'.$request->ip());
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $seconds = RateLimiter::availableIn($key);
+            throw ValidationException::withMessages([
+                'email' => "Trop de tentatives. Réessayez dans {$seconds} secondes.",
+            ]);
+        }
+
+        $credentials = [
+            'password' => $data['password'],
+            'statut' => 'ACTIF',
+            fn (Builder $query) => $query->whereRaw('LOWER(emailconnexion) = ?', [$email])
+                ->whereNotNull('motdepassehache')->where('motdepassehache', '<>', ''),
+        ];
+
+        if (! Auth::attemptWhen($credentials, fn (Compte $compte) => $compte->peutAcceder($data['espace']))) {
+            RateLimiter::hit($key, 60);
+
+            throw ValidationException::withMessages([
+                'email' => 'Connexion impossible. Vérifiez vos identifiants et l’espace choisi, ou contactez le responsable de votre compte.',
+            ]);
+        }
+
+        RateLimiter::clear($key);
+        $request->session()->regenerate();
+        $request->session()->put('espace', $data['espace']);
+        $request->session()->forget('url.intended');
+
+        return redirect()->route($data['espace'].'.dashboard');
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('status', 'Vous êtes déconnecté.');
+    }
+}
