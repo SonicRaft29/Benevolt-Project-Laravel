@@ -672,7 +672,7 @@
                         <button class="bv-login bv-logout" type="submit">Déconnexion</button>
                     </form>
                 @else
-                    <a class="bv-login" href="{{ route('login', ['espace' => 'association']) }}">Espace Asso</a>
+                    <a class="bv-login" href="{{ route('association.register') }}">Inscrire mon association</a>
                     <a class="bv-login" href="{{ route('login') }}">Se connecter</a>
                 @endauth
                 <a class="bv-button bv-button-red" href="{{ $missionsUrl }}">Trouver une mission <span aria-hidden="true">↗</span></a>
@@ -693,6 +693,7 @@
                         </form>
                     @else
                         <a href="{{ route('login', ['espace' => 'association']) }}">Espace Asso</a>
+                        <a href="{{ route('association.register') }}">Inscrire mon association</a>
                         <a href="{{ route('login') }}">Se connecter</a>
                     @endauth
                 </nav>

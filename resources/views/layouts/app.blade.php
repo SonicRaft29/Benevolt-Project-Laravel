@@ -29,7 +29,7 @@
                             </form>
                         @else
                             <a href="{{ route('login') }}" class="btn btn-outline">Connexion</a>
-                            <a href="#" class="btn btn-primary">Inscription</a>
+                            <a href="{{ route('association.register') }}" class="btn btn-primary">Inscrire mon association</a>
                         @endauth
                     @endif
                 </nav>
