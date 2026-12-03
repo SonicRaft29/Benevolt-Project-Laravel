@@ -29,8 +29,21 @@
     </div>
 
     <form id="missions-search-form" method="GET" action="{{ route('missions.index') }}">
-        {{-- Barre de recherche géographique toujours visible --}}
+        {{-- Recherche par mots-clés et zone géographique toujours visible --}}
         <div class="mission-search-bar panel">
+            <div class="field mission-keywords-field">
+                <label for="recherche">Mots-clés</label>
+                <input type="search"
+                       id="recherche"
+                       name="recherche"
+                       maxlength="200"
+                       placeholder="Ex. : lac Annecy"
+                       value="{{ $recherche }}"
+                       aria-describedby="recherche-aide{{ $errors->has('recherche') ? ' recherche-erreur' : '' }}"
+                       @error('recherche') aria-invalid="true" @enderror>
+                <small class="muted" id="recherche-aide">Chaque mot est recherché dans le titre ou la description.</small>
+                @error('recherche')<p class="field-error" id="recherche-erreur" role="alert">{{ $message }}</p>@enderror
+            </div>
             <div class="field mission-search-field">
                 <label for="ville">Autour de (ville ou code postal)</label>
                 <input type="text"
@@ -59,7 +72,7 @@
 
             <div class="mission-search-actions">
                 <button type="submit" class="btn btn-primary">Rechercher</button>
-                @if (request()->anyFilled(['ville', 'categorie', 'activite', 'modalite', 'disponibilite']))
+                @if (request()->anyFilled(['recherche', 'ville', 'categorie', 'activite', 'modalite', 'disponibilite']))
                     <a href="{{ route('missions.index') }}" class="btn btn-outline">Réinitialiser</a>
                 @endif
             </div>
@@ -120,6 +133,12 @@
         </div>
     </form>
 
+    @if ($recherche !== '')
+        <p class="muted" role="status">
+            <strong>{{ $missions->total() }}</strong> résultat(s) pour « {{ $recherche }} ».
+        </p>
+    @endif
+
     @if ($lieuReference && $rayon)
         <p class="muted" style="margin-bottom: 1rem;">
             <strong>{{ $missions->total() }}</strong> mission(s) trouvée(s) dans un rayon de <strong>{{ $rayon }} km</strong> autour de <strong>{{ $lieuReference->ville }}</strong>.
@@ -159,7 +178,7 @@
         @empty
             <div class="mission-empty panel">
                 <h3>Aucune mission trouvée</h3>
-                <p class="muted">Essayez d’élargir le rayon ou d’ajuster vos filtres.</p>
+                <p class="muted">Essayez d’autres mots-clés, élargissez le rayon ou ajustez vos filtres.</p>
             </div>
         @endforelse
     </div>
