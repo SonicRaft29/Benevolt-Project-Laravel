@@ -228,7 +228,7 @@
 
         <div style="display: flex; gap: 0.75rem;">
             <button type="submit" class="btn btn-primary">Créer la mission</button>
-            <a href="{{ route('missions.index') }}" class="btn btn-outline">Annuler</a>
+            <a href="{{ route('dashboard') }}" class="btn btn-outline">Annuler</a>
         </div>
     </form>
 </section>
