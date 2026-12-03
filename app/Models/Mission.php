@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -45,6 +47,25 @@ class Mission extends Model
         'publieele' => 'datetime',
         'derniereconfirmation' => 'datetime',
     ];
+
+    public function scopeRechercher(Builder $query, ?string $recherche): Builder
+    {
+        $recherche = Str::lower(Str::squish($recherche ?? ''));
+        $mots = $recherche === '' ? [] : array_unique(explode(' ', $recherche));
+
+        foreach ($mots as $mot) {
+            // LIKE traite % et _ comme des jokers : les échapper pour rechercher
+            // littéralement la saisie. Les valeurs restent liées comme paramètres.
+            $motif = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $mot).'%';
+
+            $query->where(function (Builder $champs) use ($motif) {
+                $champs->whereRaw("LOWER(titre) LIKE ? ESCAPE '!'", [$motif])
+                    ->orWhereRaw("LOWER(description) LIKE ? ESCAPE '!'", [$motif]);
+            });
+        }
+
+        return $query;
+    }
 
     public function association(): BelongsTo
     {

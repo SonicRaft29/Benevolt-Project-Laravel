@@ -258,7 +258,7 @@
 
         .bv-search {
             display: grid;
-            grid-template-columns: 1fr 1fr auto;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
             align-items: end;
             gap: 24px;
             padding: 28px 32px;
@@ -720,6 +720,10 @@
 
         <div class="bv-wrap" id="recherche">
             <form class="bv-search" action="{{ $missionsUrl }}" method="GET" aria-label="Rechercher une mission de bénévolat">
+                <div class="bv-field">
+                    <label for="bv-recherche">Quelle mission vous intéresse ?</label>
+                    <input id="bv-recherche" name="recherche" type="search" placeholder="Mots-clés, par exemple lac Annecy" maxlength="200">
+                </div>
                 <div class="bv-field">
                     <label for="bv-ville">Où souhaitez-vous agir ?</label>
                     <input id="bv-ville" name="ville" type="text" placeholder="Une ville, par exemple Annecy" maxlength="100" autocomplete="address-level2">
