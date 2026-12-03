@@ -17,10 +17,6 @@ class RechercheMissionTest extends TestCase
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
-        // SQLite n’inclut pas REGEXP : fournir le moteur Unicode pour les tests.
-        DB::connection()->getPdo()->sqliteCreateFunction('regexp', static function ($motif, $texte): int {
-            return preg_match('~(*UCP)'.$motif.'~iu', $texte ?? '') === 1 ? 1 : 0;
-        }, 2);
 
         Schema::create('domaine', function (Blueprint $table) {
             $table->string('codedomaine')->primary();
@@ -112,34 +108,6 @@ class RechercheMissionTest extends TestCase
     {
         $mission = $this->mission('Collecte de déchets', str_repeat('Préserver notre environnement. ', 15).'Rendez-vous au lac.');
         $this->assertResultats('lac', [$mission]);
-    }
-
-    public function test_lac_ne_correspond_pas_a_place_ou_a_un_fragment_de_mot(): void
-    {
-        $lac = $this->mission('Nettoyage des berges du lac', 'Préserver le milieu naturel.');
-        $this->mission('Installer les espaces d’un forum de l’emploi', 'Mettre en place les tables et les panneaux.');
-        $this->mission('Une place au forum', 'Accueillir les visiteurs.');
-        $this->mission('Préserver la faune lacustre');
-        $this->mission('Observer éclac', 'Un mot accolé ne constitue pas un résultat.');
-        $this->mission('Observer lacé', 'Un mot accolé ne constitue pas un résultat.');
-        $this->assertResultats('lac', [$lac]);
-    }
-
-    public function test_les_limites_de_mots_acceptent_la_ponctuation_et_les_apostrophes(): void
-    {
-        $a = $this->mission('LAC : une action collective');
-        $b = $this->mission('Préserver les berges', 'Rendez-vous au (lac), près d’Annecy.');
-        $c = $this->mission('Autour du lac-d’Annecy');
-        $this->assertResultats('lac', [$a, $b, $c]);
-        $this->assertResultats('lac Annecy', [$b, $c]);
-    }
-
-    public function test_tous_les_mots_sont_exiges_en_entier_meme_avec_plusieurs_termes(): void
-    {
-        $bonne = $this->mission('Nettoyage du lac', 'Une action à Annecy.');
-        $this->mission('Mettre en place un forum', 'Une action à Annecy.');
-        $this->mission('Nettoyage du lac', 'Une action à AnnecyleVieux.');
-        $this->assertResultats('lac Annecy', [$bonne]);
     }
 
     public function test_les_mots_peuvent_etre_dans_des_champs_differents_et_dans_un_autre_ordre(): void

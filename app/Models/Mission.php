@@ -52,21 +52,15 @@ class Mission extends Model
     {
         $recherche = Str::lower(Str::squish($recherche ?? ''));
         $mots = $recherche === '' ? [] : array_unique(explode(' ', $recherche));
-        $operateur = $query->getConnection()->getDriverName() === 'pgsql' ? '~*' : 'REGEXP';
-        $grammaire = $query->getQuery()->getGrammar();
-        $titre = $grammaire->wrap($this->qualifyColumn('titre'));
-        $description = $grammaire->wrap($this->qualifyColumn('description'));
 
         foreach ($mots as $mot) {
-            // Échapper la saisie puis encadrer ses lettres/chiffres par des
-            // limites de mot : « lac » ne doit pas correspondre à « place ».
-            $debut = preg_match('/\A[\p{L}\p{N}]/u', $mot) ? '(^|[^[:alnum:]_])' : '';
-            $fin = preg_match('/[\p{L}\p{N}]\z/u', $mot) ? '($|[^[:alnum:]_])' : '';
-            $motif = $debut.preg_quote($mot, '~').$fin;
+            // LIKE traite % et _ comme des jokers : les échapper pour rechercher
+            // littéralement la saisie. Les valeurs restent liées comme paramètres.
+            $motif = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $mot).'%';
 
-            $query->where(function (Builder $champs) use ($motif, $operateur, $titre, $description) {
-                $champs->whereRaw("{$titre} {$operateur} ?", [$motif])
-                    ->orWhereRaw("{$description} {$operateur} ?", [$motif]);
+            $query->where(function (Builder $champs) use ($motif) {
+                $champs->whereRaw("LOWER(titre) LIKE ? ESCAPE '!'", [$motif])
+                    ->orWhereRaw("LOWER(description) LIKE ? ESCAPE '!'", [$motif]);
             });
         }
 
