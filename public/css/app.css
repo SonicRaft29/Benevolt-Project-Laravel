@@ -481,7 +481,6 @@ img {
 .missions-pagination nav[role="navigation"] > div:first-child {
     display: none;
 }
-<<<<<<< HEAD
 /* Connexion et tableaux de bord */
 .auth-page { max-width: 560px; margin: 30px auto; }
 .auth-page > h1, .dashboard-page > h1 { margin: 8px 0; font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.2; }
@@ -506,7 +505,6 @@ img {
     .site-header .nav .btn { width: auto; padding: 9px 14px; }
     .auth-page { margin-top: 12px; }
 }
-=======
 
 .mission-search-bar {
     display: flex;
@@ -529,7 +527,6 @@ img {
     gap: 0.5rem;
     align-items: center;
 }
->>>>>>> f146324c4931d9519a60fa96bc01fb5ea210c224
 
 /* Inscription d’une association */
 .registration-page { max-width: 860px; margin: 24px auto; }
@@ -552,4 +549,17 @@ img {
 @media (max-width: 640px) {
     .registration-grid { grid-template-columns: 1fr; }
     .registration-form > .btn { width: 100%; }
+}
+
+/* Recherche des missions par mots-clés */
+.mission-search-bar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(110px, .7fr) auto; align-items: start; }
+.mission-keywords-field, .mission-search-field, .mission-rayon-field { min-width: 0; }
+.mission-search-actions { padding-top: 29px; }
+@media (max-width: 1000px) {
+    .mission-search-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mission-search-actions { padding-top: 0; align-self: end; margin-bottom: 14px; }
+}
+@media (max-width: 640px) {
+    .mission-search-bar { grid-template-columns: 1fr; }
+    .mission-search-actions { flex-direction: column; align-items: stretch; margin-bottom: 0; }
 }

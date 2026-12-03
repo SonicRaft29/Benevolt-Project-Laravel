@@ -9,6 +9,7 @@ use App\Models\Association;
 use App\Models\Lieu;
 use App\Models\OffreMission;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class MissionController extends Controller
@@ -16,14 +17,20 @@ class MissionController extends Controller
     public function index(Request $request)
 {
     $request->validate([
+        'recherche' => ['nullable', 'string', 'max:200'],
         'ville' => ['nullable', 'string', 'max:255'],
         'rayon' => ['nullable', 'integer', 'min:1', 'max:500'],
         'activite' => ['nullable', 'string', 'max:40'],
         'modalite' => ['nullable', 'string', Rule::in(['PRESENTIEL', 'DISTANCE'])],
+    ], [
+        'recherche.string' => 'La recherche doit être un texte.',
+        'recherche.max' => 'La recherche ne doit pas dépasser 200 caractères.',
     ]);
 
+    $recherche = Str::squish($request->input('recherche') ?? '');
     $query = Mission::with(['association.domaine', 'offres.lieu'])
-        ->where('statut', 'PUBLIEE');
+        ->where('statut', 'PUBLIEE')
+        ->rechercher($recherche);
 
     $lieuReference = null;
     $rayon = $request->filled('rayon') ? (int) $request->input('rayon') : null;
@@ -111,6 +118,7 @@ class MissionController extends Controller
 
     return view('missions', compact(
         'missions',
+        'recherche',
         'domaines',
         'typesActivite',
         'villes',
