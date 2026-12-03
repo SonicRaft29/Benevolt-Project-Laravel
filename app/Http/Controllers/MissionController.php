@@ -17,7 +17,7 @@ class MissionController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
+        $this->middleware('auth')->only(['mesMissions', 'create', 'store', 'edit', 'update', 'destroy']);
     }
 
     public function index(Request $request)
@@ -360,12 +360,78 @@ class MissionController extends Controller
             ->with('success', 'Mission mise à jour.');
     }
 
-    public function delete(Mission $mission)
+    public function mesMissions(Request $request)
     {
-        $mission->delete();
+        $compte = $request->user();
+
+        $adhesions = AdhesionMembre::with('association')
+            ->where('idcompte', $compte->idcompte)
+            ->where('actif', true)
+            ->whereIn('role', ['REFERENT', 'ADMINISTRATEUR'])
+            ->get();
+
+        abort_if($adhesions->isEmpty(), 403, 'Accès réservé aux référents et administrateurs d’association.');
+
+        $associationIds = $adhesions->pluck('idassociation');
+        $filtreAssociation = $request->filled('association') ? (int) $request->input('association') : null;
+
+        $query = Mission::with(['association.domaine', 'offres.lieu', 'offres.creneau'])
+            ->whereIn('idassociation', $associationIds);
+
+        if ($filtreAssociation && $associationIds->contains($filtreAssociation)) {
+            $query->where('idassociation', $filtreAssociation);
+        }
+
+        $missions = $query->orderByDesc('creele')
+            ->orderByDesc('idmission')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('missions.mes-missions', compact('missions', 'adhesions', 'filtreAssociation'));
+    }
+
+    public function destroy(Request $request, Mission $mission)
+    {
+        $compte = $request->user();
+
+        $estAutorise = AdhesionMembre::where('idcompte', $compte->idcompte)
+            ->where('idassociation', $mission->idassociation)
+            ->where('actif', true)
+            ->whereIn('role', ['REFERENT', 'ADMINISTRATEUR'])
+            ->exists();
+
+        abort_unless($estAutorise, 403, 'Vous n’avez pas le droit de supprimer cette mission.');
+
+        $offreIds = $mission->offres()->pluck('idoffremission');
+        $aDesEngagements = $offreIds->isNotEmpty()
+            && DB::table('engagement')->whereIn('idoffremission', $offreIds)->exists();
+
+        $aDesLiensMetier = $aDesEngagements
+            || DB::table('rapport_mission')->where('idmission', $mission->idmission)->exists()
+            || DB::table('dossier_controle')->where('idmission', $mission->idmission)->exists()
+            || DB::table('signalement')->where('idmission', $mission->idmission)->exists();
+
+        if ($aDesLiensMetier) {
+            return back()->with(
+                'error',
+                'Impossible de supprimer cette mission car elle possède déjà des engagements, rapports ou suivis liés.'
+            );
+        }
+
+        DB::transaction(function () use ($mission) {
+            $mission->activites()->detach();
+            DB::table('favoriser_mission')->where('idmission', $mission->idmission)->delete();
+            DB::table('message_mission')->where('idmission', $mission->idmission)->delete();
+            DB::table('diffusion_partenaire')->where('idmission', $mission->idmission)->delete();
+
+            $mission->offres()->delete();
+            $mission->creneaux()->delete();
+
+            $mission->delete();
+        });
 
         return redirect()
-            ->route('missions.index')
-            ->with('success', 'Mission supprimée.');
+            ->route('missions.mes-missions')
+            ->with('status', 'Mission supprimée avec succès.');
     }
 }
