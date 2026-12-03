@@ -34,8 +34,10 @@ class MissionController extends Controller
         'recherche.max' => 'La recherche ne doit pas dépasser 200 caractères.',
     ]);
 
+    $recherche = $request->input('recherche');
+
     $query = Mission::with(['association.domaine', 'association.lieu', 'offres.lieu'])
-        ->where('statut', 'PUBLIEE');
+        ->where('statut', 'PUBLIEE')
         ->rechercher($recherche);
 
     $lieuReference = null;
