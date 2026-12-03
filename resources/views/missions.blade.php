@@ -133,15 +133,19 @@
         </div>
     </form>
 
-    @if ($recherche !== '')
-        <p class="muted" role="status">
-            <strong>{{ $missions->total() }}</strong> résultat(s) pour « {{ $recherche }} ».
-        </p>
-    @endif
-
-    @if ($lieuReference && $rayon)
-        <p class="muted" style="margin-bottom: 1rem;">
-            <strong>{{ $missions->total() }}</strong> mission(s) trouvée(s) dans un rayon de <strong>{{ $rayon }} km</strong> autour de <strong>{{ $lieuReference->ville }}</strong>.
+    @if ($recherche !== '' || ($lieuReference && $rayon))
+        @php
+            $total = $missions->total();
+        @endphp
+        <p class="muted" role="status" style="margin-bottom: 1rem;">
+            <strong>{{ $total }}</strong>
+            {{ $total > 1 ? 'missions trouvées' : 'mission trouvée' }}
+            @if ($recherche !== '')
+                pour « <strong>{{ $recherche }}</strong> »
+            @endif
+            @if ($lieuReference && $rayon)
+                dans un rayon de <strong>{{ $rayon }} km</strong> autour de <strong>{{ $lieuReference->ville }}</strong>
+            @endif
         </p>
     @endif
 

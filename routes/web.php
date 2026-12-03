@@ -18,6 +18,9 @@ use App\Http\Middleware\VerifierAccesEspace;
 |
 */
 Route::resource('missions', MissionController::class);
+Route::get('/mes-missions', [MissionController::class, 'mesMissions'])
+    ->middleware('auth')
+    ->name('missions.mes-missions');
 
 Route::middleware('guest')->group(function () {
     Route::get('/inscription/association', [InscriptionAssociationController::class, 'create'])->name('association.register');

@@ -71,9 +71,12 @@
             <h3>Choisir une localité</h3>
             <p>
                 @foreach($localites as $lieu)
+                    @php
+                        $dept = $lieu->departement ?: ($lieu->codepostal ? substr(trim($lieu->codepostal), 0, 2) : null);
+                    @endphp
                     <a href="{{ route('missions.show', ['mission' => $mission->idmission, 'lieu' => $lieu->idlieu]) }}#localites"
                        class="btn {{ (int) $lieuChoisi === (int) $lieu->idlieu ? 'btn-primary' : 'btn-outline' }}">
-                        {{ $lieu->ville }} ({{ $lieu->departement }})
+                        {{ $lieu->ville }}@if($dept) ({{ $dept }})@endif
                     </a>
                 @endforeach
             </p>
