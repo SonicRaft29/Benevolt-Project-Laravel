@@ -41,7 +41,7 @@
                        value="{{ $recherche }}"
                        aria-describedby="recherche-aide{{ $errors->has('recherche') ? ' recherche-erreur' : '' }}"
                        @error('recherche') aria-invalid="true" @enderror>
-                <small class="muted" id="recherche-aide">Chaque mot entier est recherché dans le titre ou la description.</small>
+                <small class="muted" id="recherche-aide">Chaque mot est recherché dans le titre ou la description.</small>
                 @error('recherche')<p class="field-error" id="recherche-erreur" role="alert">{{ $message }}</p>@enderror
             </div>
             <div class="field mission-search-field">

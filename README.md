@@ -25,11 +25,11 @@ Le champ « Mots-clés » est disponible sur l’accueil et la liste des mission
 
 La recherche porte sur le titre et la description des missions publiées. Les mots sont séparés par des espaces (y compris les espaces répétés), leur ordre et la casse n’ont pas d’importance. Tous les mots sont exigés, chacun pouvant apparaître dans l’un ou l’autre des deux champs. Ainsi, `lac Annecy` correspond à `(titre contient lac OU description contient lac) ET (titre contient Annecy OU description contient Annecy)`.
 
-La recherche reconnaît les mots entiers : `lac` ne correspond ni à `place` ni à `lacustre`. Les espaces, apostrophes, tirets et autres signes de ponctuation peuvent délimiter un mot. Les accents restent significatifs. PostgreSQL utilise une expression régulière insensible à la casse ; la saisie est échappée et liée comme paramètre SQL, ses caractères spéciaux ne sont donc pas interprétés comme une expression régulière fournie par le visiteur.
+La correspondance porte sur des fragments de texte : `lac` peut aussi correspondre à un mot plus long contenant ces lettres. Les accents restent significatifs. Les caractères de regex ne sont pas interprétés ; les jokers SQL `%` et `_` sont échappés et les valeurs passent par des paramètres SQL.
 
 La recherche se combine avec les filtres géographiques, la catégorie, l’activité, la modalité et la disponibilité. La pagination conserve les critères ; les missions restent triées par date de publication. Une recherche vide conserve le comportement habituel. La saisie est limitée à 200 caractères et un message explicite est affiché en l’absence de résultat.
 
-Les tests `RechercheMissionTest` utilisent une base SQLite en mémoire avec une fonction REGEXP Unicode et ne modifient pas la base partagée. Ils vérifient les deux champs, les mots entiers (notamment `lac` / `place`), les mots multiples, la ponctuation, la casse, les caractères spéciaux, les missions non publiées, les filtres, la pagination et le formulaire.
+Les tests `RechercheMissionTest` utilisent une base SQLite en mémoire et ne modifient pas la base partagée. Ils vérifient les deux champs, les mots multiples, la casse, les caractères spéciaux, les missions non publiées, les filtres, la pagination et le formulaire.
 
 ## Inscription d’une association (US 11)
 
