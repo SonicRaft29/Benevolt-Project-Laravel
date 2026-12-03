@@ -33,7 +33,10 @@
                                 Créer une mission
                             </a>
                         @endif
-                        <a class="btn btn-outline" href="{{ route('missions.index') }}">Consulter les missions</a>
+                        <a class="btn btn-outline"
+                           href="{{ route('missions.mes-missions', ['association' => $association->idassociation]) }}">
+                            Gérer mes missions
+                        </a>
                     </div>
                 </article>
             @endforeach
