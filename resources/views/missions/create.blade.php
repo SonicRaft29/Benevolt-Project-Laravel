@@ -93,6 +93,7 @@
         {{-- Inscription directe (affiché uniquement si PONCTUELLE) --}}
         <div id="inscription-directe-wrapper" class="field" style="margin-bottom: 1rem; display: none;">
             <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="hidden" name="inscriptiondirecte" value="0">
                 <input type="checkbox"
                        id="inscriptiondirecte"
                        name="inscriptiondirecte"
@@ -271,6 +272,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const isSensible = sensibleCheckbox.checked;
         justificatifsWrapper.style.display = isSensible ? '' : 'none';
         justificatifsInput.required = isSensible;
+        justificatifsInput.disabled = !isSensible;
     }
 
     addCreneauBtn.addEventListener('click', function () {

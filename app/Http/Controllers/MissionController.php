@@ -28,57 +28,83 @@ class MissionController extends Controller
             'activite' => ['nullable', 'string', 'max:40'],
             'modalite' => ['nullable', 'string', Rule::in(['PRESENTIEL', 'DISTANCE'])],
         ]);
-
-        $query = Mission::with(['association.domaine', 'offres.lieu'])
+    
+        $query = Mission::with(['association.domaine', 'association.lieu', 'offres.lieu'])
             ->where('statut', 'PUBLIEE');
-
+    
         $lieuReference = null;
         $rayon = $request->filled('rayon') ? (int) $request->input('rayon') : null;
-
-        // Recherche par ville / code postal et rayon (formule de Haversine)
+    
         if ($request->filled('ville')) {
-            $ville = trim($request->input('ville'));
-
+            $villeBrute = trim($request->input('ville'));
+            $villeNorm = strtr(mb_strtolower($villeBrute), [
+                'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+                'à' => 'a', 'â' => 'a', 'ä' => 'a',
+                'î' => 'i', 'ï' => 'i',
+                'ô' => 'o', 'ö' => 'o',
+                'ù' => 'u', 'û' => 'u', 'ü' => 'u',
+                'ç' => 'c',
+            ]);
+    
+            // 1. Trouver les coordonnées GPS de la ville de référence
             if ($rayon !== null) {
-                // Recherche les coordonnées GPS de la ville de référence dans la table lieu
                 $lieuReference = Lieu::whereNotNull('latitude')
                     ->whereNotNull('longitude')
-                    ->where(function ($q) use ($ville) {
-                        $q->where('ville', 'ILIKE', $ville)
-                          ->orWhere('codepostal', $ville)
-                          ->orWhere('ville', 'ILIKE', '%' . $ville . '%');
+                    ->where(function ($q) use ($villeNorm, $villeBrute) {
+                        $q->whereRaw(
+                            "translate(lower(ville), 'éèêëàâäîïôöùûüç', 'eeeeaaaiioouuuc') LIKE ?",
+                            ['%' . $villeNorm . '%']
+                        )->orWhereRaw('TRIM(codepostal) = ?', [$villeBrute]);
                     })
-                    ->orderByRaw('CASE WHEN LOWER(ville) = LOWER(?) THEN 0 ELSE 1 END', [$ville])
+                    ->orderByRaw(
+                        "CASE WHEN translate(lower(ville), 'éèêëàâäîïôöùûüç', 'eeeeaaaiioouuuc') = ? THEN 0 ELSE 1 END",
+                        [$villeNorm]
+                    )
                     ->first();
-
-                if ($lieuReference) {
+            }
+    
+            // 2. Condition réutilisable sur la table lieu
+            $filtreLieu = function ($q) use ($villeNorm, $villeBrute, $lieuReference, $rayon) {
+                if ($lieuReference && $rayon !== null) {
                     $lat = (float) $lieuReference->latitude;
                     $lng = (float) $lieuReference->longitude;
-
-                    $query->whereHas('offres.lieu', function ($q) use ($lat, $lng, $rayon) {
-                        $q->whereNotNull('latitude')
-                          ->whereNotNull('longitude')
-                          ->whereRaw(
-                              '(6371 * acos(LEAST(1.0, GREATEST(-1.0, cos(radians(?)) * cos(radians(latitude)) * cos(radians(longitude) - radians(?)) + sin(radians(?)) * sin(radians(latitude)))))) <= ?',
-                              [$lat, $lng, $lat, $rayon]
-                          );
+    
+                    $q->where(function ($geo) use ($lat, $lng, $rayon) {
+                        $geo->whereNotNull('latitude')
+                            ->whereNotNull('longitude')
+                            ->whereRaw(
+                                '(6371.0 * acos(LEAST(1.0::double precision, GREATEST(-1.0::double precision, cos(radians(CAST(? AS double precision))) * cos(radians(CAST(latitude AS double precision))) * cos(radians(CAST(longitude AS double precision)) - radians(CAST(? AS double precision))) + sin(radians(CAST(? AS double precision))) * sin(radians(CAST(latitude AS double precision))))))) <= CAST(? AS double precision)',
+                                [$lat, $lng, $lat, $rayon]
+                            );
+                    })->orWhere(function ($sansGps) use ($villeNorm, $villeBrute) {
+                        // Inclut aussi un lieu de la même ville qui n'aurait pas de GPS renseigné
+                        $sansGps->whereNull('latitude')
+                            ->where(function ($txt) use ($villeNorm, $villeBrute) {
+                                $txt->whereRaw(
+                                    "translate(lower(ville), 'éèêëàâäîïôöùûüç', 'eeeeaaaiioouuuc') LIKE ?",
+                                    ['%' . $villeNorm . '%']
+                                )->orWhereRaw('TRIM(codepostal) = ?', [$villeBrute]);
+                            });
                     });
                 } else {
-                    // Repli si la ville saisie n'a pas de coordonnées enregistrées
-                    $query->whereHas('offres.lieu', function ($q) use ($ville) {
-                        $q->where('ville', 'ILIKE', '%' . $ville . '%')
-                          ->orWhere('codepostal', $ville);
-                    });
+                    $q->whereRaw(
+                        "translate(lower(ville), 'éèêëàâäîïôöùûüç', 'eeeeaaaiioouuuc') LIKE ?",
+                        ['%' . $villeNorm . '%']
+                    )->orWhereRaw('TRIM(codepostal) = ?', [$villeBrute]);
                 }
-            } else {
-                // Sans rayon : filtre classique sur la ville ou le code postal
-                $query->whereHas('offres.lieu', function ($q) use ($ville) {
-                    $q->where('ville', 'ILIKE', '%' . $ville . '%')
-                      ->orWhere('codepostal', $ville);
-                });
-            }
+            };
+    
+            // 3. Cherche dans offres.lieu OU (si aucune offre localisée) dans association.lieu
+            $query->where(function ($q) use ($filtreLieu) {
+                $q->whereHas('offres.lieu', $filtreLieu)
+                  ->orWhere(function ($repli) use ($filtreLieu) {
+                      $repli->where('modalitepresence', 'PRESENTIEL')
+                            ->whereDoesntHave('offres', fn ($o) => $o->whereNotNull('idlieu'))
+                            ->whereHas('association.lieu', $filtreLieu);
+                  });
+            });
         }
-
+    
         // Filtre par catégorie (domaine)
         if ($request->filled('categorie')) {
             $categorie = strtoupper($request->input('categorie'));
@@ -86,7 +112,7 @@ class MissionController extends Controller
                 $q->where('codedomaine', $categorie);
             });
         }
-
+    
         // Filtre par type d’activité
         if ($request->filled('activite')) {
             $activite = strtoupper($request->input('activite'));
@@ -94,28 +120,28 @@ class MissionController extends Controller
                 $q->where('type_activite.codeactivite', $activite);
             });
         }
-
+    
         // Filtre par lieu de réalisation
         if ($request->filled('modalite')) {
             $query->where('modalitepresence', $request->input('modalite'));
         }
-
+    
         // Filtre par disponibilité (nature)
         if ($request->filled('disponibilite')) {
             $query->where('nature', strtoupper($request->input('disponibilite')));
         }
-
+    
         $missions = $query->orderByDesc('publieele')
             ->paginate(12)
             ->withQueryString();
-
+    
         $domaines = Domaine::orderBy('libelle')->get();
         $typesActivite = TypeActivite::orderBy('libelle')->get();
         $villes = Lieu::whereNotNull('ville')
             ->distinct()
             ->orderBy('ville')
             ->pluck('ville');
-
+    
         return view('missions', compact(
             'missions',
             'domaines',
