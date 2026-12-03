@@ -40,6 +40,7 @@
                 <button class="btn btn-primary auth-submit" type="submit">Me connecter</button>
             </form>
         </div>
+        <p>Vous représentez une association ? <a class="auth-back" href="{{ route('association.register') }}">Créer son compte</a></p>
         <a class="auth-back" href="{{ route('missions.index') }}">← Découvrir les missions</a>
     </section>
 @endsection
