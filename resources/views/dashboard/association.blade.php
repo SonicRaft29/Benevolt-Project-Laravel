@@ -7,18 +7,37 @@
         <p class="auth-eyebrow">Espace Asso</p>
         <h1 id="dashboard-titre">Bonjour {{ $compte->prenom }} !</h1>
         <p class="muted">Retrouvez les associations auxquelles votre compte est rattaché.</p>
+
         @if (session('status'))
             <p class="auth-status" role="status">{{ session('status') }}</p>
         @endif
+
         <div class="dashboard-grid">
             @foreach ($associations as $association)
+                @php
+                    $role = strtoupper($association->pivot->role ?? 'MEMBRE');
+                    $peutCreerMission = in_array($role, ['REFERENT', 'ADMINISTRATEUR'], true);
+                @endphp
+
                 <article class="panel">
                     <h2>{{ $association->nom }}</h2>
                     @if ($association->numerornaousiren)
                         <p class="muted">RNA / SIREN : {{ $association->numerornaousiren }}</p>
                     @endif
-                    <p class="muted">Votre rôle : {{ ucfirst(mb_strtolower($association->pivot->role ?? 'Membre')) }}</p>
-                    <a class="btn btn-outline" href="{{ route('missions.index') }}">Consulter les missions</a>
+                    <p class="muted">Votre rôle : {{ ucfirst(mb_strtolower($role)) }}</p>
+
+                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem;">
+                        @if ($peutCreerMission)
+                            <a class="btn btn-primary"
+                               href="{{ route('missions.create', ['association' => $association->idassociation]) }}">
+                                Créer une mission
+                            </a>
+                        @endif
+                        <a class="btn btn-outline"
+                           href="{{ route('missions.mes-missions', ['association' => $association->idassociation]) }}">
+                            Gérer mes missions
+                        </a>
+                    </div>
                 </article>
             @endforeach
         </div>
