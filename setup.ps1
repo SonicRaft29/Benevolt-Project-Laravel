@@ -15,33 +15,53 @@ function Get-SetupApplication {
     param([string] $Name, [string] $PackageId)
 
     $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue
-    if (-not $application) {
-        $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
-        if (-not $winget) {
-            throw "WinGet est necessaire pour installer $PackageId. Installez App Installer depuis le Microsoft Store."
-        }
-
-        Write-Host "Installation de $PackageId..."
-        Invoke-Checked -Program $winget.Source -Arguments @(
-            'install', '--id', $PackageId, '--exact', '--source', 'winget',
-            '--no-upgrade', '--accept-package-agreements', '--accept-source-agreements',
-            '--disable-interactivity'
-        ) | Out-Host
-
-        # Les installateurs modifient le PATH de Windows, pas celui du processus en cours.
-        $env:Path = @(
-            $env:Path
-            [Environment]::GetEnvironmentVariable('Path', 'Machine')
-            [Environment]::GetEnvironmentVariable('Path', 'User')
-        ) -join ';'
-
-        $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue
-        if (-not $application) {
-            throw "$Name est introuvable apres l'installation. Rouvrez le terminal et relancez le script."
-        }
+    if ($application) {
+        return $application.Source
     }
 
-    return $application.Source
+    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+    if (-not $winget) {
+        throw "WinGet est necessaire pour installer $PackageId. Installez App Installer depuis le Microsoft Store."
+    }
+
+    Write-Host "Installation ou verification de $PackageId..."
+    & $winget.Source install '--id' $PackageId '--exact' '--source' 'winget' '--no-upgrade' '--accept-package-agreements' '--accept-source-agreements' '--disable-interactivity' | Out-Host
+    $installExitCode = $LASTEXITCODE
+
+    # -1978335135 signifie que WinGet a deja trouve une version installee.
+    # Seuls les nouveaux reels echecs doivent interrompre l'installation.
+    if ($installExitCode -ne 0 -and $installExitCode -ne -1978335135) {
+        throw "winget.exe a echoue (code $installExitCode)."
+    }
+
+    # Les installateurs modifient le PATH de Windows, pas celui du processus en cours.
+    $env:Path = @(
+        $env:Path
+        [Environment]::GetEnvironmentVariable('Path', 'Machine')
+        [Environment]::GetEnvironmentVariable('Path', 'User')
+    ) -join ';'
+
+    $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue
+    if ($application) {
+        return $application.Source
+    }
+
+    # Certains packages WinGet sont installes sans lien dans le PATH du terminal.
+    $searchDirectories = @(
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages')
+    )
+    $fallback = foreach ($directory in $searchDirectories) {
+        if (Test-Path -LiteralPath $directory) {
+            Get-ChildItem -LiteralPath $directory -Filter $Name -Recurse -File -ErrorAction SilentlyContinue |
+                Select-Object -First 1 -ExpandProperty FullName
+        }
+    }
+    if ($fallback) {
+        return ($fallback | Select-Object -First 1)
+    }
+
+    throw "$Name est introuvable apres l'installation. Rouvrez le terminal et relancez le script."
 }
 
 function Enable-PhpExtensions {
@@ -107,8 +127,20 @@ function Get-ComposerPhar {
         Invoke-WebRequest 'https://composer.github.io/installer.sig' -UseBasicParsing -OutFile $checksumFile -TimeoutSec 45
         Invoke-WebRequest 'https://getcomposer.org/installer' -UseBasicParsing -OutFile $installer -TimeoutSec 45
         $expectedHash = (Get-Content -LiteralPath $checksumFile -Raw).Trim()
+        $sha384 = [Security.Cryptography.SHA384]::Create()
+        try {
+            $stream = [IO.File]::OpenRead($installer)
+            try {
+                $actualHashBytes = $sha384.ComputeHash($stream)
+            } finally {
+                $stream.Dispose()
+            }
+        } finally {
+            $sha384.Dispose()
+        }
+        $actualHash = ($actualHashBytes | ForEach-Object { $_.ToString('x2') }) -join ''
         if ($expectedHash -notmatch '^[a-fA-F0-9]{96}$' -or
-            (Get-FileHash -LiteralPath $installer -Algorithm SHA384).Hash -ne $expectedHash) {
+            $actualHash -ne $expectedHash.ToLowerInvariant()) {
             throw "L'empreinte de l'installateur Composer ne correspond pas."
         }
         Invoke-Checked -Program $Php -Arguments @($installer, "--install-dir=$directory", '--filename=composer.phar') | Out-Host

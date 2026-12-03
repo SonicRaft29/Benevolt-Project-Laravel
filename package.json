@@ -4,7 +4,8 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
-        "start": "php -S 0.0.0.0:6210 -t public"
+        "start": "php -S 0.0.0.0:6210 -t public",
+        "download" : "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./setup.ps1"
     },
     "devDependencies": {
         "axios": "^1.6.4",
