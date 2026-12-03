@@ -10,6 +10,7 @@ use App\Models\Association;
 use App\Models\Lieu;
 use App\Models\OffreMission;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 
@@ -21,22 +22,28 @@ class MissionController extends Controller
     }
 
     public function index(Request $request)
-    {
-        $request->validate([
-            'ville' => ['nullable', 'string', 'max:255'],
-            'rayon' => ['nullable', 'integer', 'min:1', 'max:500'],
-            'activite' => ['nullable', 'string', 'max:40'],
-            'modalite' => ['nullable', 'string', Rule::in(['PRESENTIEL', 'DISTANCE'])],
-        ]);
-    
-        $query = Mission::with(['association.domaine', 'association.lieu', 'offres.lieu'])
-            ->where('statut', 'PUBLIEE');
-    
-        $lieuReference = null;
-        $rayon = $request->filled('rayon') ? (int) $request->input('rayon') : null;
-    
-        if ($request->filled('ville')) {
-            $villeBrute = trim($request->input('ville'));
+{
+    $request->validate([
+        'recherche' => ['nullable', 'string', 'max:200'],
+        'ville' => ['nullable', 'string', 'max:255'],
+        'rayon' => ['nullable', 'integer', 'min:1', 'max:500'],
+        'activite' => ['nullable', 'string', 'max:40'],
+        'modalite' => ['nullable', 'string', Rule::in(['PRESENTIEL', 'DISTANCE'])],
+    ], [
+        'recherche.string' => 'La recherche doit être un texte.',
+        'recherche.max' => 'La recherche ne doit pas dépasser 200 caractères.',
+    ]);
+
+    $query = Mission::with(['association.domaine', 'association.lieu', 'offres.lieu'])
+        ->where('statut', 'PUBLIEE');
+        ->rechercher($recherche);
+
+    $lieuReference = null;
+    $rayon = $request->filled('rayon') ? (int) $request->input('rayon') : null;
+
+    // Recherche par ville / code postal et rayon (formule de Haversine)
+    if ($request->filled('ville')) {
+        $villeBrute = trim($request->input('ville'));
             $villeNorm = strtr(mb_strtolower($villeBrute), [
                 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
                 'à' => 'a', 'â' => 'a', 'ä' => 'a',
@@ -45,10 +52,10 @@ class MissionController extends Controller
                 'ù' => 'u', 'û' => 'u', 'ü' => 'u',
                 'ç' => 'c',
             ]);
-    
-            // 1. Trouver les coordonnées GPS de la ville de référence
-            if ($rayon !== null) {
-                $lieuReference = Lieu::whereNotNull('latitude')
+
+        if ($rayon !== null) {
+            // Recherche les coordonnées GPS de la ville de référence dans la table lieu
+            $lieuReference = Lieu::whereNotNull('latitude')
                     ->whereNotNull('longitude')
                     ->where(function ($q) use ($villeNorm, $villeBrute) {
                         $q->whereRaw(
@@ -104,53 +111,54 @@ class MissionController extends Controller
                   });
             });
         }
-    
-        // Filtre par catégorie (domaine)
-        if ($request->filled('categorie')) {
-            $categorie = strtoupper($request->input('categorie'));
-            $query->whereHas('association', function ($q) use ($categorie) {
-                $q->where('codedomaine', $categorie);
-            });
-        }
-    
-        // Filtre par type d’activité
-        if ($request->filled('activite')) {
-            $activite = strtoupper($request->input('activite'));
-            $query->whereHas('activites', function ($q) use ($activite) {
-                $q->where('type_activite.codeactivite', $activite);
-            });
-        }
-    
-        // Filtre par lieu de réalisation
-        if ($request->filled('modalite')) {
-            $query->where('modalitepresence', $request->input('modalite'));
-        }
-    
-        // Filtre par disponibilité (nature)
-        if ($request->filled('disponibilite')) {
-            $query->where('nature', strtoupper($request->input('disponibilite')));
-        }
-    
-        $missions = $query->orderByDesc('publieele')
-            ->paginate(12)
-            ->withQueryString();
-    
-        $domaines = Domaine::orderBy('libelle')->get();
-        $typesActivite = TypeActivite::orderBy('libelle')->get();
-        $villes = Lieu::whereNotNull('ville')
-            ->distinct()
-            ->orderBy('ville')
-            ->pluck('ville');
-    
-        return view('missions', compact(
-            'missions',
-            'domaines',
-            'typesActivite',
-            'villes',
-            'lieuReference',
-            'rayon'
-        ));
+
+    // Filtre par catégorie (domaine)
+    if ($request->filled('categorie')) {
+        $categorie = strtoupper($request->input('categorie'));
+        $query->whereHas('association', function ($q) use ($categorie) {
+            $q->where('codedomaine', $categorie);
+        });
     }
+
+    // Filtre par type d’activité
+    if ($request->filled('activite')) {
+        $activite = strtoupper($request->input('activite'));
+        $query->whereHas('activites', function ($q) use ($activite) {
+            $q->where('type_activite.codeactivite', $activite);
+        });
+    }
+
+    // Filtre par lieu de réalisation
+    if ($request->filled('modalite')) {
+        $query->where('modalitepresence', $request->input('modalite'));
+    }
+
+    // Filtre par disponibilité (nature)
+    if ($request->filled('disponibilite')) {
+        $query->where('nature', strtoupper($request->input('disponibilite')));
+    }
+
+    $missions = $query->orderByDesc('publieele')
+        ->paginate(12)
+        ->withQueryString();
+
+    $domaines = Domaine::orderBy('libelle')->get();
+    $typesActivite = TypeActivite::orderBy('libelle')->get();
+    $villes = Lieu::whereNotNull('ville')
+        ->distinct()
+        ->orderBy('ville')
+        ->pluck('ville');
+
+    return view('missions', compact(
+        'missions',
+        'recherche',
+        'domaines',
+        'typesActivite',
+        'villes',
+        'lieuReference',
+        'rayon'
+    ));
+}
 
     public function create(Request $request)
     {

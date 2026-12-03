@@ -506,6 +506,28 @@ img {
     .auth-page { margin-top: 12px; }
 }
 
+.mission-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-end;
+    margin-bottom: 1rem;
+}
+
+.mission-search-field {
+    flex: 2 1 240px;
+}
+
+.mission-rayon-field {
+    flex: 1 1 150px;
+}
+
+.mission-search-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
 /* Inscription d’une association */
 .registration-page { max-width: 860px; margin: 24px auto; }
 .registration-page h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.2; margin: 8px 0 16px; }
