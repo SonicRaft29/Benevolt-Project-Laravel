@@ -507,25 +507,75 @@ img {
 }
 
 .mission-search-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    align-items: flex-end;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(140px, 0.65fr) auto;
+    gap: 16px;
+    align-items: start;
     margin-bottom: 1rem;
 }
 
-.mission-search-field {
-    flex: 2 1 240px;
+.mission-search-bar .field {
+    margin-bottom: 0;
+    min-width: 0;
 }
 
-.mission-rayon-field {
-    flex: 1 1 150px;
+.mission-search-bar .field > label {
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.mission-search-bar .field input,
+.mission-search-bar .field select {
+    height: 46px;
+    padding: 0 14px;
+}
+
+.mission-search-bar .field small,
+.mission-search-bar .field p {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--color-text-soft);
 }
 
 .mission-search-actions {
     display: flex;
     gap: 0.5rem;
     align-items: center;
+    /* Aligne les boutons pile en face des champs (hauteur du label + gap de 8px) */
+    margin-top: calc(0.92rem * 1.4 + 8px);
+}
+
+.mission-search-actions .btn {
+    height: 46px;
+    padding: 0 22px;
+    white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+    .mission-search-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mission-search-actions {
+        grid-column: 1 / -1;
+        margin-top: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .mission-search-bar {
+        grid-template-columns: 1fr;
+    }
+
+    .mission-search-bar .field > label {
+        white-space: normal;
+    }
+
+    .mission-search-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
 }
 
 /* Inscription d’une association */
