@@ -7,6 +7,13 @@
 
     <a href="{{ route('missions.index') }}" class="btn btn-outline">‹ Retour à la recherche</a>
 
+    @if (session('status'))
+        <p class="auth-status" role="status">{{ session('status') }}</p>
+    @endif
+    @error('engagement')
+        <p class="field-error" role="alert">{{ $message }}</p>
+    @enderror
+
     <article class="panel">
         <p class="mission-card-meta">
             {{ $mission->nature === 'PONCTUELLE' ? 'Mission ponctuelle' : 'Mission régulière' }}
@@ -104,6 +111,21 @@
                                 @else
                                     <strong>{{ $places }} {{ $places > 1 ? 'places restantes' : 'place restante' }}</strong>
                                 @endif
+
+                                @if($mission->inscriptiondirecte && ! $offre->creneau->fin_creneau->isPast() && $places !== 0)
+                                    @if(in_array($offre->idoffremission, $offresInscrit))
+                                        <span class="mission-tag">Vous êtes inscrit(e)</span>
+                                    @elseif($benevole)
+                                        <form method="POST" action="{{ route('missions.inscrire', $mission->idmission) }}" style="display:inline">
+                                            @csrf
+                                            <input type="hidden" name="offre" value="{{ $offre->idoffremission }}">
+                                            @if($lieuChoisi)<input type="hidden" name="lieu" value="{{ $lieuChoisi }}">@endif
+                                            <button type="submit" class="btn btn-primary">M’inscrire</button>
+                                        </form>
+                                    @else
+                                        <a class="btn btn-outline" href="{{ route('login') }}">Me connecter pour m’inscrire</a>
+                                    @endif
+                                @endif
                             </li>
                         @endif
                     @empty
@@ -127,6 +149,33 @@
         @endif
 
     </article>
+
+    @unless($mission->inscriptiondirecte)
+        <article class="panel" id="engagement">
+            <h3>Proposer mon aide</h3>
+            @if($dejaCandidat)
+                <p class="muted">Vous avez déjà proposé votre aide pour cette mission. L’association vous répondra par message.</p>
+            @elseif($benevole)
+                <p class="muted">Présentez-vous en quelques mots : votre message sera transmis à {{ $mission->association->nom }}.</p>
+                <form method="POST" action="{{ route('missions.candidater', $mission->idmission) }}">
+                    @csrf
+                    @if($lieuChoisi)<input type="hidden" name="lieu" value="{{ $lieuChoisi }}">@endif
+                    <div class="field">
+                        <label for="message">Votre message</label>
+                        <textarea id="message" name="message" rows="5" maxlength="2000" required
+                            @error('message') aria-invalid="true" aria-describedby="message-erreur" @enderror>{{ old('message') }}</textarea>
+                        @error('message')<p id="message-erreur" class="field-error" role="alert">{{ $message }}</p>@enderror
+                    </div>
+                    <button type="submit" class="btn btn-primary">Envoyer mon message</button>
+                </form>
+            @else
+                <p class="muted">Connectez-vous avec votre compte bénévole pour écrire à l’association.</p>
+                <a class="btn btn-primary" href="{{ route('login') }}">Me connecter</a>
+            @endif
+        </article>
+    @else
+        <span id="engagement"></span>
+    @endunless
 
 </div>
 @endsection

@@ -31,4 +31,9 @@ class Engagement extends Model
     {
         return $this->hasOne(Inscription::class, 'idengagement', 'idengagement');
     }
+
+    public function candidature(): HasOne
+    {
+        return $this->hasOne(Candidature::class, 'idengagement', 'idengagement');
+    }
 }

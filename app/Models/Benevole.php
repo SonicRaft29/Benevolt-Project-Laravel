@@ -11,8 +11,18 @@ class Benevole extends Model
     protected $primaryKey = 'idbenevole';
     public $timestamps = false;
 
+    protected $casts = [
+        'datenaissance' => 'date',
+        'diponible' => 'boolean', // (sic) nom de la colonne dans le schéma
+    ];
+
     public function compte(): BelongsTo
     {
         return $this->belongsTo(Compte::class, 'idcompte', 'idcompte');
+    }
+
+    public function lieu(): BelongsTo
+    {
+        return $this->belongsTo(Lieu::class, 'idlieu', 'idlieu');
     }
 }

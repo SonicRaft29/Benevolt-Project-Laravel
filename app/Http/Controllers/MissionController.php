@@ -9,6 +9,7 @@ use App\Models\AdhesionMembre;
 use App\Models\Association;
 use App\Models\Lieu;
 use App\Models\OffreMission;
+use App\Models\Engagement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -355,7 +356,28 @@ class MissionController extends Controller
                 })
                 ->sortBy(fn ($offre) => $offre->creneau?->debut_creneau);
 
-            return view('mission-detail', compact('mission', 'localites', 'lieuChoisi', 'offresChoisies'));
+            // Engagements du bénévole connecté sur cette mission (créneaux déjà réservés, candidature en cours)
+            $benevole = $request->user()?->benevole;
+            $offresInscrit = [];
+            $dejaCandidat = false;
+
+            if ($benevole) {
+                $engagements = Engagement::where('idbenevole', $benevole->idbenevole)
+                    ->whereIn('idoffremission', $mission->offres->pluck('idoffremission'));
+
+                $offresInscrit = (clone $engagements)
+                    ->whereHas('inscription', fn ($q) => $q->where('statut', 'CONFIRMEE'))
+                    ->pluck('idoffremission')
+                    ->all();
+
+                $dejaCandidat = (clone $engagements)
+                    ->whereHas('candidature', fn ($q) => $q->whereNotIn('statut', ['ARCHIVEE', 'REFUSEE', 'ANNULEE']))
+                    ->exists();
+            }
+
+            return view('mission-detail', compact(
+                'mission', 'localites', 'lieuChoisi', 'offresChoisies', 'benevole', 'offresInscrit', 'dejaCandidat'
+            ));
     }
 
     public function edit(Mission $mission)
