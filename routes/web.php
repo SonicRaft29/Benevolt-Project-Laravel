@@ -5,6 +5,7 @@ use App\Http\Controllers\MissionController;
 use App\Http\Controllers\ConnexionController;
 use App\Http\Controllers\TableauDeBordController;
 use App\Http\Controllers\InscriptionAssociationController;
+use App\Http\Controllers\InscriptionBenevoleController;
 use App\Http\Middleware\VerifierAccesEspace;
 
 /*
@@ -26,9 +27,19 @@ Route::middleware('guest')->group(function () {
     Route::get('/inscription/association', [InscriptionAssociationController::class, 'create'])->name('association.register');
     Route::post('/inscription/association', [InscriptionAssociationController::class, 'store'])
         ->middleware('throttle:10,1')->name('association.register.store');
+    // Histoire 10 : inscription d'un bénévole
+    Route::get('/inscription', [InscriptionBenevoleController::class, 'create'])->name('inscription');
+    Route::post('/inscription', [InscriptionBenevoleController::class, 'store'])
+        ->middleware('throttle:6,1')->name('inscription.store');
+    Route::get('/inscription/envoyee', [InscriptionBenevoleController::class, 'envoyee'])->name('inscription.envoyee');
+
     Route::get('/connexion', [ConnexionController::class, 'create'])->name('login');
     Route::post('/connexion', [ConnexionController::class, 'store'])->name('login.store');
 });
+
+// Histoire 10 : lien de validation reçu par mail (signé, expire au bout de 60 min)
+Route::get('/email/verifier/{id}/{hash}', [InscriptionBenevoleController::class, 'verifier'])
+    ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
 
 Route::middleware('auth')->group(function () {
     Route::post('/deconnexion', [ConnexionController::class, 'destroy'])->name('logout');
