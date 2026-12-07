@@ -10,7 +10,7 @@ class Benevole extends Model
     protected $table = 'benevole';
     protected $primaryKey = 'idbenevole';
     public $timestamps = false;
-
+  
     protected $fillable = [
         'idcompte', 'idlieu', 'telephone', 'photo',
         'presentation', 'motivation', 'diponible',
@@ -21,5 +21,10 @@ class Benevole extends Model
     public function compte(): BelongsTo
     {
         return $this->belongsTo(Compte::class, 'idcompte', 'idcompte');
+    }
+
+    public function lieu(): BelongsTo
+    {
+        return $this->belongsTo(Lieu::class, 'idlieu', 'idlieu');
     }
 }

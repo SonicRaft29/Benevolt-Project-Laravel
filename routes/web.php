@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MissionController;
 use App\Http\Controllers\ConnexionController;
 use App\Http\Controllers\TableauDeBordController;
+use App\Http\Controllers\MonCompteController;
+use App\Http\Controllers\EngagementController;
 use App\Http\Controllers\InscriptionAssociationController;
 use App\Http\Controllers\InscriptionBenevoleController;
 use App\Http\Controllers\ProfilBenevoleController;
@@ -48,6 +50,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/tableau-de-bord', [TableauDeBordController::class, 'index'])->name('dashboard');
     Route::get('/espace-benevole', [TableauDeBordController::class, 'benevole'])
         ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.dashboard');
+  
+    Route::get('/mon-compte', MonCompteController::class)
+        ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.compte');
+    Route::post('/missions/{mission}/inscription', [EngagementController::class, 'inscrire'])
+        ->middleware('throttle:20,1')->name('missions.inscrire');
+    Route::post('/missions/{mission}/candidature', [EngagementController::class, 'candidater'])
+        ->middleware('throttle:20,1')->name('missions.candidater');
 
     // Profil du bénévole
     Route::get('/espace-benevole/profil', [ProfilBenevoleController::class, 'edit'])
