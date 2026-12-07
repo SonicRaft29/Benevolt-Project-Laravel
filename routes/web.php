@@ -6,6 +6,7 @@ use App\Http\Controllers\ConnexionController;
 use App\Http\Controllers\TableauDeBordController;
 use App\Http\Controllers\InscriptionAssociationController;
 use App\Http\Controllers\InscriptionBenevoleController;
+use App\Http\Controllers\ProfilBenevoleController;
 use App\Http\Middleware\VerifierAccesEspace;
 
 /*
@@ -42,6 +43,11 @@ Route::get('/email/verifier/{id}/{hash}', [InscriptionBenevoleController::class,
     ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
 
 Route::middleware('auth')->group(function () {
+    Route::middleware(VerifierAccesEspace::class.':benevole')->group(function () {
+        Route::get('/mon-profil', [ProfilBenevoleController::class, 'edit'])->name('benevole.profile.edit');
+        Route::put('/mon-profil', [ProfilBenevoleController::class, 'update'])->name('benevole.profile.update');
+    });
+    Route::get('/benevoles/{benevole}/photo', [ProfilBenevoleController::class, 'photo'])->name('benevole.profile.photo');
     Route::post('/deconnexion', [ConnexionController::class, 'destroy'])->name('logout');
     Route::get('/tableau-de-bord', [TableauDeBordController::class, 'index'])->name('dashboard');
     Route::get('/espace-benevole', [TableauDeBordController::class, 'benevole'])

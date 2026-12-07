@@ -12,6 +12,7 @@
                 <h2>Mon compte</h2>
                 <p>{{ $compte->prenom }} {{ $compte->nom }}</p>
                 <p class="muted">{{ $compte->emailconnexion }}</p>
+                <a class="btn btn-outline" href="{{ route('benevole.profile.edit') }}">Compléter mon profil</a>
             </article>
             <article class="panel">
                 <h2>Une mission qui me ressemble</h2>

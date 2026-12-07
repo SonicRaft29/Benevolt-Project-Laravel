@@ -809,3 +809,33 @@ img {
         grid-template-columns: 1fr;
     }
 }
+/* Profil bénévole */
+.profile-page { max-width: 900px; margin: 24px auto; }
+.profile-heading { display: flex; align-items: center; gap: 24px; margin-bottom: 28px; }
+.profile-heading h1 { margin: 4px 0; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+.profile-heading p { margin: 6px 0; }
+.profile-avatar { width: 96px; height: 96px; flex: 0 0 96px; border-radius: 50%; object-fit: cover; background: #fcebed; }
+.profile-initials { display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 700; color: var(--color-accent); }
+.profile-form { display: grid; gap: 24px; }
+.profile-section { min-width: 0; margin: 0; }
+.profile-section legend { padding: 0 8px; font-size: 1.2rem; font-weight: 700; }
+.profile-section h2 { margin: 12px 0 16px; font-size: 1rem; }
+.profile-grid, .profile-checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.profile-wide { grid-column: 1 / -1; }
+.profile-option { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.profile-option input { margin-top: 5px; flex: 0 0 auto; accent-color: var(--color-accent); }
+.profile-checklist { margin-bottom: 28px; }
+.profile-schedule-wrap { overflow-x: auto; }
+.profile-schedule { width: 100%; min-width: 460px; border-collapse: collapse; }
+.profile-schedule th, .profile-schedule td { padding: 12px 8px; border-bottom: 1px solid var(--color-border); text-align: center; }
+.profile-schedule th:first-child { text-align: left; }
+.profile-schedule td label { display: block; padding: 4px; cursor: pointer; }
+.profile-schedule input { width: 18px; height: 18px; accent-color: var(--color-accent); cursor: pointer; }
+.profile-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.profile-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+    .profile-heading { align-items: flex-start; gap: 14px; }
+    .profile-avatar { width: 64px; height: 64px; flex-basis: 64px; }
+    .profile-grid, .profile-checklist { grid-template-columns: 1fr; }
+    .profile-actions { flex-direction: column; }
+}

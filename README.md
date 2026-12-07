@@ -19,6 +19,20 @@ npm.cmd start
 Pour exécuter les tests Laravel, utilisez `php artisan test`.
 
 
+## Compléter son profil bénévole (US 14)
+
+Depuis le tableau de bord bénévole, choisir « Compléter mon profil », ou ouvrir http://localhost:6210/mon-profil. Un compte actif disposant d’un profil bénévole est nécessaire.
+
+Le formulaire permet de renseigner la photo, le téléphone, l’adresse, la présentation (« Quelques mots sur vous »), les motivations, les domaines et activités souhaités, ainsi que les jours et périodes de disponibilité. Les informations sont facultatives et peuvent être effacées. Le téléphone français est normalisé sur 10 chiffres ; une adresse renseignée doit comporter la ville et le code postal. Le statut de disponibilité générale est indépendant du planning enregistré.
+
+Les données utilisent les tables existantes benevole, lieu, preferer_domaine, preferer_activite et disponibilite. Aucune migration n’est nécessaire. Les textes, préférences et créneaux sont enregistrés dans une seule transaction. Une adresse inchangée est réutilisée ; une adresse modifiée crée un nouveau lieu afin de ne pas altérer un lieu partagé par des missions, associations ou autres profils.
+
+Les photos JPG, PNG ou WebP sont limitées à 2 Mo et 4 000 pixels de côté. Elles sont stockées sur le disque local privé, sous un nom généré par Laravel. La route /benevoles/{benevole}/photo autorise le propriétaire actif et les comptes disposant d’un accès associatif actif. Les visiteurs et les autres bénévoles ne peuvent pas consulter la photo. Aucun lien symbolique storage:link n’est requis. Une ancienne photo n’est supprimée qu’après réussite de l’enregistrement ; la nouvelle est nettoyée si la transaction échoue.
+
+Le formulaire modifie uniquement le profil de la personne connectée : les identifiants de compte ou de bénévole envoyés par le navigateur ne sont pas utilisés. Les photos anciennes enregistrées comme URL externe ou chemin non géré ne sont pas servies par cette route ; leur valeur reste inchangée tant que la personne ne les remplace ou ne les supprime pas.
+
+Les tests ProfilBenevoleTest utilisent une base SQLite en mémoire et un stockage temporaire isolé. Ils couvrent l’enregistrement, les préférences et créneaux, les photos, les droits d’accès, la validation, les lieux partagés, le rollback et la protection CSRF. Les vérifications n’écrivent pas dans la base PostgreSQL partagée.
+
 ## Recherche des missions par mots-clés (US 6)
 
 Le champ « Mots-clés » est disponible sur l’accueil et la liste des missions. Exemple : http://localhost:6210/missions?recherche=lac%20Annecy.
