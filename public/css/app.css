@@ -808,4 +808,23 @@ img {
     #creneaux-section .creneau-row {
         grid-template-columns: 1fr;
     }
+
+    /* Mon profil bénévole */
+    .profil-page { max-width: 820px; }
+    .profil-bloc { margin-bottom: 1.5rem; }
+    .profil-bloc h2 { margin-top: 0; }
+    .profil-photo { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1rem; }
+    .profil-photo img, .profil-initiales { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .profil-initiales { display: flex; align-items: center; justify-content: center; background: #f4f4f2; font-size: 1.75rem; font-weight: 700; }
+    .profil-ligne { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
+    .profil-suggestions { list-style: none; margin: .25rem 0 0; padding: 0; border: 1px solid #d9d9d6; border-radius: 8px; background: #fff; }
+    .profil-suggestions li { padding: .6rem .8rem; cursor: pointer; }
+    .profil-suggestions li:hover, .profil-suggestions li:focus { background: #fbeaec; outline: none; }
+    .profil-choix { border: 0; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .4rem 1rem; }
+    .profil-choix legend { font-weight: 600; margin-bottom: .6rem; }
+    .profil-dispos { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+    .profil-dispos th, .profil-dispos td { padding: .6rem; text-align: center; border-bottom: 1px solid #ececea; }
+    .profil-dispos tbody th { text-align: left; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 600px) { .profil-ligne { grid-template-columns: 1fr; } }
 }
