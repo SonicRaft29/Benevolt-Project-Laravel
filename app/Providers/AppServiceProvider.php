@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Histoire 10 : mail de validation de l'adresse, en français
+        VerifyEmail::toMailUsing(function ($compte, string $url) {
+            return (new MailMessage)
+                ->subject('Confirmez votre adresse e-mail - Benevolt')
+                ->greeting('Bonjour ' . $compte->prenom . ' !')
+                ->line('Merci pour votre inscription sur Benevolt.')
+                ->line('Cliquez sur le bouton ci-dessous pour confirmer votre adresse e-mail.')
+                ->action('Confirmer mon adresse', $url)
+                ->line('Ce lien est valable 60 minutes.')
+                ->salutation("L'équipe Benevolt");
+        });
     }
 }

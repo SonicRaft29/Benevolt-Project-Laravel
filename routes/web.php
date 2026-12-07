@@ -7,6 +7,8 @@ use App\Http\Controllers\TableauDeBordController;
 use App\Http\Controllers\MonCompteController;
 use App\Http\Controllers\EngagementController;
 use App\Http\Controllers\InscriptionAssociationController;
+use App\Http\Controllers\InscriptionBenevoleController;
+use App\Http\Controllers\ProfilBenevoleController;
 use App\Http\Middleware\VerifierAccesEspace;
 
 /*
@@ -28,21 +30,40 @@ Route::middleware('guest')->group(function () {
     Route::get('/inscription/association', [InscriptionAssociationController::class, 'create'])->name('association.register');
     Route::post('/inscription/association', [InscriptionAssociationController::class, 'store'])
         ->middleware('throttle:10,1')->name('association.register.store');
+
+    // Inscription d'un bénévole
+    Route::get('/inscription', [InscriptionBenevoleController::class, 'create'])->name('inscription');
+    Route::post('/inscription', [InscriptionBenevoleController::class, 'store'])
+        ->middleware('throttle:6,1')->name('inscription.store');
+    Route::get('/inscription/envoyee', [InscriptionBenevoleController::class, 'envoyee'])->name('inscription.envoyee');
+
     Route::get('/connexion', [ConnexionController::class, 'create'])->name('login');
     Route::post('/connexion', [ConnexionController::class, 'store'])->name('login.store');
 });
+
+// Lien de validation reçu par mail (signé, expire au bout de 60 min)
+Route::get('/email/verifier/{id}/{hash}', [InscriptionBenevoleController::class, 'verifier'])
+    ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
 
 Route::middleware('auth')->group(function () {
     Route::post('/deconnexion', [ConnexionController::class, 'destroy'])->name('logout');
     Route::get('/tableau-de-bord', [TableauDeBordController::class, 'index'])->name('dashboard');
     Route::get('/espace-benevole', [TableauDeBordController::class, 'benevole'])
         ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.dashboard');
+  
     Route::get('/mon-compte', MonCompteController::class)
         ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.compte');
     Route::post('/missions/{mission}/inscription', [EngagementController::class, 'inscrire'])
         ->middleware('throttle:20,1')->name('missions.inscrire');
     Route::post('/missions/{mission}/candidature', [EngagementController::class, 'candidater'])
         ->middleware('throttle:20,1')->name('missions.candidater');
+
+    // Profil du bénévole
+    Route::get('/espace-benevole/profil', [ProfilBenevoleController::class, 'edit'])
+        ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.profil');
+    Route::put('/espace-benevole/profil', [ProfilBenevoleController::class, 'update'])
+        ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.profil.update');
+
     Route::get('/espace-asso', [TableauDeBordController::class, 'association'])
         ->middleware(VerifierAccesEspace::class.':association')->name('association.dashboard');
 });
@@ -50,4 +71,3 @@ Route::middleware('auth')->group(function () {
 Route::get('/', function () {
     return view('welcome');
 });
-
