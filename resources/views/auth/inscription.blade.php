@@ -46,7 +46,7 @@
                     <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>
                 </div>
 
-                <div class="field">
+                <div class="field field-checkbox">
                     <label>
                         <input type="checkbox" name="majeur" value="1" @checked(old('majeur'))>
                         J'atteste être âgé(e) de 18 ans ou plus.
@@ -54,7 +54,7 @@
                     @error('majeur')<p class="field-error" role="alert">{{ $message }}</p>@enderror
                 </div>
 
-                <div class="field">
+                <div class="field field-checkbox">
                     <label>
                         <input type="checkbox" name="conditions" value="1" @checked(old('conditions'))>
                         J'accepte les Conditions Générales d'Utilisation et la Politique de confidentialité de Benevolt.
