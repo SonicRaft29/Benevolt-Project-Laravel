@@ -19,6 +19,11 @@
                 <p>Découvrez les missions proposées par les associations et trouvez votre prochain engagement.</p>
                 <a class="btn btn-primary" href="{{ route('missions.index') }}">Explorer les missions</a>
             </article>
+                        <article class="panel">
+                <h2>Mon profil</h2>
+                <p>Ajoutez une photo, vos envies et vos disponibilités pour que les associations vous trouvent.</p>
+                <a class="btn btn-primary" href="{{ route('benevole.profil') }}">Compléter mon profil</a>
+            </article>
         </div>
     </section>
 @endsection

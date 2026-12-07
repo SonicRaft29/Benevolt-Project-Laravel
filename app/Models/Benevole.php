@@ -10,11 +10,13 @@ class Benevole extends Model
     protected $table = 'benevole';
     protected $primaryKey = 'idbenevole';
     public $timestamps = false;
-
-    protected $casts = [
-        'datenaissance' => 'date',
-        'diponible' => 'boolean', // (sic) nom de la colonne dans le schéma
+  
+    protected $fillable = [
+        'idcompte', 'idlieu', 'telephone', 'photo',
+        'presentation', 'motivation', 'diponible',
     ];
+
+    protected $casts = ['diponible' => 'boolean'];
 
     public function compte(): BelongsTo
     {

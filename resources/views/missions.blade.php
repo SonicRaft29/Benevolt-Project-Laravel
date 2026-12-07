@@ -42,8 +42,11 @@
                        aria-describedby="recherche-aide{{ $errors->has('recherche') ? ' recherche-erreur' : '' }}"
                        @error('recherche') aria-invalid="true" @enderror>
                 <small class="muted" id="recherche-aide">Chaque mot est recherché dans le titre ou la description.</small>
-                @error('recherche')<p class="field-error" id="recherche-erreur" role="alert">{{ $message }}</p>@enderror
+                @error('recherche')
+                    <p class="field-error" id="recherche-erreur" role="alert">{{ $message }}</p>
+                @enderror
             </div>
+
             <div class="field mission-search-field">
                 <label for="ville">Autour de (ville ou code postal)</label>
                 <input type="text"
@@ -81,7 +84,7 @@
         {{-- Filtres avancés repliables --}}
         <div id="mission-filters"
              class="mission-filters panel"
-             @if(!$hasAdvancedFilters) style="display: none;" @endif>
+             @if (! $hasAdvancedFilters) style="display: none;" @endif>
             <div class="mission-filters-grid">
                 <div class="field">
                     <label for="categorie">Catégorie</label>
@@ -133,18 +136,23 @@
         </div>
     </form>
 
-    @if ($recherche !== '' || ($lieuReference && $rayon))
+    @if (filled($recherche) || ($lieuReference && $rayon))
         @php
             $total = $missions->total();
         @endphp
-        <p class="muted" role="status" style="margin-bottom: 1rem;">
-            <strong>{{ $total }}</strong>
-            {{ $total > 1 ? 'missions trouvées' : 'mission trouvée' }}
-            @if ($recherche !== '')
-                pour « <strong>{{ $recherche }}</strong> »
+        <p class="muted search-status" role="status" aria-live="polite">
+            @if ($total === 0)
+                Aucune mission trouvée
+            @else
+                <strong>{{ $total }}</strong> {{ $total > 1 ? 'missions trouvées' : 'mission trouvée' }}
             @endif
+
+            @if (filled($recherche))
+                pour «&nbsp;<strong>{{ $recherche }}</strong>&nbsp;»
+            @endif
+
             @if ($lieuReference && $rayon)
-                dans un rayon de <strong>{{ $rayon }} km</strong> autour de <strong>{{ $lieuReference->ville }}</strong>
+                dans un rayon de <strong>{{ $rayon }}&nbsp;km</strong> autour de <strong>{{ $lieuReference->ville }}</strong>
             @endif
         </p>
     @endif
