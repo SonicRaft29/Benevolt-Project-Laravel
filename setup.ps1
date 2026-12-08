@@ -151,6 +151,42 @@ function Get-ComposerPhar {
     return $phar
 }
 
+function Get-AgeApplication {
+    $application = Get-Command age.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($application) { return $application.Source }
+    $directory = Join-Path $env:LOCALAPPDATA 'Benevolt\Tools'
+    $binary = Join-Path $directory 'age.exe'
+    if (Test-Path -LiteralPath $binary -PathType Leaf) { return $binary }
+
+    Write-Host 'Installation de age pour le dechiffrement par mot de passe...'
+    $architecture = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
+    $assetName = "age-v1.4.0-windows-$architecture.zip"
+    $temporaryRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
+    $temporaryDirectory = [IO.Path]::GetFullPath((Join-Path $temporaryRoot ('Benevolt-age-' + [Guid]::NewGuid().ToString('N'))))
+    if (-not $temporaryDirectory.StartsWith($temporaryRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Dossier temporaire hors de la zone attendue.'
+    }
+    New-Item -ItemType Directory -Force -Path $temporaryDirectory | Out-Null
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $release = Invoke-RestMethod 'https://api.github.com/repos/FiloSottile/age/releases/tags/v1.4.0'
+        $asset = $release.assets | Where-Object { $_.name -eq $assetName } | Select-Object -First 1
+        if (-not $asset -or $asset.digest -notmatch '^sha256:[a-f0-9]{64}$') {
+            throw 'Archive officielle ou empreinte age introuvable.'
+        }
+        $archive = Join-Path $temporaryDirectory 'age.zip'
+        Invoke-WebRequest $asset.browser_download_url -UseBasicParsing -OutFile $archive -TimeoutSec 120
+        $digest = 'sha256:' + (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($digest -ne $asset.digest) { throw 'Empreinte de age incorrecte.' }
+        Expand-Archive -LiteralPath $archive -DestinationPath $temporaryDirectory -Force
+        New-Item -ItemType Directory -Force -Path $directory | Out-Null
+        Copy-Item -LiteralPath (Join-Path $temporaryDirectory 'age\age.exe') -Destination $binary
+    } finally {
+        Remove-Item -LiteralPath $temporaryDirectory -Recurse -Force
+    }
+    return $binary
+}
+
 Push-Location -LiteralPath $PSScriptRoot
 try {
     $php = Get-SetupApplication -Name php.exe -PackageId PHP.PHP.8.4
@@ -161,6 +197,7 @@ try {
 
     $npm = Get-SetupApplication -Name npm.cmd -PackageId OpenJS.NodeJS.LTS
     $composer = Get-ComposerPhar -Php $php
+    $age = Get-AgeApplication
 
     Write-Host 'Installation des dependances PHP...'
     Invoke-Checked -Program $php -Arguments @($composer, 'install', '--no-interaction', '--prefer-dist', '--no-progress')
@@ -176,8 +213,8 @@ try {
     Invoke-Checked -Program $npm -Arguments @('ci', '--no-fund')
     Invoke-Checked -Program $npm -Arguments @('run', 'build')
 
-    Write-Host 'Dependances installees. Preparez votre cle age et secrets/dev.enc.json selon docs/secrets.md.'
-    Write-Host 'Puis lancez npm.cmd run secrets:check, suivi de npm.cmd start.'
+    Write-Host 'Dependances installees. Lancez npm.cmd run secrets:check, puis saisissez le mot de passe partage.'
+    Write-Host 'Le fichier secrets/dev.age est dechiffre en memoire, sans reecriture de .env.'
 } finally {
     Pop-Location
 }

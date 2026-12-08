@@ -8,7 +8,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 
 Le script utilise WinGet pour installer PHP 8.4 et Node.js LTS s’ils sont absents. Il active les extensions PHP, installe Composer et les dépendances verrouillées, puis compile les ressources avec Vite.
 
-Gardez votre `.env` à la racine du projet. Lors d’une première installation, le script le crée depuis `.env.example` et génère `APP_KEY` si elle est vide. Les accès PostgreSQL ne sont plus inscrits dans le code. Préparez une seule fois votre clé age et le fichier partagé chiffré avec [le guide de configuration](docs/secrets.md). `npm start` charge ensuite les variables depuis SOPS sans réécrire `.env`, y compris après un `git pull`. Pour cet essai local, le fichier chiffré contient les paramètres de connexion existants ; aucune rotation ni modification de la base n’a été effectuée.
+Gardez votre `.env` à la racine du projet. Lors d’une première installation, le script le crée depuis `.env.example` et génère `APP_KEY` si elle est vide. Les paramètres PostgreSQL sont récupérés depuis `secrets/dev.age`, chiffré par mot de passe. `npm start` et `npm run secrets:check` demandent le mot de passe dans le terminal, sans affichage. Aucune clé privée n’est nécessaire et le `.env` n’est pas réécrit. Voir [le guide de configuration](docs/secrets.md). Les paramètres existants sont conservés pour cet essai local ; aucune modification de la base n’a été effectuée.
 
 Dans un nouveau terminal, lancez le serveur puis ouvrez [la liste des missions](http://localhost:6210/missions).
 

@@ -7,7 +7,9 @@
         "start": "node scripts/start.mjs",
         "download": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./setup.ps1",
         "secrets:check": "node scripts/start.mjs --check",
-        "test:secrets": "node --test scripts/secrets.test.mjs"
+        "test:secrets": "node --test scripts/secrets.test.mjs",
+        "secrets:encrypt": "node scripts/encrypt-secrets.mjs",
+        "secrets:password": "node scripts/encrypt-secrets.mjs --change-password"
     },
     "devDependencies": {
         "axios": "^1.6.4",

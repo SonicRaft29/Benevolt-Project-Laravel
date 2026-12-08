@@ -1,6 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
 
 const allowed = new Set([
     'APP_ENV', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE',
@@ -60,44 +59,6 @@ export function validateSecrets(values) {
         throw new Error('Une base distante doit utiliser DB_SSLMODE=verify-full avec un certificat adapté.');
     }
     return { ...values };
-}
-
-export function sopsBinary(env = process.env) {
-    if (env.BENEVOLT_SOPS_BINARY) return env.BENEVOLT_SOPS_BINARY;
-    if (process.platform === 'win32' && env.LOCALAPPDATA) {
-        const portable = resolve(env.LOCALAPPDATA, 'Benevolt/Tools/sops.exe');
-        if (existsSync(portable)) return portable;
-    }
-    return 'sops';
-}
-
-export function loadSecrets(file, { binary = 'sops', env = process.env } = {}) {
-    if (!existsSync(file)) {
-        throw new Error('Configuration chiffrée absente. Consultez docs/secrets.md pour préparer secrets/dev.enc.json.');
-    }
-    try {
-        const document = JSON.parse(readFileSync(file, 'utf8'));
-        if (!document.sops?.mac || !document.sops?.age?.length) throw new Error();
-    } catch {
-        throw new Error('Fichier JSON chiffré SOPS avec destinataires age attendu ; aucun fichier clair n’est accepté.');
-    }
-    const result = spawnSync(binary, ['decrypt', '--output-type', 'json', file], {
-        encoding: 'utf8', env, windowsHide: true, maxBuffer: 1024 * 1024, timeout: 15000,
-    });
-    if (result.error?.code === 'ENOENT') {
-        throw new Error('SOPS est introuvable. Installez-le ou définissez BENEVOLT_SOPS_BINARY.');
-    }
-    if (result.error || result.status !== 0) {
-        // Ne pas relayer stderr : une erreur d'outil peut contenir des valeurs sensibles.
-        throw new Error('Déchiffrement impossible. Vérifiez votre clé age et les destinataires du fichier.');
-    }
-    let values;
-    try {
-        values = JSON.parse(result.stdout);
-    } catch {
-        throw new Error('Le contenu déchiffré doit être un objet JSON.');
-    }
-    return validateSecrets(values);
 }
 
 export function developmentEnvironment(root, values, parent = process.env, port = 6210) {

@@ -1,194 +1,109 @@
-# Configuration de développement chiffrée
+# Configuration chiffrée par mot de passe
 
-Le lancement avec `npm start` lit `secrets/dev.enc.json` avec SOPS, puis transmet
-les variables déchiffrées au processus PHP. Il ne recopie aucune valeur dans
-`.env`. Le fichier chiffré est partagé par Git ; les clés privées restent sur
-les postes des collaborateurs. Il n'y a pas de retour aux anciens accès si le
-fichier ou une clé manque.
+Le fichier `secrets/dev.age` contient les paramètres de connexion chiffrés.
+Il est suivi par Git. Le mot de passe de déchiffrement ne figure ni dans le code,
+ni dans un fichier du dépôt, ni dans les arguments des commandes.
+Aucune clé privée n'est nécessaire sur les postes.
 
-Cette branche ne fournit pas de nouveaux accès à une base. Le mot de passe qui
-figurait dans le code doit être remplacé côté serveur de façon coordonnée.
-Utiliser une base de développement et des données fictives, distinctes de la
-production. La rotation et le nettoyage de l'historique ne sont pas exécutés par
-les scripts de cette branche.
+## Première installation sur un PC Windows
 
-## Installation initiale sur un poste
-
-1. Exécuter `setup.ps1` pour PHP, Node et les dépendances, comme auparavant.
-   Un `.env` existant est conservé. Sa clé `APP_KEY` reste locale ; ne pas la
-   régénérer après les pulls.
-2. Installer [SOPS](https://github.com/getsops/sops/releases) et
-   [age](https://github.com/FiloSottile/age/releases) depuis leurs distributions
-   officielles. Rendre `sops` et `age-keygen` accessibles dans le PATH.
-   Le test de cette branche utilise SOPS 3.13.3 et age 1.4.0 sous Windows.
-3. Créer une clé **hors du dépôt**, par exemple dans PowerShell :
-
-   ```powershell
-   $keyDirectory = Join-Path $env:APPDATA 'sops/age'
-   New-Item -ItemType Directory -Force -Path $keyDirectory | Out-Null
-   $keyFile = Join-Path $keyDirectory 'keys.txt'
-   if (Test-Path -LiteralPath $keyFile) { throw "Une clé existe déjà : ne pas l’écraser." }
-   age-keygen -o $keyFile
-   age-keygen -y $keyFile
-   ```
-
-   Protéger ce fichier avec les permissions du compte Windows et conserver une
-   sauvegarde sécurisée. Transmettre uniquement la clé publique `age1...` au
-   responsable de la configuration. La clé privée ne doit pas être partagée.
-   SOPS retrouve ce chemin Windows par défaut. Pour un autre emplacement, définir
-   `SOPS_AGE_KEY_FILE` vers le fichier privé, sans placer son contenu dans Git.
-
-## Préparation du fichier partagé par un responsable
-
-1. Copier `.sops.yaml.example` vers `.sops.yaml`, remplacer les valeurs du modèle
-   par les clés **publiques** des collaborateurs autorisés et supprimer les
-   entrées inutilisées. `.sops.yaml` peut être suivi par Git.
-2. Chiffrer le modèle en remplaçant les deux références suivantes :
-
-   ```powershell
-   sops encrypt --age "CLE_PUBLIQUE_1,CLE_PUBLIQUE_2" --output secrets/dev.enc.json secrets/dev.example.json
-   sops edit secrets/dev.enc.json
-   ```
-
-   Dans l'éditeur, renseigner la base de développement et un mot de passe long
-   et aléatoire (au moins 16 octets). Garder `APP_ENV=local`. Les mots de passe
-   Unicode et les caractères spéciaux sont transmis sans interpolation de shell.
-   Ne pas placer le vrai mot de passe dans le modèle public. SOPS utilise un
-   fichier temporaire pour l'édition ; le démarrage, lui, ne crée aucun fichier
-   déchiffré. Choisir un éditeur qui ne conserve pas de copie ou sauvegarde de ce
-   fichier temporaire.
-3. Pour une base distante, utiliser `DB_SSLMODE=verify-full` et le certificat
-   approprié. `DB_SSLROOTCERT` facultatif peut désigner une autorité de
-   certification publique disponible sur chaque poste. Les chemins de certificat
-   doivent être valides sur les machines concernées. Les modes moins stricts ne
-   sont autorisés par le lanceur que pour localhost/127.0.0.1/::1.
-4. Exécuter `npm run secrets:check`. Cette commande compare les variables
-   chargées par Laravel avec celles de SOPS, sans ouvrir de connexion SQL.
-5. Ajouter à Git uniquement `.sops.yaml` et `secrets/dev.enc.json`, après revue.
-   Ni la clé privée ni une copie claire ne doivent être ajoutées. Le fichier
-   `dev.enc.json` n'est volontairement pas ignoré : il doit pouvoir être partagé.
-
-## Utilisation quotidienne
+Depuis le dossier du projet :
 
 ```powershell
-git pull
-npm start
-```
-
-Le serveur écoute uniquement sur `http://127.0.0.1:6210`. Le `.env` n'est pas
-réécrit. Les changements de variables arrivent avec le fichier chiffré et sont
-pris en compte au prochain démarrage ; redémarrer un serveur déjà lancé.
-Les variables externes ont priorité sur le `.env` existant. Une ancienne
-`DATABASE_URL` est neutralisée pour éviter qu'elle remplace les paramètres SOPS.
-Le lanceur force aussi le mode local, le débogage désactivé et l'envoi des e-mails
-dans les logs : aucun message réel n'est envoyé par ce lancement de développement.
-Les logs peuvent contenir des liens de vérification ; ne pas les partager.
-
-Un ancien cache `bootstrap/cache/config.php` provoque un refus de démarrage :
-le supprimer explicitement avec `php artisan config:clear`, puis relancer.
-Le lanceur ne supprime pas de fichier silencieusement et ne lance ni migration,
-ni import, ni insertion de données.
-
-```powershell
-npm run secrets:check
-npm start -- --port 6211
-npm start -- --secrets chemin/vers/dev.enc.json
-```
-
-Si les exécutables ne sont pas dans le PATH, utiliser les variables locales
-`BENEVOLT_SOPS_BINARY` et `BENEVOLT_PHP_BINARY` pour leurs chemins complets.
-Sous Windows, le lanceur reconnaît aussi une installation portable de SOPS dans
-`%LOCALAPPDATA%/Benevolt/Tools/sops.exe`. Pour l'essai sur ce poste, les outils
-portables et une clé privée age ont été préparés hors du dépôt.
-Ne pas ajouter les secrets de la base aux variables `VITE_*` : elles sont
-destinées au navigateur. La compilation front-end reste séparée et ne reçoit
-pas les secrets déchiffrés par ce lanceur.
-
-## Ajout d'une variable ou d'un collaborateur
-
-- Variable : mettre à jour le modèle, la liste autorisée dans `scripts/secrets.mjs`
-  et le fichier chiffré avec `sops edit secrets/dev.enc.json`. Si c'est une
-  variable Laravel supplémentaire, compléter aussi le contrôle PHP si nécessaire.
-  Les collaborateurs reçoivent ces changements par pull, sans modifier `.env`.
-- Collaborateur : ajouter sa clé publique à `.sops.yaml`, puis exécuter
-  `sops updatekeys secrets/dev.enc.json`. Modifier seulement la liste ne met pas
-  à jour les destinataires du fichier déjà chiffré.
-- Départ : retirer sa clé publique et mettre à jour les destinataires. Remplacer
-  aussi les secrets auxquels il avait accès : les anciennes versions du fichier
-  restent déchiffrables avec son ancienne clé privée.
-
-Un poste compromis peut lire les secrets du processus autorisé. Ce mécanisme
-protège la distribution par Git, pas un ordinateur déjà compromis. Le lanceur
-est réservé au développement, sans être un outil de déploiement en production.
-
-## Tests
-
-```powershell
-npm run test:secrets
-```
-
-Les tests unitaires vérifient les refus de configuration, les caractères
-spéciaux et la gestion du cache. Pour le test d'intégration avec de vrais outils :
-
-```powershell
-$env:BENEVOLT_TEST_SOPS_BINARY = 'CHEMIN_VERS_SOPS_EXE'
-$env:BENEVOLT_TEST_AGE_KEYGEN = 'CHEMIN_VERS_AGE_KEYGEN_EXE'
-npm run test:secrets
-```
-
-Le test crée trois clés temporaires : deux collaborateurs autorisés et un tiers.
-Il chiffre des identifiants fictifs, vérifie les accès et le refus d'une
-modification du fichier, charge la configuration dans PHP, puis ouvre la page
-d'accueil sur un port local libre. Il vérifie que `.env` reste identique.
-Le serveur utilise un compte fictif et un port PostgreSQL local inutilisable,
-sans identifiant de production. Les clés temporaires sont supprimées à la fin.
-Sans les deux chemins d'outils, le test réel est explicitement marqué ignoré.
-
-Pour les tests Laravel métier : `php artisan test`. La suite utilise SQLite en
-mémoire grâce à `phpunit.xml`, sans accès à la base partagée. L'extension PHP
-`pdo_sqlite` doit être activée ; `setup.ps1` l'inclut désormais.
-
-## Vérification de cette branche
-
-Les 19 tests du mécanisme, y compris le test avec SOPS et age réels, ont réussi
-sous Windows. La suite Laravel a donné 81 réussites sur 82. L'échec restant a
-aussi été reproduit sur le commit de départ `f2fea43` : le profil bénévole
-appelle `format()` sur une date qui est encore une chaîne dans
-`resources/views/benevole/compte.blade.php`. Ce défaut métier préexistant est
-indépendant du chargement des secrets et reste à corriger séparément.
-
-
-## Essai après clonage sur ce poste
-
-Pour cette démonstration locale, `secrets/dev.enc.json` contient les paramètres
-existants de la base, chiffrés pour la clé publique de ce poste. La clé privée
-reste dans `%APPDATA%/sops/age/keys.txt`, hors du dépôt. Les valeurs réelles n'ont
-été ni affichées ni écrites dans un fichier de configuration clair.
-
-La récupération a été vérifiée en mémoire, sans connexion à PostgreSQL. Pour
-rejouer le parcours depuis un clone sans dépendances ni `.env` :
-
-```powershell
-npm.cmd run download
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 npm.cmd run secrets:check
 ```
 
-La première commande installe les dépendances et crée une clé Laravel locale,
-comme pour une première installation. La seconde récupère les valeurs chiffrées
-et vérifie leur prise en compte par Laravel sans ouvrir la base. Le `.env` ne
-reçoit pas le mot de passe de la base. Après cette première installation, un
-nouveau pull ne nécessite pas de refaire cette configuration.
+Le script installe les dépendances et age si nécessaire, puis crée le `.env`
+initial avec une clé Laravel locale si ce fichier n'existe pas. Un `.env` déjà
+présent est conservé. Le programme demande ensuite `Enter passphrase:` dans le
+terminal. Saisir le mot de passe partagé par l'équipe puis Entrée : la saisie
+n'est pas affichée.
 
-`BENEVOLT_ALLOW_LEGACY_DB=true` est une option explicite du fichier chiffré pour
-cet essai : elle autorise les paramètres existants malgré un mot de passe court
-et un mode TLS historique. Les contrôles normaux restent actifs sans cette
-option. Cela ne renforce pas ces accès et ne nettoie pas l'historique Git.
+Le résultat attendu est :
 
-Le lancement optionnel `npm.cmd start` utilise ces mêmes accès existants et
-active les fonctionnalités normales du site : les actions métier peuvent écrire
-dans la base. Pour vérifier uniquement la distribution des secrets, rester sur
-`secrets:check`. Aucun accès SQL n'est nécessaire pour cette vérification.
+```text
+Configuration chiffrée chargée et vérifiée, sans connexion à la base.
+```
 
-Un autre collaborateur ne récupère pas sa clé privée en clonant : il doit faire
-l'installation initiale, créer sa propre clé et fournir sa clé publique pour
-être ajouté aux destinataires du fichier partagé.
+Cette commande confirme que Laravel utilise les paramètres déchiffrés. Elle
+n'ouvre aucune connexion SQL et ne modifie aucune donnée.
+
+## Après les prochains pulls
+
+```powershell
+git pull
+npm.cmd start
+```
+
+Saisir de nouveau le mot de passe dans le terminal. La configuration est
+récupérée depuis le fichier reçu par Git et transmise directement au processus
+PHP. Aucun mot de passe de base n'est recopié dans `.env`. Pour prendre en compte
+une configuration reçue pendant que le serveur tourne, arrêter et relancer ce
+serveur. Le mot de passe est demandé à chaque lancement, sans mémorisation.
+
+Le serveur écoute sur `http://127.0.0.1:6210`. Il s'agit d'un lancement de
+développement : débogage désactivé et e-mails dirigés vers les logs.
+La compilation front-end ne reçoit pas les secrets du lanceur.
+
+L'installation Windows reconnaît age dans le PATH ou dans
+`%LOCALAPPDATA%/Benevolt/Tools/age.exe`. Sur un autre système, installer age depuis
+sa distribution officielle. Un chemin particulier peut être indiqué avec
+`BENEVOLT_AGE_BINARY`. `BENEVOLT_PHP_BINARY` permet aussi de choisir PHP.
+Ces variables désignent des exécutables, pas des mots de passe.
+
+## Mise à jour des paramètres par un responsable
+
+Préparer les nouvelles valeurs dans un fichier JSON UTF-8 privé, par exemple
+`secrets/dev.plain.json` (ignoré par Git), en suivant les noms du modèle
+`secrets/dev.example.json`, puis lancer :
+
+```powershell
+npm.cmd run secrets:encrypt -- secrets/dev.plain.json
+```
+
+age demande le mot de passe souhaité et sa confirmation. Ne pas laisser la saisie
+vide si l'équipe souhaite conserver son mot de passe existant. Après succès,
+supprimer la copie claire et ajouter uniquement `secrets/dev.age` au commit.
+Ne jamais ajouter le JSON clair ni inscrire le mot de passe dans la commande.
+Les collaborateurs recevront la configuration au prochain pull.
+
+Pour changer uniquement le mot de passe de chiffrement, sans créer de fichier
+clair :
+
+```powershell
+npm.cmd run secrets:password
+```
+
+Saisir l'ancien mot de passe, puis le nouveau et sa confirmation. Le fichier
+chiffré existant n'est remplacé qu'après réussite du chiffrement. Communiquer
+le nouveau mot de passe hors de Git et publier le nouveau `secrets/dev.age`.
+Les anciennes versions restent déchiffrables avec leurs anciens mots de passe.
+
+## Points propres à cet essai
+
+Le fichier chiffré conserve les accès existants. L'option explicite
+`BENEVOLT_ALLOW_LEGACY_DB=true` autorise leur mot de passe court et leur mode TLS
+historique. Le chiffrement du fichier ne renforce pas ces paramètres du serveur.
+La vérification ne contacte pas la base, mais les actions métier du site lancé
+avec `npm start` peuvent écrire dans la base configurée.
+
+Le nettoyage de l'ancien historique Git et le remplacement des accès exposés
+ne sont pas réalisés par ce mécanisme. Les fichiers SOPS et les listes de clés
+publiques ne sont plus utilisés dans cette version. Une ancienne clé privée
+présente sur le poste n'est ni lue ni nécessaire au démarrage.
+
+Un cache `bootstrap/cache/config.php` existant provoque un refus de démarrage :
+exécuter explicitement `php artisan config:clear` avant de relancer. Le lanceur
+ne lance ni migration ni import automatiquement.
+
+## Vérifications
+
+```powershell
+npm.cmd run test:secrets
+```
+
+Les tests automatisés contrôlent les variables acceptées, les fichiers de
+configuration refusés et la gestion du cache. Les essais interactifs ont
+également vérifié le bon mot de passe sans clé privée, le refus d'un mauvais
+mot de passe et celui d'un fichier chiffré altéré, sans accès SQL.

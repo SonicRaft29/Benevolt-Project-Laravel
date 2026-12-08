@@ -1,12 +1,13 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
-import { developmentEnvironment, loadSecrets, sopsBinary } from './secrets.mjs';
+import { developmentEnvironment } from './secrets.mjs';
+import { loadPasswordSecrets } from './password-secrets.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 function options(args) {
-    const result = { file: 'secrets/dev.enc.json', port: 6210, check: false };
+    const result = { file: 'secrets/dev.age', port: 6210, check: false };
     while (args.length) {
         const argument = args.shift();
         if (argument === '--check') result.check = true;
@@ -24,9 +25,7 @@ function options(args) {
 
 try {
     const settings = options(process.argv.slice(2));
-    const values = loadSecrets(resolve(root, settings.file), {
-        binary: sopsBinary(),
-    });
+    const values = loadPasswordSecrets(resolve(root, settings.file));
     if (values.BENEVOLT_ALLOW_LEGACY_DB === 'true') {
         console.warn('Compatibilité explicite avec les accès existants : le chiffrement du fichier ne renforce pas le mot de passe ni le mode TLS de la base.');
     }
