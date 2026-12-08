@@ -8,7 +8,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 
 Le script utilise WinGet pour installer PHP 8.4 et Node.js LTS s’ils sont absents. Il active les extensions PHP, installe Composer et les dépendances verrouillées, puis compile les ressources avec Vite.
 
-Gardez votre `.env` à la racine du projet. Lors d’une première installation, le script le crée depuis `.env.example` et génère `APP_KEY` si elle est vide. Les paramètres PostgreSQL commentés dans `.env.example` laissent Laravel utiliser les valeurs de `config/database.php`. Pour utiliser une autre base PostgreSQL contenant le schéma Benevolt, décommentez et renseignez `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD` dans `.env`.
+Gardez votre `.env` à la racine du projet. Lors d’une première installation, le script le crée depuis `.env.example` et génère `APP_KEY` si elle est vide. Les accès PostgreSQL ne sont plus inscrits dans le code. Préparez une seule fois votre clé age et le fichier partagé chiffré avec [le guide de configuration](docs/secrets.md). `npm start` charge ensuite les variables depuis SOPS sans réécrire `.env`, y compris après un `git pull`. Aucun accès de production n’est fourni dans cette branche.
 
 Dans un nouveau terminal, lancez le serveur puis ouvrez [la liste des missions](http://localhost:6210/missions).
 
@@ -16,7 +16,7 @@ Dans un nouveau terminal, lancez le serveur puis ouvrez [la liste des missions](
 npm.cmd start
 ```
 
-Pour exécuter les tests Laravel, utilisez `php artisan test`.
+Vérifiez la configuration avec `npm run secrets:check`. Pour les tests du chargement chiffré, utilisez `npm run test:secrets`. Pour les tests Laravel, utilisez `php artisan test` : la suite impose SQLite en mémoire.
 
 
 ## Recherche des missions par mots-clés (US 6)
@@ -43,7 +43,7 @@ Une transaction crée le `compte` actif, le `lieu`, l’`association` et son `ad
 
 Un RNA déjà enregistré ou un e-mail déjà utilisé est refusé. Un numéro RNA existant ne donne jamais accès à une association. Sous PostgreSQL, des verrous transactionnels par RNA et e-mail protègent aussi les inscriptions simultanées à travers ce formulaire, sans modifier le schéma de la base.
 
-Aucune migration ni donnée de démonstration n’est ajoutée. Les inscriptions réelles écrivent dans la base configurée dans `.env`. Les tests `InscriptionAssociationTest` utilisent une base SQLite en mémoire : création complète, accès Asso, reconnexion, validation, doublons, rollback, protection CSRF et limitation des requêtes. Exécuter `php artisan test` avec `pdo_sqlite` activé.
+Aucune migration ni donnée de démonstration n’est ajoutée. Les inscriptions réelles écrivent dans la base fournie au processus PHP ; avec `npm start`, il s’agit de la configuration chiffrée de développement. Les tests `InscriptionAssociationTest` utilisent une base SQLite en mémoire : création complète, accès Asso, reconnexion, validation, doublons, rollback, protection CSRF et limitation des requêtes. Exécuter `php artisan test` avec `pdo_sqlite` activé.
 
 La publication d’annonces reste gérée par les fonctionnalités de missions du projet ; cette US ajoute la création du compte et son rattachement à l’association.
 

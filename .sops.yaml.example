@@ -1,0 +1,6 @@
+# Copier vers .sops.yaml et remplacer chaque valeur par une clé PUBLIQUE age.
+creation_rules:
+  - path_regex: ^secrets[/\\]dev\.enc\.json$
+    age: >-
+      A_RENSEIGNER_CLE_PUBLIQUE_AGE_COLLABORATEUR_1,
+      A_RENSEIGNER_CLE_PUBLIQUE_AGE_COLLABORATEUR_2

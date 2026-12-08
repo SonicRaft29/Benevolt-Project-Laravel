@@ -4,8 +4,10 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
-        "start": "php -S 0.0.0.0:6210 -t public",
-        "download" : "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./setup.ps1"
+        "start": "node scripts/start.mjs",
+        "download": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./setup.ps1",
+        "secrets:check": "node scripts/start.mjs --check",
+        "test:secrets": "node --test scripts/secrets.test.mjs"
     },
     "devDependencies": {
         "axios": "^1.6.4",

@@ -67,7 +67,7 @@ function Get-SetupApplication {
 function Enable-PhpExtensions {
     param([string] $Php)
 
-    $extensions = @('curl', 'fileinfo', 'mbstring', 'openssl', 'pdo_pgsql', 'zip')
+    $extensions = @('curl', 'fileinfo', 'mbstring', 'openssl', 'pdo_pgsql', 'pdo_sqlite', 'zip')
     $loaded = Invoke-Checked -Program $Php -Arguments @('-m')
     $missing = @($extensions | Where-Object { $_ -notin $loaded })
     if ($missing.Count -eq 0) {
@@ -176,7 +176,8 @@ try {
     Invoke-Checked -Program $npm -Arguments @('ci', '--no-fund')
     Invoke-Checked -Program $npm -Arguments @('run', 'build')
 
-    Write-Host 'Installation terminee. Lancez npm.cmd start et ouvrez http://localhost:6210/missions.'
+    Write-Host 'Dependances installees. Preparez votre cle age et secrets/dev.enc.json selon docs/secrets.md.'
+    Write-Host 'Puis lancez npm.cmd run secrets:check, suivi de npm.cmd start.'
 } finally {
     Pop-Location
 }
