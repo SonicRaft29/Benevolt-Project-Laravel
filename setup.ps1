@@ -14,12 +14,12 @@ function Invoke-Checked {
 function Get-SetupApplication {
     param([string] $Name, [string] $PackageId)
 
-    $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue
+    $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($application) {
         return $application.Source
     }
 
-    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $winget) {
         throw "WinGet est necessaire pour installer $PackageId. Installez App Installer depuis le Microsoft Store."
     }
@@ -41,7 +41,7 @@ function Get-SetupApplication {
         [Environment]::GetEnvironmentVariable('Path', 'User')
     ) -join ';'
 
-    $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue
+    $application = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($application) {
         return $application.Source
     }
