@@ -58,12 +58,21 @@ for (const [label, patch] of [
     ['injection dans le DSN', { DB_HOST: 'localhost;autre=valeur' }],
     ['schéma invalide', { DB_SEARCH_PATH: 'public;autre' }],
     ['base distante sans vérification TLS', { DB_HOST: 'dev.example.test', DB_SSLMODE: 'require' }],
+    ['option de compatibilité incorrecte', { BENEVOLT_ALLOW_LEGACY_DB: 'oui' }],
 ]) {
     test(`refuse : ${label}`, () => assert.throws(() => validateSecrets({ ...example, ...patch })));
 }
 
 test('accepte une base distante avec vérification TLS complète', () => {
     assert.equal(validateSecrets({ ...example, DB_HOST: 'dev.example.test', DB_SSLMODE: 'verify-full' }).DB_SSLMODE, 'verify-full');
+});
+
+test('la compatibilité avec des accès existants doit être explicitement chiffrée dans le fichier', () => {
+    const existing = { ...example, DB_HOST: 'existing.example.test', DB_PASSWORD: 'court' };
+    assert.throws(() => validateSecrets(existing));
+    assert.throws(() => validateSecrets({ ...existing, BENEVOLT_ALLOW_LEGACY_DB: 'false' }));
+    assert.equal(validateSecrets({ ...existing, BENEVOLT_ALLOW_LEGACY_DB: 'true' }).DB_PASSWORD, 'court');
+    assert.throws(() => validateSecrets({ ...existing, DB_PASSWORD: '', BENEVOLT_ALLOW_LEGACY_DB: 'true' }));
 });
 
 test('refuse un fichier absent ou une configuration en clair', () => {

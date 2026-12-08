@@ -97,6 +97,9 @@ npm start -- --secrets chemin/vers/dev.enc.json
 
 Si les exécutables ne sont pas dans le PATH, utiliser les variables locales
 `BENEVOLT_SOPS_BINARY` et `BENEVOLT_PHP_BINARY` pour leurs chemins complets.
+Sous Windows, le lanceur reconnaît aussi une installation portable de SOPS dans
+`%LOCALAPPDATA%/Benevolt/Tools/sops.exe`. Pour l'essai sur ce poste, les outils
+portables et une clé privée age ont été préparés hors du dépôt.
 Ne pas ajouter les secrets de la base aux variables `VITE_*` : elles sont
 destinées au navigateur. La compilation front-end reste séparée et ne reçoit
 pas les secrets déchiffrés par ce lanceur.
@@ -147,9 +150,45 @@ mémoire grâce à `phpunit.xml`, sans accès à la base partagée. L'extension 
 
 ## Vérification de cette branche
 
-Les 17 tests du mécanisme, y compris le test avec SOPS et age réels, ont réussi
+Les 19 tests du mécanisme, y compris le test avec SOPS et age réels, ont réussi
 sous Windows. La suite Laravel a donné 81 réussites sur 82. L'échec restant a
 aussi été reproduit sur le commit de départ `f2fea43` : le profil bénévole
 appelle `format()` sur une date qui est encore une chaîne dans
 `resources/views/benevole/compte.blade.php`. Ce défaut métier préexistant est
 indépendant du chargement des secrets et reste à corriger séparément.
+
+
+## Essai après clonage sur ce poste
+
+Pour cette démonstration locale, `secrets/dev.enc.json` contient les paramètres
+existants de la base, chiffrés pour la clé publique de ce poste. La clé privée
+reste dans `%APPDATA%/sops/age/keys.txt`, hors du dépôt. Les valeurs réelles n'ont
+été ni affichées ni écrites dans un fichier de configuration clair.
+
+La récupération a été vérifiée en mémoire, sans connexion à PostgreSQL. Pour
+rejouer le parcours depuis un clone sans dépendances ni `.env` :
+
+```powershell
+npm.cmd run download
+npm.cmd run secrets:check
+```
+
+La première commande installe les dépendances et crée une clé Laravel locale,
+comme pour une première installation. La seconde récupère les valeurs chiffrées
+et vérifie leur prise en compte par Laravel sans ouvrir la base. Le `.env` ne
+reçoit pas le mot de passe de la base. Après cette première installation, un
+nouveau pull ne nécessite pas de refaire cette configuration.
+
+`BENEVOLT_ALLOW_LEGACY_DB=true` est une option explicite du fichier chiffré pour
+cet essai : elle autorise les paramètres existants malgré un mot de passe court
+et un mode TLS historique. Les contrôles normaux restent actifs sans cette
+option. Cela ne renforce pas ces accès et ne nettoie pas l'historique Git.
+
+Le lancement optionnel `npm.cmd start` utilise ces mêmes accès existants et
+active les fonctionnalités normales du site : les actions métier peuvent écrire
+dans la base. Pour vérifier uniquement la distribution des secrets, rester sur
+`secrets:check`. Aucun accès SQL n'est nécessaire pour cette vérification.
+
+Un autre collaborateur ne récupère pas sa clé privée en clonant : il doit faire
+l'installation initiale, créer sa propre clé et fournir sa clé publique pour
+être ajouté aux destinataires du fichier partagé.

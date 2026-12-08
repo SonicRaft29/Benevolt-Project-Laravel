@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 const allowed = new Set([
     'APP_ENV', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE',
     'DB_USERNAME', 'DB_PASSWORD', 'DB_SEARCH_PATH', 'DB_SSLMODE', 'DB_SSLROOTCERT',
+    'BENEVOLT_ALLOW_LEGACY_DB',
 ]);
 const required = [
     'APP_ENV', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE',
@@ -29,6 +30,11 @@ export function validateSecrets(values) {
             throw new Error(`Variable obligatoire absente ou à renseigner : ${key}.`);
         }
     }
+    if (values.BENEVOLT_ALLOW_LEGACY_DB !== undefined
+        && !['true', 'false'].includes(values.BENEVOLT_ALLOW_LEGACY_DB)) {
+        throw new Error('BENEVOLT_ALLOW_LEGACY_DB doit valoir true ou false.');
+    }
+    const legacy = values.BENEVOLT_ALLOW_LEGACY_DB === 'true';
     if (values.APP_ENV !== 'local' || values.DB_CONNECTION !== 'pgsql') {
         throw new Error('Ce lanceur est réservé au développement local avec PostgreSQL.');
     }
@@ -43,17 +49,26 @@ export function validateSecrets(values) {
         || !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(values.DB_SEARCH_PATH)) {
         throw new Error('Noms de base, de rôle ou de schéma non pris en charge par ce lanceur.');
     }
-    if (Buffer.byteLength(values.DB_PASSWORD, 'utf8') < 16) {
+    if (Buffer.byteLength(values.DB_PASSWORD, 'utf8') < 16 && !legacy) {
         throw new Error('Le mot de passe de développement doit comporter au moins 16 octets.');
     }
     const sslModes = new Set(['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full']);
     if (!sslModes.has(values.DB_SSLMODE)) {
         throw new Error('DB_SSLMODE invalide.');
     }
-    if (!loopback.has(values.DB_HOST.toLowerCase()) && values.DB_SSLMODE !== 'verify-full') {
+    if (!loopback.has(values.DB_HOST.toLowerCase()) && values.DB_SSLMODE !== 'verify-full' && !legacy) {
         throw new Error('Une base distante doit utiliser DB_SSLMODE=verify-full avec un certificat adapté.');
     }
     return { ...values };
+}
+
+export function sopsBinary(env = process.env) {
+    if (env.BENEVOLT_SOPS_BINARY) return env.BENEVOLT_SOPS_BINARY;
+    if (process.platform === 'win32' && env.LOCALAPPDATA) {
+        const portable = resolve(env.LOCALAPPDATA, 'Benevolt/Tools/sops.exe');
+        if (existsSync(portable)) return portable;
+    }
+    return 'sops';
 }
 
 export function loadSecrets(file, { binary = 'sops', env = process.env } = {}) {

@@ -1,7 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
-import { developmentEnvironment, loadSecrets } from './secrets.mjs';
+import { developmentEnvironment, loadSecrets, sopsBinary } from './secrets.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -25,8 +25,11 @@ function options(args) {
 try {
     const settings = options(process.argv.slice(2));
     const values = loadSecrets(resolve(root, settings.file), {
-        binary: process.env.BENEVOLT_SOPS_BINARY || 'sops',
+        binary: sopsBinary(),
     });
+    if (values.BENEVOLT_ALLOW_LEGACY_DB === 'true') {
+        console.warn('Compatibilité explicite avec les accès existants : le chiffrement du fichier ne renforce pas le mot de passe ni le mode TLS de la base.');
+    }
     const env = developmentEnvironment(root, values, process.env, settings.port);
     const php = process.env.BENEVOLT_PHP_BINARY || 'php';
     // Ce contrôle charge uniquement la configuration, sans démarrer le noyau ni ouvrir la base.
