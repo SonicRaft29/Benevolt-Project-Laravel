@@ -1,22 +1,42 @@
 ## Installation locale sous Windows
 
-Depuis la racine du projet, lancez cette commande dans PowerShell.
+Depuis la racine du projet, lancez cette commande dans PowerShell avec Node.js et npm installés :
+
+```powershell
+npm.cmd run setup
+```
+
+`setup` remplace l’ancienne commande `download`. Le script installe PHP 8.4 s’il est absent, active les extensions PHP, installe Composer, age et les dépendances verrouillées, puis compile les ressources avec Vite.
+
+Si Node.js et npm ne sont pas encore installés, lancez directement le script ci-dessous. Il utilise WinGet pour installer les outils manquants, y compris Node.js LTS :
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-Le script utilise WinGet pour installer PHP 8.4 et Node.js LTS s’ils sont absents. Il active les extensions PHP, installe Composer et les dépendances verrouillées, puis compile les ressources avec Vite.
+Lors d’une première installation, le script crée le `.env` depuis `.env.example` et génère `APP_KEY` si elle est vide. Un fichier `.env` existant est conservé ; seule une clé Laravel manquante est générée. Les paramètres PostgreSQL sont récupérés depuis `secrets/dev.age`, chiffré par mot de passe : il n’y a aucun identifiant de base à recopier dans le `.env` et aucune clé privée à installer. Le mot de passe partagé est à demander à l’équipe, hors de Git. Voir [le guide de configuration](docs/secrets.md).
 
-Gardez votre `.env` à la racine du projet. Lors d’une première installation, le script le crée depuis `.env.example` et génère `APP_KEY` si elle est vide. Les paramètres PostgreSQL sont récupérés depuis `secrets/dev.age`, chiffré par mot de passe. `npm start` et `npm run secrets:check` demandent le mot de passe dans le terminal, sans affichage. Aucune clé privée n’est nécessaire et le `.env` n’est pas réécrit. Voir [le guide de configuration](docs/secrets.md). Les paramètres existants sont conservés pour cet essai local ; aucune modification de la base n’a été effectuée.
-
-Dans un nouveau terminal, lancez le serveur puis ouvrez [la liste des missions](http://localhost:6210/missions).
+Dans un nouveau terminal ouvert à la racine du projet, vérifiez la configuration puis lancez le serveur :
 
 ```powershell
+npm.cmd run secrets:check
 npm.cmd start
 ```
 
-Vérifiez la configuration avec `npm run secrets:check`. Pour les tests du chargement chiffré, utilisez `npm run test:secrets`. Pour les tests Laravel, utilisez `php artisan test` : la suite impose SQLite en mémoire.
+Chaque commande demande le mot de passe dans le terminal, sans l’afficher. Ouvrez ensuite [la liste des missions](http://127.0.0.1:6210/missions). Le contrôle `secrets:check` ne se connecte pas à la base ; le site utilise ensuite la base de développement partagée.
+
+### Après un git pull
+
+Arrêtez le serveur avec `Ctrl+C`, puis lancez :
+
+```powershell
+git pull
+npm.cmd start
+```
+
+Saisissez le mot de passe partagé : le serveur charge la configuration chiffrée reçue par Git sans réécrire le `.env`. Si les dépendances ont changé, relancez `npm.cmd run setup` avant le démarrage.
+
+Pour les tests du chargement chiffré, utilisez `npm run test:secrets`. Pour les tests Laravel, utilisez `php artisan test` : la suite impose SQLite en mémoire.
 
 
 ## Recherche des missions par mots-clés (US 6)

@@ -7,16 +7,24 @@ Aucune clé privée n'est nécessaire sur les postes.
 
 ## Première installation sur un PC Windows
 
-Depuis le dossier du projet :
+Depuis le dossier du projet, avec Node.js et npm installés :
+
+```powershell
+npm.cmd run setup
+npm.cmd run secrets:check
+```
+
+La commande `setup` remplace `download`. Si Node.js et npm sont absents, lancer
+d’abord le script directement : il installe aussi Node.js LTS avec WinGet.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
-npm.cmd run secrets:check
 ```
 
 Le script installe les dépendances et age si nécessaire, puis crée le `.env`
 initial avec une clé Laravel locale si ce fichier n'existe pas. Un `.env` déjà
-présent est conservé. Le programme demande ensuite `Enter passphrase:` dans le
+présent est conservé ; seule une clé Laravel manquante est générée. La commande
+`npm.cmd run secrets:check` demande `Enter passphrase:` dans le
 terminal. Saisir le mot de passe partagé par l'équipe puis Entrée : la saisie
 n'est pas affichée.
 

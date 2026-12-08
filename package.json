@@ -5,7 +5,7 @@
         "dev": "vite",
         "build": "vite build",
         "start": "node scripts/start.mjs",
-        "download": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./setup.ps1",
+        "setup": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./setup.ps1",
         "secrets:check": "node scripts/start.mjs --check",
         "test:secrets": "node --test scripts/secrets.test.mjs",
         "secrets:encrypt": "node scripts/encrypt-secrets.mjs",

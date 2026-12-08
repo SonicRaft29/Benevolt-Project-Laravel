@@ -21,7 +21,7 @@ function requireTerminal() {
 
 function checkResult(result, action) {
     if (result.error?.code === 'ENOENT') {
-        throw new Error('age est introuvable. Lancez npm run download ou définissez BENEVOLT_AGE_BINARY.');
+        throw new Error('age est introuvable. Lancez npm run setup ou définissez BENEVOLT_AGE_BINARY.');
     }
     if (result.error || result.status !== 0) {
         throw new Error(`${action} impossible : mot de passe incorrect, opération annulée ou fichier endommagé.`);
