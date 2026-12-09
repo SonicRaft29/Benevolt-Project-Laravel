@@ -38,6 +38,8 @@ Saisissez le mot de passe partagé : le serveur charge la configuration chiffré
 
 Pour les tests du chargement chiffré, utilisez `npm run test:secrets`. Pour les tests Laravel, utilisez `php artisan test` : la suite impose SQLite en mémoire.
 
+Sous Windows, `npm run test:setup` vérifie l'installation d'age avec des archives de test, notamment lorsque `Get-FileHash` et `Expand-Archive` sont indisponibles. L'installateur utilise .NET pour les empreintes et l'extraction ZIP ; l'empreinte SHA-256 officielle d'age reste obligatoire.
+
 
 ## Recherche des missions par mots-clés (US 6)
 

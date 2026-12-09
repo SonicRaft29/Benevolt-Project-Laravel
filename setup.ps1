@@ -11,6 +11,39 @@ function Invoke-Checked {
     }
 }
 
+function Get-SetupFileDigest {
+    param(
+        [Parameter(Mandatory = $true)] [string] $LiteralPath,
+        [ValidateSet('SHA256', 'SHA384')] [string] $Algorithm = 'SHA256'
+    )
+
+    # Get-FileHash peut etre indisponible sur certains postes PowerShell.
+    $hasher = if ($Algorithm -eq 'SHA384') {
+        [Security.Cryptography.SHA384]::Create()
+    } else {
+        [Security.Cryptography.SHA256]::Create()
+    }
+    try {
+        $stream = [IO.File]::OpenRead($LiteralPath)
+        try {
+            return [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
+        } finally {
+            $stream.Dispose()
+        }
+    } finally {
+        $hasher.Dispose()
+    }
+}
+
+function Expand-SetupZip {
+    param([string] $LiteralPath, [string] $DestinationPath)
+
+    # Utiliser .NET pour ne pas dependre du module Microsoft.PowerShell.Archive.
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($LiteralPath, $DestinationPath)
+}
+
 function Get-SetupApplication {
     param([string] $Name, [string] $PackageId)
 
@@ -127,18 +160,7 @@ function Get-ComposerPhar {
         Invoke-WebRequest 'https://composer.github.io/installer.sig' -UseBasicParsing -OutFile $checksumFile -TimeoutSec 45
         Invoke-WebRequest 'https://getcomposer.org/installer' -UseBasicParsing -OutFile $installer -TimeoutSec 45
         $expectedHash = (Get-Content -LiteralPath $checksumFile -Raw).Trim()
-        $sha384 = [Security.Cryptography.SHA384]::Create()
-        try {
-            $stream = [IO.File]::OpenRead($installer)
-            try {
-                $actualHashBytes = $sha384.ComputeHash($stream)
-            } finally {
-                $stream.Dispose()
-            }
-        } finally {
-            $sha384.Dispose()
-        }
-        $actualHash = ($actualHashBytes | ForEach-Object { $_.ToString('x2') }) -join ''
+        $actualHash = Get-SetupFileDigest -LiteralPath $installer -Algorithm SHA384
         if ($expectedHash -notmatch '^[a-fA-F0-9]{96}$' -or
             $actualHash -ne $expectedHash.ToLowerInvariant()) {
             throw "L'empreinte de l'installateur Composer ne correspond pas."
@@ -176,9 +198,9 @@ function Get-AgeApplication {
         }
         $archive = Join-Path $temporaryDirectory 'age.zip'
         Invoke-WebRequest $asset.browser_download_url -UseBasicParsing -OutFile $archive -TimeoutSec 120
-        $digest = 'sha256:' + (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+        $digest = 'sha256:' + (Get-SetupFileDigest -LiteralPath $archive -Algorithm SHA256)
         if ($digest -ne $asset.digest) { throw 'Empreinte de age incorrecte.' }
-        Expand-Archive -LiteralPath $archive -DestinationPath $temporaryDirectory -Force
+        Expand-SetupZip -LiteralPath $archive -DestinationPath $temporaryDirectory
         New-Item -ItemType Directory -Force -Path $directory | Out-Null
         Copy-Item -LiteralPath (Join-Path $temporaryDirectory 'age\age.exe') -Destination $binary
     } finally {
