@@ -4,7 +4,7 @@ Cette évolution complète l’accès Personnel ajouté sur `main`. Elle ne cré
 
 ## Mise en service sur la base de l’équipe
 
-Le développement et les tests utilisent une base SQLite éphémère. La base PostgreSQL partagée n’a pas été modifiée pendant cette intervention.
+Le développement et les tests utilisent une base SQLite éphémère. Après accord du responsable, la migration a ensuite été appliquée sur la base PostgreSQL partagée et sept comptes fictifs de recette ont été créés. Leurs adresses ont été remplacées par les alias de la boîte Gmail du groupe ; leurs droits et mots de passe sont conservés. Les étapes ci-dessous restent la procédure pour une autre base.
 
 1. Récupérer la branche de cette évolution et disposer d’une sauvegarde de la base avant toute migration.
 2. À la racine du projet, appliquer uniquement cette migration additive :
@@ -85,7 +85,7 @@ Parcours normal :
 
 Un référent ne modifie que l’annonce qui lui est confiée ; les propriétaires et administrateurs associatifs gèrent celles de leur structure. Les annonces d’une structure non vérifiée ou suspendue ne sont ni listées ni consultables publiquement ; les engagements sont également bloqués sur ces annonces.
 
-Les décisions utilisent les tables existantes `dossier_controle` et `etape_controle` : date, auteur, décision et motif. Les notifications au référent sont tentées après validation de la transaction. En développement, le lanceur dirige les e-mails vers les logs : aucun envoi réel n’est attesté. Une panne d’envoi ne supprime pas une décision déjà enregistrée et laisse une alerte technique.
+Les décisions utilisent les tables existantes `dossier_controle` et `etape_controle` : date, auteur, décision et motif. Les notifications au référent sont tentées après validation de la transaction. Par défaut, le lanceur dirige les e-mails vers les logs. Un SMTP Gmail de recette peut être activé avec un destinataire unique ; voir [le guide e-mail](emails-recette.md). Une panne d’envoi ne supprime pas une décision déjà enregistrée et laisse une alerte technique.
 
 Les échéances de 5 jours pour l’avis juridique, 2 jours de semaine pour Diffusion et 7 jours pour les corrections sont affichées. Les jours fériés ne sont pas déduits. Les relances, retours automatiques au brouillon et archivages planifiés restent à développer ; l’affichage d’une date ne les exécute pas.
 

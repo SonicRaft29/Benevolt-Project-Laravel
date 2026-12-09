@@ -51,7 +51,9 @@ une configuration reçue pendant que le serveur tourne, arrêter et relancer ce
 serveur. Le mot de passe est demandé à chaque lancement, sans mémorisation.
 
 Le serveur écoute sur `http://127.0.0.1:6210`. Il s'agit d'un lancement de
-développement : débogage désactivé et e-mails dirigés vers les logs.
+développement : débogage désactivé et e-mails dirigés vers les logs par défaut.
+Une configuration SMTP Gmail de recette peut être fournie dans le même fichier
+chiffré, avec un destinataire unique obligatoire. Voir [le guide e-mail](emails-recette.md).
 La compilation front-end ne reçoit pas les secrets du lanceur.
 
 L'installation Windows reconnaît age dans le PATH ou dans

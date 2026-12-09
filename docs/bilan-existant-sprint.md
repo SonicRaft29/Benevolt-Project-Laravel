@@ -18,7 +18,7 @@ Il s’agit d’une revue du code et des règles du sujet, accompagnée de tests
 | Engagements | Inscription directe avec contrôle de capacité et candidature avec création d’une conversation présentes. Le reste du suivi métier est incomplet. |
 | Configuration | Identifiants PostgreSQL chiffrés, déchiffrement en mémoire, lancement par `npm start`, installation par `npm run setup`, commande Artisan avec configuration chiffrée. |
 
-Les nouveaux développements sont testés, mais pas activés sur PostgreSQL : suivre le [guide d’administration](administration.md) pour appliquer la migration et créer le premier responsable.
+À la rédaction initiale, les nouveaux développements étaient testés mais non activés sur PostgreSQL. Après accord du responsable, la migration a été appliquée et sept comptes de démonstration ont été créés, puis associés aux alias de la boîte Gmail de recette. Le [guide d’administration](administration.md) décrit la procédure pour les autres environnements. L’envoi SMTP réel reste conditionné à la fourniture du mot de passe d’application Google.
 
 ## 2. Écarts à traiter en priorité
 
@@ -36,7 +36,7 @@ Les nouveaux développements sont testés, mais pas activés sur PostgreSQL : su
 
 **Sujet :** validation e-mail page 5 ; notifications pages 9-11 ; décisions aux référents page 22.
 
-**Constat :** [le lanceur local](../scripts/secrets.mjs) force `MAIL_MAILER=log`. Les notifications sont générées localement mais n’arrivent pas dans une boîte mail. La migration et le premier compte d’administration ne sont pas appliqués automatiquement. Si le nouveau code est déployé sans ses tables, les inscriptions sont bloquées avec une réponse 503 plutôt que créées sans contrôle.
+**Constat :** [le lanceur local](../scripts/secrets.mjs) utilise `MAIL_MAILER=log` par défaut. La préparation SMTP ajoutée ensuite accepte Gmail uniquement avec un mot de passe d’application chiffré et un destinataire de recette unique. Sans ce paramétrage, les notifications n’arrivent pas dans une boîte mail. La migration et le premier compte d’administration ne sont pas appliqués automatiquement. Si le nouveau code est déployé sans ses tables, les inscriptions sont bloquées avec une réponse 503 plutôt que créées sans contrôle.
 
 **À faire :** appliquer la migration dédiée, créer les comptes internes et faire une recette sur une base de test. Pour le déploiement réel, configurer un envoi SMTP ou un prestataire, tester la réception des liens signés et des décisions et prévoir la reprise des envois échoués. Ne pas utiliser le lanceur local comme procédure de production. Vérifier également l’URL publique et HTTPS pour les liens envoyés.
 
@@ -178,5 +178,5 @@ Pour chaque user story, ajouter aux critères d’acceptation : qui peut agir, d
 - Les tests Laravel passent sur SQLite en mémoire, notamment les accès de chaque service, les refus d’écriture, la validation e-mail/humaine dans les deux ordres, les toggles non rétroactifs, les quotas, l’expiration/la date future d’un abonnement, les brouillons, la réactivation et la modération juridique des annonces.
 - Les tests du chargement chiffré et de l’installation Windows passent ; la compilation Vite réussit.
 - Des pages HTML réellement rendues par Laravel sur des données fictives ont été contrôlées sur ordinateur et mobile. Un débordement horizontal du menu a été corrigé. Ce contrôle ne constitue pas une recette navigateur complète avec une vraie connexion et une vraie base PostgreSQL.
-- Aucune inscription, mission, formule ni décision n’a été écrite dans la base PostgreSQL partagée pendant ce travail. Aucun courriel réel n’a été envoyé.
+- Pendant le développement initial, aucune donnée métier n’a été écrite dans la base PostgreSQL partagée. Les opérations ultérieures de migration, création des sept comptes fictifs et changement de leurs alias ont été autorisées séparément par le responsable. Aucun courriel réel n’a encore été envoyé lors de la préparation SMTP.
 - Ce bilan ne conclut pas que tout le cahier des charges est satisfait : les points ci-dessus décrivent précisément ce qui manque encore et ce qui n’a pas pu être vérifié dans l’environnement déployé.

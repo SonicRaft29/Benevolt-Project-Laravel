@@ -53,6 +53,12 @@ Remplacer l’adresse et le nom par ceux du responsable. La deuxième commande d
 
 Le [guide d’administration](docs/administration.md) détaille les droits, la mise en service et les règles de quota. Le [bilan de l’existant](docs/bilan-existant-sprint.md) recense les contraintes déjà traitées et les développements encore nécessaires.
 
+## E-mails de recette
+
+Le lancement conserve les e-mails dans les logs par défaut. Un envoi réel par Gmail peut être activé avec un mot de passe d’application conservé dans la configuration chiffrée. Tous les destinataires sont alors remplacés par la seule boîte de recette du groupe, y compris les copies et copies cachées.
+
+Le [guide des e-mails de recette](docs/emails-recette.md) décrit les paramètres et les alias Gmail. Après configuration, `npm.cmd run mail:test` envoie un message technique à cette seule boîte.
+
 Sous Windows, `npm run test:setup` vérifie l'installation d'age avec des archives de test, notamment lorsque `Get-FileHash` et `Expand-Archive` sont indisponibles. L'installateur utilise .NET pour les empreintes et l'extraction ZIP ; l'empreinte SHA-256 officielle d'age reste obligatoire.
 
 
