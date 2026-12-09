@@ -47,6 +47,7 @@ class InscriptionAssociationTest extends TestCase
             $table->string('numerornaousiren', 10);
             $table->string('emailcontact', 254)->nullable();
             $table->string('statutverification')->nullable();
+            $table->timestamp('dateverification')->nullable();
             $table->foreign('codedomaine')->references('codedomaine')->on('domaine');
             $table->foreign('idlieu')->references('idlieu')->on('lieu');
         });
@@ -68,6 +69,9 @@ class InscriptionAssociationTest extends TestCase
             $table->unsignedInteger('idcompte');
         });
         DB::table('domaine')->insert(['codedomaine' => 'SOLIDARITE', 'libelle' => 'Solidarité']);
+        (require base_path('database/migrations/2026_12_09_000001_create_administration_tables.php'))->up();
+        // Ces tests historiques couvrent le parcours sans contrôle manuel ; le parcours contrôlé est testé séparément.
+        DB::table('parametre_plateforme')->where('id', 1)->update(['validation_associations' => false]);
     }
 
     private function donnees(array $overrides = []): array
@@ -114,7 +118,7 @@ class InscriptionAssociationTest extends TestCase
         $this->assertArrayNotHasKey('motdepassehache', $compte->toArray());
         $association = $compte->associations()->firstOrFail();
         $this->assertSame('W123456789', $association->numerornaousiren);
-        $this->assertSame('EN_ATTENTE', $association->statutverification);
+        $this->assertSame('VERIFIEE', $association->statutverification);
         $this->assertSame('ADMINISTRATEUR', $association->pivot->role);
         $this->assertTrue((bool) $association->pivot->actif);
         $this->assertSame('Annecy', $association->lieu->ville);
@@ -241,7 +245,7 @@ class InscriptionAssociationTest extends TestCase
         $this->inscrire(['statut' => 'SUSPENDU', 'role' => 'REFERENT', 'actif' => false, 'idcompte' => 999, 'idlieu' => 999,
             'statutverification' => 'VERIFIEE', 'idadministrateur' => 999])->assertRedirect('/espace-asso');
         $this->assertDatabaseHas('compte', ['statut' => 'ACTIF']);
-        $this->assertDatabaseHas('association', ['statutverification' => 'EN_ATTENTE']);
+        $this->assertDatabaseHas('association', ['statutverification' => 'VERIFIEE']);
         $this->assertDatabaseHas('adhesion_membre', ['role' => 'ADMINISTRATEUR', 'actif' => true]);
         $this->assertDatabaseCount('administrateur', 0);
     }

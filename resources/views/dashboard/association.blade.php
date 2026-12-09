@@ -16,7 +16,7 @@
             @foreach ($associations as $association)
                 @php
                     $role = strtoupper($association->pivot->role ?? 'MEMBRE');
-                    $peutCreerMission = in_array($role, ['REFERENT', 'ADMINISTRATEUR'], true);
+                    $peutCreerMission = in_array($role, ['PROPRIETAIRE', 'REFERENT', 'ADMINISTRATEUR'], true);
                 @endphp
 
                 <article class="panel">

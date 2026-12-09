@@ -8,15 +8,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Benevole extends Model
 {
     protected $table = 'benevole';
+
     protected $primaryKey = 'idbenevole';
+
     public $timestamps = false;
-  
+
     protected $fillable = [
         'idcompte', 'idlieu', 'telephone', 'photo',
         'presentation', 'motivation', 'diponible',
     ];
 
-    protected $casts = ['diponible' => 'boolean'];
+    protected $casts = ['diponible' => 'boolean', 'datenaissance' => 'date'];
 
     public function compte(): BelongsTo
     {

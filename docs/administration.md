@@ -1,0 +1,109 @@
+# Administration et publication des missions
+
+Cette évolution complète l’accès Personnel ajouté sur `main`. Elle ne crée ni compte administrateur public, ni mot de passe par défaut. Les modifications de données sont exécutées uniquement à la demande d’un utilisateur autorisé.
+
+## Mise en service sur la base de l’équipe
+
+Le développement et les tests utilisent une base SQLite éphémère. La base PostgreSQL partagée n’a pas été modifiée pendant cette intervention.
+
+1. Récupérer la branche de cette évolution et disposer d’une sauvegarde de la base avant toute migration.
+2. À la racine du projet, appliquer uniquement cette migration additive :
+
+```powershell
+npm.cmd run artisan -- migrate --path=database/migrations/2026_12_09_000001_create_administration_tables.php
+```
+
+Elle ajoute `parametre_plateforme`, `validation_compte` et `journal_administration`. Elle ne supprime ni ne réécrit les comptes, les missions ou les abonnements existants. La table Laravel `migrations` peut être créée si elle n’existe pas encore. Les anciennes migrations de démonstration `users`, etc., ne sont pas exécutées par cette commande ciblée.
+
+3. Créer le premier responsable avec une adresse encore inutilisée :
+
+```powershell
+npm.cmd run artisan -- personnel:creer admin@example.test --service=Administration --nom=Martin --prenom=Camille
+```
+
+Remplacer ces valeurs par celles du responsable. Le lanceur demande d’abord la phrase secrète de la configuration, puis la commande demande deux fois le nouveau mot de passe de connexion. Il n’est écrit ni dans la commande ni dans le dépôt. Le hachage du compte est effectué par le modèle `Compte`.
+
+4. Lancer `npm start`, ouvrir `/connexion?espace=personnel`, se connecter puis cliquer sur « Ouvrir l’administration ». Adresse directe : `/administration`.
+5. Depuis « Accès du personnel », créer les comptes nominatifs des collaborateurs et choisir leur service. Les comptes existants « Diffusion », « Engagement », « Juridique » et « Comptabilite » sont reconnus sans changement de leur nom de service. Un service inconnu n’obtient aucun droit métier.
+
+Un cache Laravel `bootstrap/cache/config.php` doit être supprimé avec `php artisan config:clear` avant l’utilisation du lanceur chiffré. Les identifiants PostgreSQL ne sont pas à recopier dans le `.env`. Aucune migration n’est exécutée par `npm start` ou `npm run setup`.
+
+En cas d’erreur de migration, arrêter la mise en service et vérifier les droits du rôle PostgreSQL sur son schéma. Ne pas exécuter un script de recréation de la base. Un retour arrière supprimant les trois nouvelles tables ferait perdre les demandes de validation et leur historique : les sauvegarder avant toute décision de rollback.
+
+## Droits des services
+
+| Service | Fonctions disponibles dans cette évolution |
+| --- | --- |
+| Administration générale | Toutes les rubriques ci-dessous, réglages des inscriptions, création/suspension des accès du personnel et journal général. |
+| Engagement | Liste et profils bénévoles, approbation/refus des nouveaux bénévoles, corrections de profil, suspension/rétablissement des comptes. |
+| Diffusion | Vérification des associations et de leur inscription, corrections du profil de structure, examen des annonces, publication/demande de correction/refus. |
+| Juridique | Dossiers d’annonces sensibles en attente d’avis, définition des justificatifs requis, avis favorable ou défavorable. |
+| Comptabilité | Formules, périodes d’abonnement, quotas et enregistrement des droits après contrôle comptable. Pas d’accès aux profils bénévoles. |
+
+Le sujet distingue les quatre services internes en page 22. L’affectation des validations de bénévoles à Engagement et des structures à Diffusion est un choix de conception. « Administration générale » est un rôle technique ajouté pour gérer les réglages et les habilitations, distinct de l’administrateur d’une association. L’organisme judiciaire externe n’a pas de compte personnel Benevolt.
+
+Les droits sont vérifiés sur les routes et lors des décisions métier. Masquer un lien dans le menu ne suffit pas : une URL directe d’un autre service renvoie également 403. Une suspension bloque les requêtes suivantes d’une session déjà ouverte. Aucun accès du personnel ne peut être créé depuis un formulaire d’inscription public. Un administrateur général ne peut pas désactiver son propre compte ; le dernier administrateur général actif est protégé.
+
+Les habilitations aux futurs écrans de candidatures sensibles, de recommandations ou de support ne sont pas créées artificiellement : ces fonctions restent à développer, comme indiqué dans le bilan.
+
+## Validation des nouvelles inscriptions
+
+Deux interrupteurs séparés se trouvent dans « Validation des inscriptions ». Ils sont activés par défaut et modifiables uniquement par l’administration générale. Le motif, la date et l’auteur du changement sont enregistrés.
+
+- **Bénévole :** création du compte et du profil, confirmation de l’e-mail, approbation par Engagement. L’ordre des deux dernières actions est libre, mais les deux sont nécessaires avant la connexion si le contrôle est activé. Cliquer sur le lien e-mail ne réactive pas un compte suspendu ou refusé.
+- **Association :** création de la structure et de son représentant en attente, contrôle de son identité RNA/SIREN par Diffusion, approbation ou refus. L’approbation autorise le représentant à se connecter et marque la structure comme vérifiée. Elle ne prétend pas confirmer son adresse e-mail.
+- **Contrôle désactivé :** les futures inscriptions ne nécessitent plus de décision manuelle. Pour les bénévoles, la confirmation de l’e-mail demeure obligatoire. Pour les associations, la structure est autorisée automatiquement. Une ligne `NON_REQUISE` conserve la règle appliquée lors de l’inscription.
+
+Les réglages ne sont pas rétroactifs : les comptes existants ne sont pas bloqués et une demande déjà en attente n’est pas approuvée en désactivant l’interrupteur. Un refus exige un motif. Une décision déjà enregistrée ne peut pas être remplacée par un second clic.
+
+La validation manuelle généralisée des bénévoles et la possibilité de désactiver ces contrôles sont des demandes supplémentaires de cette revue de sprint. Le sujet impose déjà un contrôle humain des structures ; conserver l’interrupteur associations activé pour respecter cette exigence. L’API publique de vérification RNA/SIREN n’est pas encore intégrée : la case de contrôle correspond à une vérification humaine, pas à une consultation automatique.
+
+## Quotas et modération des missions
+
+Référence : sujet, pages 15 et 17, puis III.1 page 22.
+
+| Formule applicable | Quota simultané | Missions en présentiel |
+| --- | ---: | --- |
+| Découverte | 3 | Au siège de l’association. |
+| Basique | 3 | Autres lieux autorisés. |
+| Confort | 9 | Autres lieux autorisés. |
+
+Seul un abonnement `ACTIF`, commencé et non terminé, donne accès à une formule payante. Sinon, Découverte s’applique. Les limites 3/3/9 viennent du sujet ; une valeur erronée du catalogue ne donne pas un quota supérieur. Une mission à distance n’a pas de lieu imposé : la restriction du siège est appliquée aux missions en présentiel. Cette interprétation des missions à distance en Découverte pourra être confirmée par le Product Owner.
+
+Un **brouillon** peut être conservé même si le quota est atteint. En revanche, la soumission est contrôlée côté serveur. Les annonces publiées, en modération, en avis juridique ou en attente de correction réservent une place. Réserver les demandes en cours est un choix de conception pour empêcher plusieurs soumissions de dépasser le quota pendant leur traitement. Les brouillons, les annonces refusées et les annonces archivées n’en réservent pas.
+
+La ligne de l’association est verrouillée dans une transaction pour les créations/soumissions, publications, réactivations et changements d’abonnement. Le contrôle est répété au moment de publier, afin de tenir compte d’une expiration ou d’un changement de formule. Les verrous sont effectifs sur PostgreSQL ; SQLite sert à tester les règles mais ne reproduit pas ces verrous de ligne.
+
+Parcours normal :
+
+1. L’association prépare un brouillon ou soumet l’annonce.
+2. Une annonce ordinaire passe en `EN_ATTENTE_MODERATION`. Une annonce sensible passe d’abord en `EN_ATTENTE_JURIDIQUE`.
+3. Le service juridique rend un avis défavorable (refus) ou favorable (transmission à Diffusion). La publication d’une annonce sensible exige l’avis favorable de sa soumission actuelle.
+4. Diffusion publie, refuse ou demande une correction avec un motif. Une seule demande de correction est autorisée pour une annonce.
+5. L’association consulte le retour dans « Mes missions » et peut modifier puis soumettre sa version corrigée. Modifier une annonce publiée la retire du public et relance sa modération.
+6. Archiver libère une place. Réactiver une annonce archivée revérifie le quota et repasse par la modération.
+
+Un référent ne modifie que l’annonce qui lui est confiée ; les propriétaires et administrateurs associatifs gèrent celles de leur structure. Les annonces d’une structure non vérifiée ou suspendue ne sont ni listées ni consultables publiquement ; les engagements sont également bloqués sur ces annonces.
+
+Les décisions utilisent les tables existantes `dossier_controle` et `etape_controle` : date, auteur, décision et motif. Les notifications au référent sont tentées après validation de la transaction. En développement, le lanceur dirige les e-mails vers les logs : aucun envoi réel n’est attesté. Une panne d’envoi ne supprime pas une décision déjà enregistrée et laisse une alerte technique.
+
+Les échéances de 5 jours pour l’avis juridique, 2 jours de semaine pour Diffusion et 7 jours pour les corrections sont affichées. Les jours fériés ne sont pas déduits. Les relances, retours automatiques au brouillon et archivages planifiés restent à développer ; l’affichage d’une date ne les exécute pas.
+
+## Comptabilité
+
+L’écran permet d’enregistrer un abonnement annuel après vérification d’un règlement, d’un contrat ou d’une formule gratuite. L’ancien abonnement reste dans l’historique avec l’état `REMPLACE`. Un passage à une formule inférieure est refusé si des annonces actives dépassent son quota ou ses lieux autorisés.
+
+Cet écran ne simule pas un paiement : il ne débite rien, ne fabrique pas une facture et ne prouve pas qu’un règlement a eu lieu. Le paiement carte/SEPA, les webhooks, la facturation, le prorata et les contrats réseau restent des développements distincts. En attendant, seuls les collaborateurs autorisés du service comptable peuvent enregistrer des droits après leur contrôle.
+
+## Vérification avant la revue
+
+```powershell
+php artisan test --compact
+npm.cmd run test:secrets
+npm.cmd run test:setup
+npm.cmd run build
+```
+
+Les tests Laravel forcent SQLite en mémoire. Ils couvrent les accès directs par service, les refus d’écriture, la validation des comptes dans les deux ordres, les toggles non rétroactifs, les quotas, les abonnements expirés/futurs, les brouillons, la réactivation, les créations ponctuelles, l’isolation des associations et les avis juridiques.
+
+Recette d’équipe après activation : créer un bénévole, confirmer son e-mail, l’approuver avec Engagement ; créer et approuver une association avec Diffusion ; soumettre une mission puis la publier avec Diffusion ; vérifier le refus de la quatrième annonce en Découverte. Vérifier également l’accès refusé aux rubriques d’un autre service.

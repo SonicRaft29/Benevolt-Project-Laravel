@@ -38,6 +38,21 @@ Saisissez le mot de passe partagé : le serveur charge la configuration chiffré
 
 Pour les tests du chargement chiffré, utilisez `npm run test:secrets`. Pour les tests Laravel, utilisez `php artisan test` : la suite impose SQLite en mémoire.
 
+## Administration et quotas de publication
+
+L’espace équipe est accessible depuis **Connexion → Personnel Benevolt**, puis **Ouvrir l’administration**. Les droits dépendent du service du collaborateur. La création d’un compte associatif ne donne jamais accès à l’administration de la plateforme.
+
+Pour activer cette évolution sur une base existante, appliquer une seule fois la migration dédiée puis créer le premier administrateur général. Les commandes ci-dessous utilisent la configuration chiffrée, sans modifier le `.env` :
+
+```powershell
+npm.cmd run artisan -- migrate --path=database/migrations/2026_12_09_000001_create_administration_tables.php
+npm.cmd run artisan -- personnel:creer admin@example.test --service=Administration --nom=Martin --prenom=Camille
+```
+
+Remplacer l’adresse et le nom par ceux du responsable. La deuxième commande demande un nouveau mot de passe de connexion, sans l’afficher. Celui-ci est distinct du mot de passe qui déchiffre la configuration. Aucune migration n’est exécutée automatiquement au démarrage ou pendant `setup`.
+
+Le [guide d’administration](docs/administration.md) détaille les droits, la mise en service et les règles de quota. Le [bilan de l’existant](docs/bilan-existant-sprint.md) recense les contraintes déjà traitées et les développements encore nécessaires.
+
 Sous Windows, `npm run test:setup` vérifie l'installation d'age avec des archives de test, notamment lorsque `Get-FileHash` et `Expand-Archive` sont indisponibles. L'installateur utilise .NET pour les empreintes et l'extraction ZIP ; l'empreinte SHA-256 officielle d'age reste obligatoire.
 
 
@@ -61,11 +76,11 @@ Le formulaire demande le numéro RNA (W suivi de 9 chiffres), les informations d
 
 Le mot de passe doit comporter au moins 12 caractères avec une majuscule, une minuscule, un chiffre et un caractère spécial. La limite de 72 octets de bcrypt est contrôlée côté serveur. Les mots de passe et leur confirmation ne sont pas réaffichés après une erreur.
 
-Une transaction crée le `compte` actif, le `lieu`, l’`association` et son `adhesion_membre` active au rôle `ADMINISTRATEUR`. Le représentant est ensuite connecté à l’Espace Asso. Ce rôle concerne son association ; aucun administrateur de la plateforme n’est créé. L’association conserve un statut de vérification `EN_ATTENTE` et l’e-mail n’est pas marqué comme vérifié.
+Une transaction crée le `compte`, le `lieu`, l’`association`, son `adhesion_membre` active au rôle `ADMINISTRATEUR` et la demande de validation. Par défaut, le compte et l’association restent en attente jusqu’à la décision du service diffusion. Ce rôle de membre concerne uniquement son association ; aucun administrateur de la plateforme n’est créé. Si l’administration générale a désactivé le contrôle des futures associations, l’inscription est automatiquement autorisée et le représentant est connecté à l’Espace Asso. L’e-mail du représentant n’est pas marqué comme vérifié par cette validation administrative.
 
 Un RNA déjà enregistré ou un e-mail déjà utilisé est refusé. Un numéro RNA existant ne donne jamais accès à une association. Sous PostgreSQL, des verrous transactionnels par RNA et e-mail protègent aussi les inscriptions simultanées à travers ce formulaire, sans modifier le schéma de la base.
 
-Aucune migration ni donnée de démonstration n’est ajoutée. Les inscriptions réelles écrivent dans la base fournie au processus PHP ; avec `npm start`, il s’agit de la configuration chiffrée de développement. Les tests `InscriptionAssociationTest` utilisent une base SQLite en mémoire : création complète, accès Asso, reconnexion, validation, doublons, rollback, protection CSRF et limitation des requêtes. Exécuter `php artisan test` avec `pdo_sqlite` activé.
+Les inscriptions réelles écrivent dans la base fournie au processus PHP ; avec `npm start`, il s’agit de la configuration chiffrée de développement. La migration d’administration doit avoir été appliquée avant de rouvrir les inscriptions. Les tests `InscriptionAssociationTest` vérifient le parcours sans contrôle manuel ; `AdministrationTest` vérifie le parcours contrôlé, les droits des services et les quotas. Ils utilisent SQLite en mémoire. Exécuter `php artisan test` avec `pdo_sqlite` activé.
 
 La publication d’annonces reste gérée par les fonctionnalités de missions du projet ; cette US ajoute la création du compte et son rattachement à l’association.
 

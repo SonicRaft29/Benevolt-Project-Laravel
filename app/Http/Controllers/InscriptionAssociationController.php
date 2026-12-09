@@ -22,6 +22,11 @@ class InscriptionAssociationController extends Controller
     {
         $compte = $inscrire->handle($request->validated());
 
+        if ($compte->statut !== 'ACTIF') {
+            return redirect()->route('login')->with('status',
+                'Votre association a été enregistrée. L’équipe Benevolt doit valider votre inscription avant votre première connexion.');
+        }
+
         Auth::login($compte);
         $request->session()->regenerate();
         $request->session()->put('espace', 'association');

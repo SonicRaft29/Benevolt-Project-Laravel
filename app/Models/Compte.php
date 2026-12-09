@@ -8,14 +8,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Compte extends Authenticatable implements MustVerifyEmail
 {
     use Notifiable;
 
     protected $table = 'compte';
+
     protected $primaryKey = 'idcompte';
+
     public $timestamps = false;
+
     protected $rememberTokenName = null;
 
     protected $fillable = [
@@ -58,6 +63,16 @@ class Compte extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(Administrateur::class, 'idcompte', 'idcompte');
     }
 
+    public function validation(): HasOne
+    {
+        return $this->hasOne(ValidationCompte::class, 'idcompte', 'idcompte');
+    }
+
+    public function peutAdministrer(string $fonction): bool
+    {
+        return $this->statut === 'ACTIF' && ($this->administrateur()->first()?->autorise($fonction) ?? false);
+    }
+
     public function peutAcceder(string $espace): bool
     {
         if ($this->statut !== 'ACTIF') {
@@ -81,7 +96,20 @@ class Compte extends Authenticatable implements MustVerifyEmail
 
     public function markEmailAsVerified()
     {
-        return $this->forceFill(['emailvalide' => true, 'statut' => 'ACTIF'])->save();
+        return DB::transaction(function () {
+            $compte = static::lockForUpdate()->findOrFail($this->idcompte);
+            $validation = Schema::hasTable('validation_compte') ? $compte->validation()->first() : null;
+            $autorisee = ! $validation || in_array($validation->statut, ['APPROUVEE', 'NON_REQUISE'], true);
+            $compte->emailvalide = true;
+            // La confirmation de l'e-mail ne doit contourner ni la modération ni une suspension.
+            if ($compte->statut === 'EN_ATTENTE' && $autorisee) {
+                $compte->statut = 'ACTIF';
+            }
+            $resultat = $compte->save();
+            $this->setRawAttributes($compte->getAttributes(), true);
+
+            return $resultat;
+        });
     }
 
     public function sendEmailVerificationNotification()

@@ -27,6 +27,7 @@ class RechercheMissionTest extends TestCase
             $table->string('libelle');
         });
         Schema::create('association', function (Blueprint $table) {
+            $table->string('statutverification')->default('VERIFIEE');
             $table->increments('idassociation');
             $table->string('codedomaine');
             $table->string('nom');

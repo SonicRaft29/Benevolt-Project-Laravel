@@ -7,6 +7,7 @@
 
         <title>@yield('title', 'Benevolt')</title>
         <link rel="stylesheet" type="text/css" href="{{ asset('css/app.css') }}"/>
+        @yield('styles')
     </head>
     <body>
         <header class="site-header">

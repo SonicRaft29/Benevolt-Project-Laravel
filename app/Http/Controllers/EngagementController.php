@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 class EngagementController extends Controller
 {
     private const STATUT_INSCRIPTION_ACTIVE = 'CONFIRMEE';
+
     private const STATUTS_CANDIDATURE_CLOS = ['ARCHIVEE', 'REFUSEE', 'ANNULEE'];
 
     /**
@@ -33,7 +34,7 @@ class EngagementController extends Controller
         ]);
 
         $benevole = $this->benevoleActif($request);
-        abort_unless($mission->statut === 'PUBLIEE', 404);
+        abort_unless($mission->statut === 'PUBLIEE' && $mission->association?->statutverification === 'VERIFIEE', 404);
 
         if (! $mission->inscriptiondirecte) {
             return $this->retour($mission, $request)->withErrors([
@@ -104,7 +105,7 @@ class EngagementController extends Controller
         ]);
 
         $benevole = $this->benevoleActif($request);
-        abort_unless($mission->statut === 'PUBLIEE', 404);
+        abort_unless($mission->statut === 'PUBLIEE' && $mission->association?->statutverification === 'VERIFIEE', 404);
 
         if ($mission->inscriptiondirecte) {
             return $this->retour($mission, $request)->withErrors([
