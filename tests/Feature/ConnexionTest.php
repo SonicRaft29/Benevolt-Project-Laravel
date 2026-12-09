@@ -32,6 +32,11 @@ class ConnexionTest extends TestCase
             $table->increments('idbenevole');
             $table->unsignedInteger('idcompte');
         });
+        Schema::create('administrateur', function (Blueprint $table) {
+            $table->increments('idadministrateur');
+            $table->unsignedInteger('idcompte');
+            $table->string('service')->nullable();
+        });
         Schema::create('association', function (Blueprint $table) {
             $table->increments('idassociation');
             $table->string('nom');
@@ -55,6 +60,8 @@ class ConnexionTest extends TestCase
 
         if ($espace === 'benevole') {
             DB::table('benevole')->insert(['idcompte' => $compte->idcompte]);
+        } elseif ($espace === 'personnel') {
+            DB::table('administrateur')->insert(['idcompte' => $compte->idcompte, 'service' => 'Diffusion']);
         } elseif ($espace === 'association') {
             $id = DB::table('association')->insertGetId(['nom' => 'Association solidaire']);
             DB::table('adhesion_membre')->insert([
@@ -77,6 +84,97 @@ class ConnexionTest extends TestCase
     {
         $this->get('/connexion?espace=association')->assertOk()->assertViewHas('espace', 'association')
             ->assertSee('autocomplete="current-password"', false);
+    }
+
+    public function test_la_passerelle_propose_les_trois_profils_et_les_deux_inscriptions(): void
+    {
+        $this->get('/connexion')->assertOk()
+            ->assertSee('value="benevole"', false)->assertSee('value="association"', false)
+            ->assertSee('value="personnel"', false)
+            ->assertSee('href="'.route('inscription').'"', false)
+            ->assertSee('href="'.route('association.register').'"', false)
+            ->assertSee('Les comptes des services internes ne sont pas ouverts à l’inscription publique.');
+        $this->get('/connexion?espace=personnel')->assertOk()->assertViewHas('espace', 'personnel');
+        $this->get('/connexion?espace=inconnu')->assertOk()->assertViewHas('espace', 'benevole');
+    }
+
+    public function test_la_navigation_passe_par_la_connexion_sur_accueil_et_les_pages_communes(): void
+    {
+        foreach (['/', '/inscription'] as $url) {
+            $page = $this->get($url)->assertOk();
+            // Seule la navigation est concernée : l’inscription reste accessible depuis la passerelle.
+            $dom = new \DOMDocument;
+            @$dom->loadHTML($page->getContent());
+            $xpath = new \DOMXPath($dom);
+            $links = $xpath->query('//header//a[@href]');
+            $loginLinks = 0;
+            foreach ($links as $link) {
+                $href = $link->getAttribute('href');
+                $this->assertNotContains($href, [route('inscription'), route('association.register')]);
+                if ($href === route('login')) {
+                    $loginLinks++;
+                }
+            }
+            $this->assertGreaterThan(0, $loginLinks);
+        }
+    }
+
+    public function test_un_membre_du_personnel_retrouve_son_service_et_son_espace(): void
+    {
+        $compte = $this->compte('personnel');
+        $this->connexion(['espace' => 'personnel'])->assertRedirect('/espace-personnel')
+            ->assertSessionHas('espace', 'personnel');
+        $this->assertAuthenticatedAs($compte);
+        $this->get('/tableau-de-bord')->assertRedirect('/espace-personnel');
+        $this->get('/espace-personnel')->assertOk()->assertSee('Bonjour Camille')->assertSee('Diffusion');
+        $this->get('/espace-benevole')->assertForbidden();
+        $this->get('/espace-asso')->assertForbidden();
+    }
+
+    public function test_le_personnel_est_retrouve_meme_sans_espace_en_session(): void
+    {
+        $this->actingAs($this->compte('personnel'))->get('/tableau-de-bord')->assertRedirect('/espace-personnel');
+    }
+
+    public function test_un_benevole_ou_un_administrateur_associatif_ne_devient_pas_personnel_en_choisissant_ce_profil(): void
+    {
+        $compte = $this->compte('association');
+        DB::table('benevole')->insert(['idcompte' => $compte->idcompte]);
+        $this->connexion(['espace' => 'personnel', 'service' => 'Diffusion', 'idadministrateur' => 1])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->actingAs($compte)->get('/espace-personnel')->assertForbidden();
+        $this->assertSame(0, DB::table('administrateur')->count());
+    }
+
+    public function test_un_compte_personnel_suspendu_ou_un_mauvais_mot_de_passe_est_refuse(): void
+    {
+        $compte = $this->compte('personnel');
+        $this->connexion(['espace' => 'personnel', 'password' => 'Incorrect!'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $compte->statut = 'SUSPENDU';
+        $compte->save();
+        $this->connexion(['espace' => 'personnel'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->actingAs($compte)->get('/espace-personnel')->assertForbidden();
+    }
+
+    public function test_un_acces_personnel_revoque_est_refuse_meme_avec_une_session_ouverte(): void
+    {
+        $this->actingAs($this->compte('personnel'));
+        DB::table('administrateur')->delete();
+        $this->get('/espace-personnel')->assertForbidden();
+    }
+
+    public function test_le_service_affiche_est_echappe_et_les_erreurs_conservent_le_profil_sans_le_mot_de_passe(): void
+    {
+        $compte = $this->compte('personnel');
+        $this->connexion(['espace' => 'personnel', 'password' => 'Incorrect!'])->assertSessionHasInput('espace', 'personnel')
+            ->assertSessionMissing('_old_input.password');
+        $this->get('/connexion')->assertOk()->assertSee('value="personnel" checked', false);
+        DB::table('administrateur')->update(['service' => '<script>alert(1)</script>']);
+        $this->actingAs($compte)->get('/espace-personnel')->assertOk()->assertSee('<script>alert(1)</script>')
+            ->assertDontSee('<script>alert(1)</script>', false);
     }
 
     public function test_un_benevole_se_connecte_avec_bcrypt_et_retrouve_son_tableau_de_bord(): void
@@ -184,7 +282,7 @@ class ConnexionTest extends TestCase
 
     public function test_les_tableaux_de_bord_sont_proteges_pour_les_visiteurs(): void
     {
-        foreach (['/tableau-de-bord', '/espace-benevole', '/espace-asso'] as $url) {
+        foreach (['/tableau-de-bord', '/espace-benevole', '/espace-asso', '/espace-personnel'] as $url) {
             $this->get($url)->assertRedirect('/connexion');
         }
     }

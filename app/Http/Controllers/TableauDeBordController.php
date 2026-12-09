@@ -10,7 +10,7 @@ class TableauDeBordController extends Controller
 {
     public function index(Request $request): RedirectResponse
     {
-        $espaces = array_unique([$request->session()->get('espace', 'benevole'), 'benevole', 'association']);
+        $espaces = array_unique([$request->session()->get('espace', 'benevole'), 'benevole', 'association', 'personnel']);
 
         foreach ($espaces as $espace) {
             if ($request->user()->peutAcceder($espace)) {
@@ -31,6 +31,14 @@ class TableauDeBordController extends Controller
         return view('dashboard.association', [
             'compte' => $request->user(),
             'associations' => $request->user()->associations()->orderBy('association.nom')->get(),
+        ]);
+    }
+
+    public function personnel(Request $request): View
+    {
+        return view('dashboard.personnel', [
+            'compte' => $request->user(),
+            'administrateur' => $request->user()->administrateur()->firstOrFail(),
         ]);
     }
 }
