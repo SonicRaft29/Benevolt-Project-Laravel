@@ -53,6 +53,11 @@ class Compte extends Authenticatable implements MustVerifyEmail
             ->wherePivot('actif', true);
     }
 
+    public function administrateur(): HasOne
+    {
+        return $this->hasOne(Administrateur::class, 'idcompte', 'idcompte');
+    }
+
     public function peutAcceder(string $espace): bool
     {
         if ($this->statut !== 'ACTIF') {
@@ -62,6 +67,7 @@ class Compte extends Authenticatable implements MustVerifyEmail
         return match ($espace) {
             'benevole' => $this->benevole()->exists(),
             'association' => $this->associations()->exists(),
+            'personnel' => $this->administrateur()->exists(),
             default => false,
         };
     }

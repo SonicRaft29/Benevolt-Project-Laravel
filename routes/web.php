@@ -66,6 +66,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/espace-asso', [TableauDeBordController::class, 'association'])
         ->middleware(VerifierAccesEspace::class.':association')->name('association.dashboard');
+
+    Route::get('/espace-personnel', [TableauDeBordController::class, 'personnel'])
+        ->middleware(VerifierAccesEspace::class.':personnel')->name('personnel.dashboard');
 });
 
 Route::get('/', function () {

@@ -17,7 +17,8 @@ class ConnexionController extends Controller
 {
     public function create(Request $request): View
     {
-        $espace = $request->query('espace') === 'association' ? 'association' : 'benevole';
+        $espace = in_array($request->query('espace'), ['benevole', 'association', 'personnel'], true)
+            ? $request->query('espace') : 'benevole';
 
         return view('auth.connexion', compact('espace'));
     }
@@ -27,7 +28,7 @@ class ConnexionController extends Controller
         $data = $request->validate([
             'email' => ['required', 'string', 'email', 'max:254'],
             'password' => ['required', 'string', 'max:4096'],
-            'espace' => ['required', Rule::in(['benevole', 'association'])],
+            'espace' => ['required', Rule::in(['benevole', 'association', 'personnel'])],
         ], [
             'email.required' => 'Renseignez votre adresse e-mail.',
             'email.email' => 'Renseignez une adresse e-mail valide.',

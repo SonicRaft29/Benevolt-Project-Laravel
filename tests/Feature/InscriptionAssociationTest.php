@@ -278,9 +278,9 @@ class InscriptionAssociationTest extends TestCase
         $this->assertAucuneInscription();
     }
 
-    public function test_les_liens_d_inscription_sont_accessibles_depuis_accueil_et_connexion(): void
+    public function test_inscription_est_accessible_depuis_la_passerelle_de_connexion(): void
     {
-        $this->get('/')->assertOk()->assertSee(route('association.register'), false);
+        $this->get('/')->assertOk()->assertSee(route('login'), false)->assertDontSee(route('association.register'), false);
         $this->get('/connexion?espace=association')->assertOk()->assertSee(route('association.register'), false);
     }
 }

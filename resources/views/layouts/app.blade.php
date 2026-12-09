@@ -16,7 +16,6 @@
                 <nav class="nav" aria-label="Navigation principale">
                     <a href="{{ url('/') }}">Accueil</a>
                     <a href="{{ url('/missions') }}">Missions</a>
-                    <a href="{{ auth()->check() ? route('association.dashboard') : route('login', ['espace' => 'association']) }}">Espace Asso</a>
 
                     @hasSection('nav-actions')
                         @yield('nav-actions')
@@ -28,9 +27,7 @@
                                 <button type="submit" class="btn btn-primary">Déconnexion</button>
                             </form>
                         @else
-                            <a href="{{ route('login') }}" class="btn btn-outline">Connexion</a>
-                            <a href="{{ route('inscription') }}" class="btn btn-primary">Devenir bénévole</a>
-                            <a href="{{ route('association.register') }}" class="btn btn-outline">Inscrire mon association</a>
+                            <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
                         @endauth
                     @endif
                 </nav>
