@@ -143,18 +143,23 @@ class RetraitEngagementTest extends TestCase
         $this->actingAs($this->membre)->get(route('association.engagements', $this->association))->assertOk()->assertSee('Désinscription')->assertSee('La place est libérée');
     }
 
-    public function test_date_limite_est_strictement_avant_le_debut_du_creneau(): void
+    public function test_date_limite_est_la_veille_du_creneau(): void
     {
-        $this->travelTo(now()->startOfSecond());
+        // Sujet p. 9 : désinscription possible « jusqu’à la veille » de la mission.
+        $this->travelTo('2026-12-10 20:00:00');
         $e = $this->inscription();
-        $debut = $e->offre->creneau->debut_creneau;
-        $this->travelTo($debut);
-        $this->annuler($e)->assertSessionHasErrors('engagement');
-        $this->assertSame('CONFIRMEE', $e->fresh()->inscription->statut);
-        $this->assertSame(0, EvenementEngagement::count());
-        $this->travelTo($debut->copy()->subSecond());
+        $e->offre->creneau->update(['debut_creneau' => '2026-12-11 09:00:00', 'fin_creneau' => '2026-12-11 12:00:00']);
+
+        // La veille (10/12 à 20 h) : autorisé.
         $this->annuler($e)->assertSessionHasNoErrors();
         $this->assertSame('ANNULEE', $e->fresh()->inscription->statut);
+
+        // Le jour du créneau, même avant son début (11/12 à 8 h) : refusé.
+        $e2 = $this->inscription();
+        $e2->offre->creneau->update(['debut_creneau' => '2026-12-11 09:00:00', 'fin_creneau' => '2026-12-11 12:00:00']);
+        $this->travelTo('2026-12-11 08:00:00');
+        $this->annuler($e2)->assertSessionHasErrors('engagement');
+        $this->assertSame('CONFIRMEE', $e2->fresh()->inscription->statut);
     }
 
     public function test_creneau_en_cours_ou_termine_ne_peut_pas_etre_annule(): void

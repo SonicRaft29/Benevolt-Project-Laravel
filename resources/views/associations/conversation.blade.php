@@ -46,6 +46,14 @@
             </div>
         </form>
     @endif
+    @if ($accomplieEligible)
+        <form method="POST" action="{{ route('association.mises-en-relation.accomplie', [$association, $conversation]) }}" class="panel">
+            @csrf
+            <h3>Mission accomplie</h3>
+            <p class="muted">Déclarez la mission accomplie : le bénévole pourra alors imprimer son attestation de participation.</p>
+            <button type="submit" class="btn btn-primary">Déclarer la mission accomplie</button>
+        </form>
+    @endif
     @if (! $conversation->archivee)
         <form method="POST" action="{{ route('association.mises-en-relation.messages', [$association, $conversation]) }}" class="panel">
             @csrf
@@ -55,6 +63,16 @@
                 @error('message')<p class="field-error" role="alert">{{ $message }}</p>@enderror
             </div>
             <button type="submit" class="btn btn-primary">Envoyer ma réponse</button>
+        </form>
+        <form method="POST" action="{{ route('association.mises-en-relation.archiver', [$association, $conversation]) }}" class="panel">
+            @csrf
+            <h3>Archiver la conversation</h3>
+            <div class="field">
+                <label for="motif">Motif (transmis au bénévole)</label>
+                <input type="text" id="motif" name="motif" maxlength="500" required value="{{ old('motif') }}">
+                @error('motif')<p class="field-error" role="alert">{{ $message }}</p>@enderror
+            </div>
+            <button type="submit" class="btn btn-outline">Archiver avec ce motif</button>
         </form>
     @endif
     <a class="btn btn-outline" href="{{ route('association.mises-en-relation', $association) }}">Retour aux mises en relation</a>

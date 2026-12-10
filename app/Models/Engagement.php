@@ -56,8 +56,10 @@ class Engagement extends Model
 
     public function peutSeDesinscrire(): bool
     {
+        // Sujet p. 9 : le bénévole peut se désinscrire « jusqu’à la veille » de la mission,
+        // donc tant que le jour du créneau n’est pas atteint.
         return $this->inscription?->statut === 'CONFIRMEE' && ! $this->participation?->date_accomplie
-            && $this->offre?->creneau?->debut_creneau?->isFuture();
+            && $this->offre?->creneau?->debut_creneau?->copy()->startOfDay()->isFuture();
     }
 
     public function peutRetirerCandidature(): bool

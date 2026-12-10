@@ -41,7 +41,7 @@ class RetraitEngagement
                     return 'Cette inscription est déjà annulée.';
                 }
                 if (! $engagement->peutSeDesinscrire()) {
-                    throw ValidationException::withMessages(['engagement' => 'La désinscription est possible uniquement avant le début du créneau. Une participation accomplie reste dans votre historique.']);
+                    throw ValidationException::withMessages(['engagement' => 'La désinscription est possible uniquement jusqu’à la veille du créneau. Une participation accomplie reste dans votre historique.']);
                 }
                 $inscription->update(['statut' => 'ANNULEE', 'date_annulation' => now()]);
                 $texte = 'Le bénévole s’est désinscrit du créneau du '.$offre->creneau->debut_creneau->format('d/m/Y à H:i').'. La place est libérée.';

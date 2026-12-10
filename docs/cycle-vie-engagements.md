@@ -30,3 +30,10 @@ Sur la page d'une conversation (`/associations/{association}/mises-en-relation/{
 ## Tests
 
 `tests/Feature/CycleVieEngagementTest.php` (12 tests) : fermeture 24 h/14 j et avec réponse, rappels J-3/J-1, archivage auto, rappel J+15 + les trois réponses de participation, instruction sensible (invisible avant transmission, avis défavorable bloque, avis favorable + transmission, refus notifié, droits), US37 (confirmation par le référent à tout moment, `DISCUSSION`/`NON` refusés avant J+15, périmètre référent de l'annonce). Suite complète : 239 tests OK.
+
+## Échéances des annonces (ajout du 10/12/2026, migration 000009 `rappel_annonce`)
+
+La commande `benevolt:echeances` gère désormais aussi (sujet p. 22-23) :
+- **Relance juridique** : annonce sensible `EN_ATTENTE_JURIDIQUE` sans avis depuis 5 jours → `dossier_controle.datederniererelance` renseigné et notification aux services Juridique et Diffusion.
+- **Retour en brouillon** : `MODIFICATIONS_DEMANDEES` sans correction sous 7 jours (`datelimitetraitement`) → annonce `BROUILLON`, rappel `RETOUR_BROUILLON`, notification au référent.
+- **Confirmation trimestrielle** : annonce régulière `PUBLIEE` dont `derniereconfirmation` date de plus de 3 mois → rappel `CONFIRMATION_TRIMESTRIELLE` + notification au référent avec le bouton « Confirmer que l'annonce est toujours d'actualité » dans « Mes missions » (`POST /missions/{mission}/confirmer`) ; sans réponse sous 15 jours → annonce `ARCHIVEE` et notification.

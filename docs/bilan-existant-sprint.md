@@ -182,3 +182,17 @@ Pour chaque user story, ajouter aux critères d’acceptation : qui peut agir, d
 - Des pages HTML réellement rendues par Laravel sur des données fictives ont été contrôlées sur ordinateur et mobile. Un débordement horizontal du menu a été corrigé. Ce contrôle ne constitue pas une recette navigateur complète avec une vraie connexion et une vraie base PostgreSQL.
 - Pendant le développement initial, aucune donnée métier n’a été écrite dans la base PostgreSQL partagée. Les opérations ultérieures de migration, création des sept comptes fictifs et changement de leurs alias ont été autorisées séparément par le responsable. Aucun courriel réel n’a encore été envoyé lors de la préparation SMTP.
 - Ce bilan ne conclut pas que tout le cahier des charges est satisfait : les points ci-dessus décrivent précisément ce qui manque encore et ce qui n’a pas pu être vérifié dans l’environnement déployé.
+
+## Mise à jour du 10 décembre 2026 (branche codex/admin-validation-quotas)
+
+Corrections réalisées pour rapprocher les user stories du board du cahier des charges :
+
+- **Désinscription « jusqu’à la veille »** (sujet p. 9) : la règle était « avant le début du créneau » ; elle est désormais « avant le jour du créneau » (`Engagement::peutSeDesinscrire`).
+- **Archivage des conversations** (p. 10, 23) : le bénévole peut archiver sa conversation (l’association est notifiée) ; l’association archive avec un motif obligatoire, la candidature en cours passe `ARCHIVEE`, le bénévole est notifié et le service Engagement est prévenu pour une mission sensible.
+- **Onglet « Créneaux » de l’annonce** (p. 23) : `/mes-missions/{mission}/creneaux` liste chaque créneau avec ses places, les places restantes et les inscrits.
+- **Mission accomplie + attestation** (p. 24) : l’association déclare la mission accomplie (`participation.date_accomplie`) ; le bénévole voit « Mission accomplie » et une attestation imprimable (`/espace-benevole/engagements/{engagement}/attestation`).
+- **Favoris** (p. 8, figure 10) : bouton « Ajouter/Retirer de mes favoris » sur la page mission et rubrique « Mes favoris » (`/espace-benevole/favoris`, table `favoriser_mission`).
+- **Tableau de bord bénévole** : dernières mises en relation et missions suggérées (annonces publiées proches du lieu du bénévole ou à distance, hors engagements en cours) en plus du taux de complétion du profil.
+- **Échéances des annonces** (p. 22-23, migration `2026_12_10_000009`) : relance juridique après 5 jours, retour en brouillon après 7 jours sans correction, confirmation trimestrielle avec archivage sous 15 jours sans réponse.
+
+Restent notamment non faits : demande de complément au candidat (8 jours) pour les candidatures sensibles, relance/refus automatique du juridique sur les candidatures (15 jours / 1 mois), filtre « non lus » de la messagerie, et la contrainte PostgreSQL partagée qui refuse encore certains statuts d’annonce (soumission pouvant échouer en 500).

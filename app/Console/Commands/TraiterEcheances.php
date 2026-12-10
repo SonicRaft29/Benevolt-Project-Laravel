@@ -6,7 +6,9 @@ use App\Models\AdhesionMembre;
 use App\Models\Candidature;
 use App\Models\Compte;
 use App\Models\Conversation;
+use App\Models\DossierControle;
 use App\Models\Mission;
+use App\Models\RappelAnnonce;
 use App\Models\RappelEngagement;
 use App\Notifications\AlerteEngagement;
 use App\Services\DroitsPublication;
@@ -34,8 +36,106 @@ class TraiterEcheances extends Command
         $this->rappelsCreneaux($maintenant);
         $this->archiverMissionsTerminees($maintenant);
         $this->rappelsParticipation($maintenant);
+        if (Schema::hasTable('rappel_annonce')) {
+            $this->relancesModeration($maintenant);
+        } else {
+            $this->warn('Table rappel_annonce absente : exécutez la migration 2026_12_10_000009.');
+        }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Sujet p. 22-23 : relance du service juridique après 5 jours sans avis sur une annonce
+     * sensible, retour en brouillon après 7 jours sans correction, et confirmation trimestrielle
+     * des annonces régulières (archivage sans réponse sous 15 jours).
+     */
+    private function relancesModeration($maintenant): void
+    {
+        // 1. Relance juridique : 5 jours sans avis sur une annonce sensible.
+        $dossiers = DossierControle::where('type', 'MODERATION_ANNONCE')->where('statut', 'EN_COURS')
+            ->whereNull('datederniererelance')
+            ->where('ouvertle', '<=', $maintenant->copy()->subDays(5))
+            ->whereHas('mission', fn ($q) => $q->where('statut', 'EN_ATTENTE_JURIDIQUE'))
+            ->with('mission')->get();
+        foreach ($dossiers as $dossier) {
+            $dossier->update(['datederniererelance' => $maintenant]);
+            $mission = $dossier->mission;
+            foreach (['Juridique', 'Diffusion'] as $service) {
+                $this->notifierService($service, 'Relance d’avis juridique — Benevolt',
+                    'L’annonce sensible « '.$mission->titre.' » attend un avis depuis plus de 5 jours (relance par le service diffusion).',
+                    route('admin.juridique.show', $mission->idmission));
+            }
+            $this->info('Relance juridique envoyée pour l’annonce '.$mission->idmission);
+        }
+
+        // 2. Retour en brouillon : 7 jours sans correction après une demande de modification.
+        $modifications = Mission::where('statut', 'MODIFICATIONS_DEMANDEES')
+            ->whereHas('dossiersControle', fn ($q) => $q->where('type', 'MODERATION_ANNONCE')
+                ->where('statut', 'MODIFICATIONS_DEMANDEES')->whereNotNull('datelimitetraitement')
+                ->where('datelimitetraitement', '<=', $maintenant))
+            ->whereDoesntHave('rappelsAnnonce', fn ($q) => $q->where('type', 'RETOUR_BROUILLON'))
+            ->with('association', 'referent.compte')->get();
+        foreach ($modifications as $mission) {
+            DB::transaction(function () use ($mission, $maintenant) {
+                $mission->update(['statut' => 'BROUILLON', 'publieele' => null]);
+                RappelAnnonce::create(['idmission' => $mission->idmission, 'type' => 'RETOUR_BROUILLON', 'creele' => $maintenant, 'traitele' => $maintenant]);
+            });
+            $this->notifierAssociation($mission, 'Annonce remise en brouillon — Benevolt',
+                'Sans modification sous 7 jours, l’annonce « '.$mission->titre.' » repasse en brouillon (sujet, p. 22).');
+            $this->info('Annonce '.$mission->idmission.' remise en brouillon après 7 jours sans correction');
+        }
+
+        // 3. Confirmation trimestrielle des annonces régulières publiées.
+        $aConfirmer = Mission::where('statut', 'PUBLIEE')->where('nature', 'REGULIERE')
+            ->where(fn ($q) => $q->whereNull('derniereconfirmation')
+                ->orWhere('derniereconfirmation', '<=', $maintenant->copy()->subMonths(3)))
+            ->with('association', 'referent.compte')->get();
+        foreach ($aConfirmer as $mission) {
+            $rappel = RappelAnnonce::where('idmission', $mission->idmission)->where('type', 'CONFIRMATION_TRIMESTRIELLE')->first();
+            if (! $rappel) {
+                RappelAnnonce::create(['idmission' => $mission->idmission, 'type' => 'CONFIRMATION_TRIMESTRIELLE', 'creele' => $maintenant]);
+                $this->notifierAssociation($mission, 'Confirmez l’actualité de votre annonce — Benevolt',
+                    'Cela fait 3 mois que l’annonce « '.$mission->titre.' » est en ligne : confirmez-la dans « Mes missions » sous 15 jours, sinon elle sera archivée.',
+                    route('missions.mes-missions'));
+            } elseif ($rappel->creele->copy()->addDays(15)->lessThanOrEqualTo($maintenant)) {
+                DB::transaction(function () use ($mission, $rappel) {
+                    $mission->update(['statut' => 'ARCHIVEE']);
+                    $rappel->delete();
+                });
+                $this->notifierAssociation($mission, 'Annonce archivée — Benevolt',
+                    'Sans confirmation sous 15 jours, l’annonce « '.$mission->titre.' » est archivée (sujet, p. 23).');
+                $this->info('Annonce '.$mission->idmission.' archivée faute de confirmation trimestrielle');
+            }
+        }
+    }
+
+    private function notifierService(string $service, string $sujet, string $texte, ?string $url): void
+    {
+        try {
+            $comptes = Compte::where('statut', 'ACTIF')
+                ->whereHas('administrateur', fn ($q) => $q->where('service', $service))->get();
+            foreach ($comptes as $compte) {
+                $compte->notify(new AlerteEngagement($sujet, $texte, $url));
+            }
+        } catch (Throwable $e) {
+            Log::warning('Notification au service '.$service.' indisponible.');
+        }
+    }
+
+    private function notifierAssociation(Mission $mission, string $sujet, string $texte, ?string $url = null): void
+    {
+        try {
+            $ids = AdhesionMembre::where('idassociation', $mission->idassociation)->where('actif', true)
+                ->where(fn ($q) => $q->whereIn('role', ['PROPRIETAIRE', 'ADMINISTRATEUR'])
+                    ->orWhere(fn ($q) => $q->where('role', 'REFERENT')->where('idadhesionmembre', $mission->idadhesionmembre)))
+                ->pluck('idcompte');
+            foreach (Compte::whereIn('idcompte', $ids)->where('statut', 'ACTIF')->get() as $destinataire) {
+                $destinataire->notify(new AlerteEngagement($sujet, $texte, $url ?? route('missions.mes-missions')));
+            }
+        } catch (Throwable $e) {
+            Log::warning('Notification à l’association indisponible.', ['mission' => $mission->idmission]);
+        }
     }
 
     /** III.2 : sans réponse de l’association (24 h formule Découverte, 14 jours sinon), la conversation est fermée et la candidature archivée. */

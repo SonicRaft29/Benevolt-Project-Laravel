@@ -178,6 +178,7 @@ class SchemaAdministration
         (require base_path('database/migrations/2026_12_10_000005_create_evenements_engagement.php'))->up();
         (require base_path('database/migrations/2026_12_10_000007_add_moderation_annonces_to_parametre_plateforme.php'))->up();
         (require base_path('database/migrations/2026_12_10_000008_add_instruction_candidature_and_rappels.php'))->up();
+        (require base_path('database/migrations/2026_12_10_000009_create_rappels_annonce.php'))->up();
         DB::table('domaine')->insert(['codedomaine' => 'SOLIDARITE', 'libelle' => 'Solidarité']);
         foreach (['DECOUVERTE' => 3, 'BASIQUE' => 3, 'CONFORT' => 9] as $code => $max) {
             DB::table('formule')->insert(['codeformule' => $code, 'nb_annonce_max' => $max]);

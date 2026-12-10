@@ -22,6 +22,10 @@
             </div>
             <button type="submit" class="btn btn-primary">Envoyer mon message</button>
         </form>
+        <form method="POST" action="{{ route('benevole.engagements.conversation.archiver', $engagement) }}" class="panel" onsubmit="return confirm('Archiver cette conversation ? Les messages seront conservés et l’association en sera informée.');">
+            @csrf
+            <button type="submit" class="btn btn-outline">Archiver la conversation</button>
+        </form>
     @endif
     <a class="btn btn-outline" href="{{ route('benevole.engagements') }}">Retour à mes engagements</a>
 </section>

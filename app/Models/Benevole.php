@@ -53,6 +53,11 @@ class Benevole extends Model
         return $this->hasMany(Disponibilite::class, 'idbenevole', 'idbenevole');
     }
 
+    public function missionsFavorises(): BelongsToMany
+    {
+        return $this->belongsToMany(Mission::class, 'favoriser_mission', 'idbenevole', 'idmission');
+    }
+
     public function scopeVisiblesAuxAssociations(Builder $query): Builder
     {
         return $query->where('diponible', true)->whereHas('compte', fn ($q) => $q->where('statut', 'ACTIF'));

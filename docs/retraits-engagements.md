@@ -10,7 +10,7 @@ Référence : sujet Benevolt, pages 9–10 et 23–24. La désinscription libèr
 
 ## Règles et protections
 
-La désinscription est réservée au propriétaire d’une inscription `CONFIRMEE`, strictement avant le début du créneau. Une fois commencé, le créneau n’accepte plus non plus de nouvelle inscription. Une participation accomplie reste dans l’historique. Une annonce devenue non publique n’empêche pas d’annuler une réservation future depuis « Mes engagements ».
+La désinscription est réservée au propriétaire d’une inscription `CONFIRMEE`, strictement avant le jour du créneau (désinscription possible « jusqu’à la veille » de la mission, sujet p. 9). Une fois commencé, le créneau n’accepte plus non plus de nouvelle inscription. Une participation accomplie reste dans l’historique. Une annonce devenue non publique n’empêche pas d’annuler une réservation future depuis « Mes engagements ».
 
 Le service verrouille l’offre puis l’engagement. Il met ensemble l’inscription à `ANNULEE` et sa date d’annulation : elle ne consomme plus de place. Il ne supprime ni l’engagement ni son sous-type. Le compteur est recalculé au chargement ; l’inscription contrôle toujours à nouveau la capacité côté serveur.
 

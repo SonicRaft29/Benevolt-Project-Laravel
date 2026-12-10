@@ -120,6 +120,53 @@ class EngagementsBenevoleController extends Controller
         return redirect()->route('benevole.engagements.conversation', $engagement)->with('status', 'Votre message a été envoyé à l’association.');
     }
 
+    /** Sujet p. 10 : le bénévole peut archiver une conversation (ex. plus disponible) ; l’association est informée. */
+    public function archiver(Request $request, Engagement $engagement)
+    {
+        $conversation = $this->conversationDe($request, $engagement);
+        $engagement->load('offre.mission');
+        $mission = $engagement->offre?->mission;
+        if ($conversation->archivee) {
+            return redirect()->route('benevole.engagements.conversation', $engagement)
+                ->with('status', 'La conversation est déjà archivée.');
+        }
+        $motif = 'Conversation archivée par le bénévole (par exemple s’il n’est plus disponible).';
+        DB::transaction(function () use ($conversation, $motif) {
+            $conversation->update(['archivee' => true, 'motifarchivage' => $motif,
+                'date_fermeture' => $conversation->date_fermeture ?? now(), 'motif_fermeture' => $conversation->motif_fermeture ?? $motif]);
+        });
+        DB::afterCommit(function () use ($engagement, $mission, $motif) {
+            try {
+                $ids = AdhesionMembre::where('idassociation', $mission->idassociation)->where('actif', true)
+                    ->where(fn ($q) => $q->whereIn('role', ['PROPRIETAIRE', 'ADMINISTRATEUR'])
+                        ->orWhere(fn ($q) => $q->where('role', 'REFERENT')->where('idadhesionmembre', $mission->idadhesionmembre)))
+                    ->pluck('idcompte');
+                foreach (Compte::whereIn('idcompte', $ids)->where('statut', 'ACTIF')->get() as $destinataire) {
+                    try {
+                        $destinataire->notify(new \App\Notifications\EngagementRetire($mission->idassociation, $mission->titre, $motif));
+                    } catch (Throwable $e) {
+                        Log::warning('Notification d’archivage non envoyée.', ['conversation' => $engagement->idengagement]);
+                    }
+                }
+            } catch (Throwable $e) {
+                Log::warning('Notification d’archivage indisponible.', ['engagement' => $engagement->idengagement]);
+            }
+        });
+
+        return redirect()->route('benevole.engagements.conversation', $engagement)
+            ->with('status', 'Conversation archivée : l’association en a été informée. Les messages sont conservés.');
+    }
+
+    /** Sujet p. 24 : attestation de participation, disponible une fois la mission déclarée accomplie. */
+    public function attestation(Request $request, Engagement $engagement)
+    {
+        abort_unless((int) $engagement->idbenevole === (int) $request->user()->benevole->idbenevole, 404);
+        $engagement->load('offre.mission.association', 'offre.lieu', 'offre.creneau', 'participation', 'inscription', 'candidature');
+        abort_unless($engagement->participation?->date_accomplie, 404);
+
+        return view('benevole.attestation', compact('engagement'));
+    }
+
     private function conversationDe(Request $request, Engagement $engagement): Conversation
     {
         abort_unless((int) $engagement->idbenevole === (int) $request->user()->benevole->idbenevole, 404);

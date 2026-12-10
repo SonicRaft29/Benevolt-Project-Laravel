@@ -74,6 +74,7 @@ class MisesEnRelationController extends Controller
             'messages' => $messages,
             'validationParticipation' => $this->validationParticipationEligible($candidature, $engagement),
             'confirmationRejointe' => $this->confirmationRejointeEligible($candidature, $engagement, $conversation),
+            'accomplieEligible' => $this->accomplieEligible($engagement),
         ]);
     }
 
@@ -150,15 +151,107 @@ class MisesEnRelationController extends Controller
             && $candidature->estTransmise();
     }
 
-    private function notifierBenevole($engagement, string $sujet, string $texte): void
+    /** Mission déclarable accomplie : participation validée, ou créneau d’inscription terminé. */
+    private function accomplieEligible($engagement): bool
+    {
+        if (! $engagement || $engagement->participation?->date_accomplie) {
+            return false;
+        }
+
+        return $engagement->participation !== null
+            || ($engagement->inscription?->statut === 'CONFIRMEE' && $engagement->offre?->creneau?->fin_creneau?->isPast());
+    }
+
+    private function notifierBenevole($engagement, string $sujet, string $texte, ?string $url = null): void
     {
         try {
             $compte = \App\Models\Compte::whereHas('benevole', fn ($q) => $q->where('idbenevole', $engagement->idbenevole))
                 ->where('statut', 'ACTIF')->first();
-            $compte?->notify(new \App\Notifications\AlerteEngagement($sujet, $texte, route('benevole.engagements')));
+            $compte?->notify(new \App\Notifications\AlerteEngagement($sujet, $texte, $url ?? route('benevole.engagements')));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Notification de participation indisponible.', ['engagement' => $engagement->idengagement]);
         }
+    }
+
+    private function notifierPersonnel(string $service, string $sujet, string $texte): void
+    {
+        try {
+            $comptes = \App\Models\Compte::where('statut', 'ACTIF')
+                ->whereHas('administrateur', fn ($q) => $q->where('service', $service))->get();
+            foreach ($comptes as $compte) {
+                $compte->notify(new \App\Notifications\AlerteEngagement($sujet, $texte, route('admin.accueil')));
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notification au service '.$service.' indisponible.');
+        }
+    }
+
+    /** Sujet p. 23 : l’association archive la conversation en indiquant le motif ; le bénévole est informé. */
+    public function archiver(Request $request, Association $association, Conversation $conversation)
+    {
+        $donnees = $request->validate([
+            'motif' => ['required', 'string', 'max:500'],
+        ], [
+            'motif.required' => 'Indiquez le motif de l’archivage.',
+            'motif.max' => 'Le motif ne doit pas dépasser 500 caractères.',
+        ]);
+        $engagement = $this->engagementAutorise($request, $association, $conversation);
+        if ($conversation->archivee) {
+            return redirect()->route('association.mises-en-relation.show', [$association, $conversation])
+                ->with('status', 'La conversation est déjà archivée.');
+        }
+        $candidature = $conversation->candidature()->with('engagement.offre.mission')->first();
+        $mission = $engagement->offre?->mission;
+
+        DB::transaction(function () use ($donnees, $conversation, $candidature) {
+            $conversation->update(['archivee' => true, 'motifarchivage' => $donnees['motif'],
+                'date_fermeture' => $conversation->date_fermeture ?? now(),
+                'motif_fermeture' => $conversation->motif_fermeture ?? $donnees['motif']]);
+            if ($candidature && in_array($candidature->statut, ['EN_COURS', 'ACCEPTEE'], true)) {
+                $candidature->update(['statut' => 'ARCHIVEE', 'motif_archivage' => $donnees['motif']]);
+            }
+        });
+
+        $this->notifierBenevole($engagement, 'Conversation archivée — Benevolt',
+            'L’association a archivé la conversation pour « '.$mission?->titre.' » : '.$donnees['motif']);
+        if ($mission?->sensible) {
+            // Mission sensible : l’association prévient le service Engagement (sujet p. 23).
+            $this->notifierPersonnel('Engagement', 'Candidature sensible archivée par l’association — Benevolt',
+                'La conversation pour « '.$mission->titre.' » a été archivée par l’association : '.$donnees['motif']);
+        }
+
+        return redirect()->route('association.mises-en-relation.show', [$association, $conversation])
+            ->with('status', 'Conversation archivée. Le bénévole a été informé.');
+    }
+
+    /** Sujet p. 24 : la mission terminée est déclarée accomplie par l’association ; attestation pour le bénévole. */
+    public function accomplie(Request $request, Association $association, Conversation $conversation)
+    {
+        $engagement = $this->engagementAutorise($request, $association, $conversation);
+        $engagement->load('participation', 'inscription', 'offre.creneau', 'offre.mission');
+        abort_if($engagement->participation?->date_accomplie, 422, 'La mission est déjà déclarée accomplie.');
+        abort_unless($this->accomplieEligible($engagement), 422,
+            'La mission ne peut être déclarée accomplie qu’après validation de la participation ou une fois le créneau terminé.');
+
+        DB::transaction(function () use ($engagement) {
+            if ($engagement->participation) {
+                $engagement->participation->update(['date_accomplie' => now()]);
+            } else {
+                \App\Models\Participation::create([
+                    'idengagement' => $engagement->idengagement,
+                    'debuteffectif' => $engagement->offre?->creneau?->debut_creneau ?? now(),
+                    'date_accomplie' => now(),
+                ]);
+            }
+        });
+
+        $mission = $engagement->offre?->mission;
+        $this->notifierBenevole($engagement, 'Mission accomplie — Benevolt',
+            'L’association a déclaré accomplie la mission « '.$mission?->titre.' ». Votre attestation de participation est disponible.',
+            route('benevole.engagements.attestation', $engagement->idengagement));
+
+        return redirect()->route('association.mises-en-relation.show', [$association, $conversation])
+            ->with('status', 'Mission déclarée accomplie. Le bénévole peut imprimer son attestation.');
     }
 
     /** Réponse de l’association dans la conversation. */

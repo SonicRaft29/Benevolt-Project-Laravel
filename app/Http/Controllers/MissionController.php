@@ -25,8 +25,8 @@ class MissionController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth')->only(['mesMissions', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre']);
-        $this->middleware(VerifierAccesEspace::class.':association')->only(['mesMissions', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre']);
+        $this->middleware('auth')->only(['mesMissions', 'creneaux', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre', 'confirmerActualite']);
+        $this->middleware(VerifierAccesEspace::class.':association')->only(['mesMissions', 'creneaux', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre', 'confirmerActualite']);
     }
 
     public function index(Request $request)
@@ -420,8 +420,11 @@ class MissionController extends Controller
             $dejaCandidat = $offresChoisies->isNotEmpty() && $offresChoisies->every(fn ($o) => in_array($o->idoffremission, $offresCandidate));
         }
 
+        $estFavori = $benevole && Schema::hasTable('favoriser_mission')
+            && DB::table('favoriser_mission')->where('idmission', $mission->idmission)->where('idbenevole', $benevole->idbenevole)->exists();
+
         return view('mission-detail', compact(
-            'mission', 'localites', 'lieuChoisi', 'lieuSelectionne', 'offresChoisies', 'benevole', 'offresInscrit', 'offresCandidate', 'dejaCandidat', 'engagementsInscrits', 'engagementsCandidats'
+            'mission', 'localites', 'lieuChoisi', 'lieuSelectionne', 'offresChoisies', 'benevole', 'offresInscrit', 'offresCandidate', 'dejaCandidat', 'engagementsInscrits', 'engagementsCandidats', 'estFavori'
         ));
     }
 
@@ -496,6 +499,7 @@ class MissionController extends Controller
         }
 
         $query = Mission::with(['association.domaine', 'offres.lieu', 'offres.creneau', 'dossiersControle.etapes'])
+            ->when(Schema::hasTable('rappel_annonce'), fn ($q) => $q->with('rappelsAnnonce'))
             ->whereIn('idassociation', $associationIds);
 
         if ($filtreAssociation && $associationIds->contains($filtreAssociation)) {
@@ -585,6 +589,69 @@ class MissionController extends Controller
         $publiee = $mission->fresh()->statut === 'PUBLIEE';
 
         return back()->with('status', $publiee ? 'Annonce publiée : la vérification préalable est désactivée.' : 'Annonce soumise à la vérification Benevolt.');
+    }
+
+    /** Onglet « Créneaux » de l’annonce (sujet p. 23) : places et inscrits par créneau. */
+    public function creneaux(Request $request, Mission $mission)
+    {
+        $this->autoriserGestion($request, $mission);
+        $offres = $mission->offres()
+            ->with(['creneau', 'lieu', 'engagements.benevole.compte:idcompte,prenom,nom', 'engagements.inscription'])
+            ->avecInscritsConfirmes()
+            ->orderBy('idcreneau')->orderBy('idlieu')->orderBy('idoffremission')
+            ->get()
+            ->filter(fn ($offre) => $offre->creneau !== null || $offre->idcreneau !== null);
+
+        return view('missions.creneaux', compact('mission', 'offres'));
+    }
+
+    /** Sujet p. 23 : le référent confirme que l’annonce est toujours d’actualité (tous les 3 mois). */
+    public function confirmerActualite(Request $request, Mission $mission)
+    {
+        $this->autoriserGestion($request, $mission);
+        abort_unless($mission->statut === 'PUBLIEE', 422, 'Seule une annonce publiée peut être confirmée.');
+        abort_unless(Schema::hasTable('rappel_annonce'), 503, 'Les rappels d’annonces sont en cours de mise à jour.');
+        DB::transaction(function () use ($mission) {
+            $mission->derniereconfirmation = now();
+            $mission->save();
+            DB::table('rappel_annonce')->where('idmission', $mission->idmission)
+                ->where('type', 'CONFIRMATION_TRIMESTRIELLE')->delete();
+        });
+
+        return redirect()->route('missions.mes-missions')
+            ->with('status', 'Annonce confirmée comme toujours d’actualité.');
+    }
+
+    /** US16 : ajouter / retirer une mission de ses favoris (sujet p. 8, figure 10). */
+    public function favori(Request $request, Mission $mission)
+    {
+        $benevole = $request->user()?->benevole;
+        abort_unless($benevole, 403, 'Seuls les bénévoles connectés disposent de favoris.');
+        $existe = DB::table('favoriser_mission')
+            ->where('idmission', $mission->idmission)->where('idbenevole', $benevole->idbenevole)->exists();
+        if ($existe) {
+            DB::table('favoriser_mission')
+                ->where('idmission', $mission->idmission)->where('idbenevole', $benevole->idbenevole)->delete();
+            $message = 'Mission retirée de vos favoris.';
+        } else {
+            DB::table('favoriser_mission')->insert(['idmission' => $mission->idmission, 'idbenevole' => $benevole->idbenevole]);
+            $message = 'Mission ajoutée à vos favoris.';
+        }
+
+        return back()->with('status', $message);
+    }
+
+    /** US16 : la rubrique « Mes favoris » du bénévole. */
+    public function favoris(Request $request)
+    {
+        $benevole = $request->user()?->benevole;
+        abort_unless($benevole, 403, 'Seuls les bénévoles connectés disposent de favoris.');
+        $missions = Mission::whereHas('benevolesFavoris', fn ($q) => $q->where('benevole.idbenevole', $benevole->idbenevole))
+            ->with('association', 'offres.lieu', 'offres.creneau')
+            ->orderByDesc('publieele')->orderByDesc('idmission')
+            ->paginate(12)->withQueryString();
+
+        return view('benevole.favoris', compact('missions'));
     }
 
     private function autoriserGestion(Request $request, Mission $mission): void

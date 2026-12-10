@@ -31,3 +31,9 @@ La **réponse** de l’association dans la messagerie, l’archivage par l’ass
 
 - `php vendor/phpunit/phpunit/phpunit --filter MisesEnRelationTest` : 6 tests (visibilité responsable/référent, refus d’accès 403/404, candidature sensible invisible, notification envoyée ou non selon le caractère sensible).
 - Suite complète : 218 tests, 1694 assertions, OK. `Pint --dirty` et `git diff --check` sans erreur.
+
+## Archivage des conversations et mission accomplie (ajout du 10/12/2026)
+
+- **Archivage par le bénévole** (sujet p. 10) : depuis sa conversation, bouton « Archiver la conversation » — la conversation est archivée (messages conservés), la candidature n'est pas retirée, et l'association (référent de l'annonce, propriétaires/administrateurs) est notifiée.
+- **Archivage par l'association** (sujet p. 23) : sur la conversation, formulaire avec **motif obligatoire** ; la conversation est archivée/fermée avec le motif, la candidature en cours (`EN_COURS`/`ACCEPTEE`) passe `ARCHIVEE` avec ce motif, le bénévole est notifié, et pour une mission sensible le service Engagement est prévenu.
+- **Mission accomplie** (sujet p. 24) : sur la conversation, « Déclarer la mission accomplie » (visible après validation de participation ou une fois le créneau terminé) renseigne `participation.date_accomplie` et notifie le bénévole ; celui-ci voit « Mission accomplie » et peut imprimer son **attestation de participation** (`/espace-benevole/engagements/{engagement}/attestation`, page imprimable — aucun PDF généré, aucune librairie PDF n'est installée).

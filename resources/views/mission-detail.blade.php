@@ -38,6 +38,13 @@
                 <span class="mission-tag">{{ $activite->libelle }}</span>
             @endforeach
         </p>
+        @if ($benevole)
+            <form method="POST" action="{{ route('missions.favori', $mission->idmission) }}" style="margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                @csrf
+                <button type="submit" class="btn btn-outline">{{ $estFavori ? 'Retirer de mes favoris' : 'Ajouter à mes favoris' }}</button>
+                <a class="btn btn-outline" href="{{ route('benevole.favoris') }}">Mes favoris</a>
+            </form>
+        @endif
     </article>
 
     <article class="panel">
