@@ -17,6 +17,8 @@ Idempotente (table `rappel_engagement`, unicité idengagement/type) :
 
 Sur la page d'une conversation (`/associations/{association}/mises-en-relation/{conversation}`), 15 jours après le premier échange, un formulaire propose : **Oui (participation validée)** → `participation.date_validation` + candidature `PARTICIPATION_VALIDEE` ; **Encore en discussion** → question reposée 15 jours plus tard (`reprogrammee_le`) ; **Non** → candidature archivée + conversation fermée. Le bénévole est notifié dans tous les cas.
 
+**US37 — confirmation à l'initiative du référent** : en plus de la question automatique à J+15, le référent de l'annonce (ou un propriétaire/administrateur de l'association) peut confirmer **à tout moment**, depuis la conversation, que le bénévole a rejoint la structure (bouton « Confirmer que le bénévole a rejoint l'association », réponse `REJOINT`) : `participation.date_validation` (+ `debuteffectif` = date du premier échange, ou now() s'il n'y en a pas encore) et candidature `PARTICIPATION_VALIDEE`, avec notification au bénévole. Les réponses `DISCUSSION`/`NON` ne sont proposées que dans le formulaire J+15 et sont rejetées par l'API (422) avant 15 jours.
+
 ## Instruction des candidatures sensibles (Espace admin → Candidatures sensibles)
 
 - Une candidature à une mission **sensible** est créée avec `date_transmise = null` : invisible de l'association et non notifiée tant que l'instruction n'est pas `TRAITEE`.
@@ -27,4 +29,4 @@ Sur la page d'une conversation (`/associations/{association}/mises-en-relation/{
 
 ## Tests
 
-`tests/Feature/CycleVieEngagementTest.php` (9 tests) : fermeture 24 h/14 j et avec réponse, rappels J-3/J-1, archivage auto, rappel J+15 + les trois réponses de participation, instruction sensible (invisible avant transmission, avis défavorable bloque, avis favorable + transmission, refus notifié, droits). Suite complète : 236 tests OK.
+`tests/Feature/CycleVieEngagementTest.php` (12 tests) : fermeture 24 h/14 j et avec réponse, rappels J-3/J-1, archivage auto, rappel J+15 + les trois réponses de participation, instruction sensible (invisible avant transmission, avis défavorable bloque, avis favorable + transmission, refus notifié, droits), US37 (confirmation par le référent à tout moment, `DISCUSSION`/`NON` refusés avant J+15, périmètre référent de l'annonce). Suite complète : 239 tests OK.

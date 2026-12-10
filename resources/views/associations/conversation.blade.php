@@ -26,6 +26,14 @@
         @empty<p>Aucun message dans cette conversation.</p>@endforelse
     </div>
     {{ $messages->onEachSide(1)->links('partials.pagination') }}
+    @if ($confirmationRejointe && ! $validationParticipation)
+        <form method="POST" action="{{ route('association.mises-en-relation.participation', [$association, $conversation]) }}" class="panel">
+            @csrf
+            <h3>Valider la participation</h3>
+            <p class="muted">Vous pouvez confirmer à tout moment que <strong>{{ $nomBenevole }}</strong> a rejoint l’association : sa participation est alors validée.</p>
+            <button type="submit" name="reponse" value="REJOINT" class="btn btn-primary">Confirmer que le bénévole a rejoint l’association</button>
+        </form>
+    @endif
     @if ($validationParticipation)
         <form method="POST" action="{{ route('association.mises-en-relation.participation', [$association, $conversation]) }}" class="panel">
             @csrf

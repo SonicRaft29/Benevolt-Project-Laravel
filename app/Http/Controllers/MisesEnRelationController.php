@@ -73,6 +73,7 @@ class MisesEnRelationController extends Controller
             'candidature' => $candidature,
             'messages' => $messages,
             'validationParticipation' => $this->validationParticipationEligible($candidature, $engagement),
+            'confirmationRejointe' => $this->confirmationRejointeEligible($candidature, $engagement, $conversation),
         ]);
     }
 
@@ -86,12 +87,16 @@ class MisesEnRelationController extends Controller
         $candidature = $conversation->candidature()->with('engagement.offre.mission')->first();
         abort_unless($candidature && in_array($candidature->statut, ['EN_COURS', 'ACCEPTEE'], true), 404);
         abort_if($engagement->participation, 422, 'La participation est déjà enregistrée.');
+        // US37 : le référent peut confirmer « oui » à tout moment. « Encore en discussion » et « non »
+        // ne répondent qu’à la question automatique posée 15 jours après le premier échange (figure 13).
+        abort_if($donnees['reponse'] !== 'REJOINT' && ! $this->validationParticipationEligible($candidature, $engagement), 422,
+            'Cette réponse n’est proposée que 15 jours après le premier échange.');
 
         DB::transaction(function () use ($donnees, $engagement, $candidature, $conversation) {
             if ($donnees['reponse'] === 'REJOINT') {
                 \App\Models\Participation::updateOrCreate(
                     ['idengagement' => $engagement->idengagement],
-                    ['debuteffectif' => $candidature->date_premier_echange, 'date_validation' => now()]
+                    ['debuteffectif' => $candidature->date_premier_echange ?? now(), 'date_validation' => now()]
                 );
                 $candidature->update(['statut' => 'PARTICIPATION_VALIDEE']);
                 $this->notifierBenevole($engagement, 'Participation validée — Benevolt',
@@ -135,6 +140,14 @@ class MisesEnRelationController extends Controller
         $rappel = \App\Models\RappelEngagement::where('idengagement', $engagement->idengagement)->where('type', 'RAPPEL_J15')->first();
 
         return ! ($rappel && $rappel->reprogrammee_le && $rappel->reprogrammee_le->isFuture());
+    }
+
+    /** US37 : le référent de l’annonce peut confirmer à tout moment que le bénévole a rejoint la structure. */
+    private function confirmationRejointeEligible($candidature, $engagement, $conversation): bool
+    {
+        return $candidature && $engagement && ! $conversation->archivee && ! $engagement->participation
+            && in_array($candidature->statut, ['EN_COURS', 'ACCEPTEE'], true)
+            && $candidature->estTransmise();
     }
 
     private function notifierBenevole($engagement, string $sujet, string $texte): void

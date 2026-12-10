@@ -354,4 +354,83 @@ class CycleVieEngagementTest extends TestCase
         $this->assertSame('REFUSEE', DB::table('candidature')->where('idengagement', $engagement)->value('statut'));
         Notification::assertSentTo($benevole, AlerteEngagement::class);
     }
+
+    public function test_us37_referent_confirme_la_participation_a_tout_moment(): void
+    {
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $assoMembre = $this->compte();
+        $association = $this->association($assoMembre);
+        $mission = $this->mission($association);
+        [$benevole, $engagement, $conversation] = $this->candidature($association, $mission, [
+            'statut' => 'ACCEPTEE', 'date_premier_echange' => now()->subDays(3), // bien avant J+15
+        ]);
+
+        // Le bouton de confirmation est proposé dès maintenant (US37), pas seulement à J+15.
+        $this->actingAs($assoMembre)->get(route('association.mises-en-relation.show', [$association->idassociation, $conversation]))
+            ->assertOk()->assertSee('Confirmer que le bénévole a rejoint');
+
+        $this->actingAs($assoMembre)->post(route('association.mises-en-relation.participation', [$association->idassociation, $conversation]), [
+            'reponse' => 'REJOINT',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('PARTICIPATION_VALIDEE', DB::table('candidature')->where('idengagement', $engagement)->value('statut'));
+        $participation = DB::table('participation')->where('idengagement', $engagement)->first();
+        $this->assertNotNull($participation?->date_validation);
+        $this->assertSame('2026-12-07 12:00:00', Carbon::parse($participation->debuteffectif)->format('Y-m-d H:i:s'));
+        Notification::assertSentTo($benevole, AlerteEngagement::class);
+
+        // Plus de rappel J+15 une fois la participation validée.
+        $this->artisan('benevolt:echeances')->assertSuccessful();
+        $this->assertDatabaseMissing('rappel_engagement', ['idengagement' => $engagement, 'type' => 'RAPPEL_J15']);
+
+        // Le bouton disparaît et une seconde validation est refusée.
+        $this->actingAs($assoMembre)->get(route('association.mises-en-relation.show', [$association->idassociation, $conversation]))
+            ->assertOk()->assertDontSee('Confirmer que le bénévole a rejoint');
+        $this->actingAs($assoMembre)->post(route('association.mises-en-relation.participation', [$association->idassociation, $conversation]), [
+            'reponse' => 'REJOINT',
+        ])->assertStatus(404);
+        Carbon::setTestNow();
+    }
+
+    public function test_non_et_discussion_refuses_par_lapi_avant_j15(): void
+    {
+        $assoMembre = $this->compte();
+        $association = $this->association($assoMembre);
+        $mission = $this->mission($association);
+        [, $engagement, $conversation] = $this->candidature($association, $mission, [
+            'statut' => 'ACCEPTEE', 'date_premier_echange' => now()->subDays(3),
+        ]);
+
+        // Seule la confirmation « oui » est possible avant 15 jours (US37) ;
+        // « non » et « encore en discussion » répondent à la question automatique J+15.
+        $this->actingAs($assoMembre)->post(route('association.mises-en-relation.participation', [$association->idassociation, $conversation]), [
+            'reponse' => 'NON',
+        ])->assertStatus(422);
+        $this->actingAs($assoMembre)->post(route('association.mises-en-relation.participation', [$association->idassociation, $conversation]), [
+            'reponse' => 'DISCUSSION',
+        ])->assertStatus(422);
+
+        $this->assertSame('ACCEPTEE', DB::table('candidature')->where('idengagement', $engagement)->value('statut'));
+        $this->assertDatabaseMissing('participation', ['idengagement' => $engagement]);
+    }
+
+    public function test_us37_un_referent_dune_autre_annonce_ne_peut_pas_valider(): void
+    {
+        $assoMembre = $this->compte();
+        $association = $this->association($assoMembre); // propriétaire, idadhesionmembre = 1 = référent de l’annonce
+        $mission = $this->mission($association);
+        [, $engagement, $conversation] = $this->candidature($association, $mission, [
+            'statut' => 'ACCEPTEE', 'date_premier_echange' => now()->subDays(3),
+        ]);
+
+        $autreReferent = $this->compte();
+        $autreReferent->associations()->attach($association->idassociation, ['role' => 'REFERENT', 'actif' => true]);
+
+        $this->actingAs($autreReferent)->post(route('association.mises-en-relation.participation', [$association->idassociation, $conversation]), [
+            'reponse' => 'REJOINT',
+        ])->assertStatus(404);
+
+        $this->assertSame('ACCEPTEE', DB::table('candidature')->where('idengagement', $engagement)->value('statut'));
+        $this->assertDatabaseMissing('participation', ['idengagement' => $engagement]);
+    }
 }
