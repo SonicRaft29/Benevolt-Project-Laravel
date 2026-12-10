@@ -19,7 +19,7 @@ class SchemaAdministration
             $t->string('prenom');
             $t->string('emailconnexion')->unique();
             $t->timestamp('creele');
-            $t->string('statut')->nullable();
+            $t->enum('statut', ['EN_ATTENTE', 'ACTIF', 'SUSPENDU', 'DESACTIVE', 'REFUSE', 'SUPPRIME'])->nullable();
             $t->string('motdepassehache')->nullable();
             $t->boolean('emailvalide')->default(false);
             $t->boolean('majoriteattestee')->nullable();

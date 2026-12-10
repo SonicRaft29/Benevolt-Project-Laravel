@@ -7,13 +7,16 @@ Cette évolution complète l’accès Personnel ajouté sur `main`. Elle ne cré
 Le développement et les tests utilisent une base SQLite éphémère. Après accord du responsable, la migration a ensuite été appliquée sur la base PostgreSQL partagée et sept comptes fictifs de recette ont été créés. Leurs adresses ont été remplacées par les alias de la boîte Gmail du groupe ; leurs droits et mots de passe sont conservés. Les étapes ci-dessous restent la procédure pour une autre base.
 
 1. Récupérer la branche de cette évolution et disposer d’une sauvegarde de la base avant toute migration.
-2. À la racine du projet, appliquer uniquement cette migration additive :
+2. À la racine du projet, appliquer ces deux migrations ciblées :
 
 ```powershell
 npm.cmd run artisan -- migrate --path=database/migrations/2026_12_09_000001_create_administration_tables.php
+npm.cmd run artisan -- migrate --path=database/migrations/2026_12_10_000001_allow_refused_and_deleted_account_statuses.php
 ```
 
 Elle ajoute `parametre_plateforme`, `validation_compte` et `journal_administration`. Elle ne supprime ni ne réécrit les comptes, les missions ou les abonnements existants. La table Laravel `migrations` peut être créée si elle n’existe pas encore. Les anciennes migrations de démonstration `users`, etc., ne sont pas exécutées par cette commande ciblée.
+
+La seconde migration étend la contrainte PostgreSQL `ck_compte_statut` avec `REFUSE` et `SUPPRIME`, en conservant `EN_ATTENTE`, `ACTIF`, `SUSPENDU` et `DESACTIVE`. Sans elle, PostgreSQL refuse la suppression et le refus d’un compte : la transaction est annulée et une erreur 500 apparaît. Aucun compte n’est modifié par cette migration. Un retour arrière est refusé si des comptes utilisent déjà les nouveaux statuts.
 
 3. Créer le premier responsable avec une adresse encore inutilisée :
 
@@ -63,7 +66,7 @@ Sur la même fiche, **Supprimer le compte bénévole** demande un motif et une c
 
 La suppression est **logique** : le compte passe à `SUPPRIME`, son mot de passe est retiré et sa disponibilité est désactivée. Il disparaît des listes et compteurs de gestion, ne peut plus se connecter ni utiliser sa session pour accéder à l’espace bénévole. Les anciennes URL de gestion et de vérification d’e-mail ne permettent pas de le réactiver. La suppression reste journalisée ; le formulaire de statut n’autorise pas à revenir de `SUPPRIME` à un autre état.
 
-Les données, messages, engagements et participations sont conservés avec leurs liens existants. L’adresse e-mail reste réservée au compte. Ce mécanisme n’effectue donc pas un effacement définitif ni une anonymisation des données ; ces opérations nécessiteraient un traitement distinct. Aucune nouvelle colonne ni migration n’est nécessaire.
+Les données, messages, engagements et participations sont conservés avec leurs liens existants. L’adresse e-mail reste réservée au compte. Ce mécanisme n’effectue donc pas un effacement définitif ni une anonymisation des données ; ces opérations nécessiteraient un traitement distinct. Aucune nouvelle colonne n’est nécessaire, mais la migration des statuts ci-dessus doit être appliquée sur PostgreSQL.
 
 Les comptes du personnel et les comptes possédant une adhésion associative, même inactive, sont protégés. Pour ces derniers, le service Diffusion doit d’abord traiter les accès et responsabilités de la structure. Aucun compte de la base partagée n’a été supprimé pendant les tests : ceux-ci utilisent SQLite en mémoire.
 
@@ -126,5 +129,7 @@ npm.cmd run build
 ```
 
 Les tests Laravel forcent SQLite en mémoire. Ils couvrent les accès directs par service, les refus d’écriture, la validation des comptes dans les deux ordres, les toggles non rétroactifs, les quotas, les abonnements expirés/futurs, les brouillons, la réactivation, les créations ponctuelles, l’isolation des associations et les avis juridiques.
+
+Le schéma SQLite de test impose également une contrainte sur les statuts. Le test d’intégration `php tests/Postgres/validation_statuts.php` reproduit le refus de `REFUSE` et `SUPPRIME` avec l’ancienne contrainte, applique la correction, puis exécute la route HTTP de suppression. Il vérifie aussi le journal, l’invalidation du mot de passe, le rejet des valeurs inconnues et le retour arrière. Il accepte seulement un serveur PostgreSQL local, crée un schéma isolé et annule ses données en fin de test. Les paramètres de connexion se configurent avec `BENEVOLT_TEST_PG_HOST`, `BENEVOLT_TEST_PG_PORT`, `BENEVOLT_TEST_PG_DATABASE`, `BENEVOLT_TEST_PG_USER` et `BENEVOLT_TEST_PG_PASSWORD` ; les valeurs par défaut visent `127.0.0.1:55487`, la base `postgres` et le rôle local `benevolt_test`. Ce test reste distinct de la suite SQLite et ne doit pas viser la base partagée.
 
 Recette d’équipe après activation : créer un bénévole, confirmer son e-mail, l’approuver avec Engagement ; créer et approuver une association avec Diffusion ; soumettre une mission puis la publier avec Diffusion ; vérifier le refus de la quatrième annonce en Découverte. Vérifier également l’accès refusé aux rubriques d’un autre service.
