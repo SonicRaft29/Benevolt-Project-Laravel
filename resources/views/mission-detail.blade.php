@@ -107,6 +107,10 @@
                 <p class="muted">Aucune offre n’est encore disponible pour proposer votre aide.</p>
             @elseif($benevole)
                 <p class="muted">Présentez-vous en quelques mots : votre message sera transmis à {{ $mission->association->nom }}.</p>
+                @php
+                    $compteFormulaire = auth()->user();
+                @endphp
+                <p class="muted">Envoyé au nom de {{ $compteFormulaire->prenom }} {{ $compteFormulaire->nom }} ({{ $compteFormulaire->emailconnexion }}) — ces informations proviennent de votre compte bénévole.</p>
                 <form method="POST" action="{{ route('missions.candidater', $mission->idmission) }}">
                     @csrf
                     @if($lieuChoisi)<input type="hidden" name="lieu" value="{{ $lieuChoisi }}">@endif

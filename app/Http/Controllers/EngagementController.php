@@ -2,17 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdhesionMembre;
 use App\Models\Benevole;
 use App\Models\Candidature;
+use App\Models\Compte;
 use App\Models\Conversation;
 use App\Models\Engagement;
 use App\Models\Inscription;
 use App\Models\Message;
 use App\Models\Mission;
 use App\Models\OffreMission;
+use App\Notifications\CandidatureRecue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class EngagementController extends Controller
 {
@@ -128,7 +133,8 @@ class EngagementController extends Controller
 
         $compte = $request->user();
 
-        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $compte, $request) {
+        $idConversation = null;
+        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $compte, $request, &$idConversation) {
             $offres = OffreMission::duCalendrier($mission)->with('creneau')
                 ->when(isset($donnees['offre']), fn ($q) => $q->whereKey($donnees['offre']))
                 ->when($mission->modalitepresence === 'PRESENTIEL' && isset($donnees['lieu']), fn ($q) => $q->where('idlieu', $donnees['lieu']))
@@ -185,6 +191,8 @@ class EngagementController extends Controller
                 'date_envoye' => now(),
             ]);
 
+            $idConversation = $conversation->idconversation;
+
             return null;
         });
 
@@ -192,7 +200,37 @@ class EngagementController extends Controller
             return $this->retour($mission, $request)->withErrors(['engagement' => $erreur])->withInput();
         }
 
+        // Mission non sensible : transmise directement à l’association (messagerie + mail).
+        // Une candidature sensible en instruction ne notifie pas l’association.
+        if (! $mission->sensible) {
+            DB::afterCommit(fn () => $this->notifierCandidature($mission, $benevole, $idConversation, $donnees['message']));
+        }
+
         return $this->retour($mission, $request)->with('status', 'Votre message a été transmis à l’association. Elle vous répondra bientôt.');
+    }
+
+    private function notifierCandidature(Mission $mission, Benevole $benevole, ?int $idConversation, string $message): void
+    {
+        if (! $idConversation) {
+            return;
+        }
+        try {
+            $ids = AdhesionMembre::where('idassociation', $mission->idassociation)->where('actif', true)
+                ->where(fn ($q) => $q->whereIn('role', ['PROPRIETAIRE', 'ADMINISTRATEUR'])
+                    ->orWhere(fn ($q) => $q->where('role', 'REFERENT')->where('idadhesionmembre', $mission->idadhesionmembre)))
+                ->pluck('idcompte');
+            $nomBenevole = trim(($benevole->compte?->prenom ?? '').' '.($benevole->compte?->nom ?? '')) ?: 'Un bénévole';
+            $extrait = \Illuminate\Support\Str::limit($message, 200);
+            foreach (Compte::whereIn('idcompte', $ids)->where('statut', 'ACTIF')->get() as $destinataire) {
+                try {
+                    $destinataire->notify(new CandidatureRecue($mission->idassociation, $idConversation, $mission->titre, $nomBenevole, $extrait));
+                } catch (Throwable $e) {
+                    Log::warning('Notification de candidature non envoyée ; la messagerie reste disponible.', ['conversation' => $idConversation, 'compte' => $destinataire->idcompte]);
+                }
+            }
+        } catch (Throwable $e) {
+            Log::warning('Notification de candidature indisponible ; la candidature reste en messagerie.', ['mission' => $mission->idmission]);
+        }
     }
 
     private function benevoleActif(Request $request): Benevole

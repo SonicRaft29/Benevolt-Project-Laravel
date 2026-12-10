@@ -89,6 +89,8 @@ require __DIR__.'/admin.php';
 
 Route::middleware(['auth', VerifierAccesEspace::class.':association'])->group(function () {
     Route::get('/associations/{association}/suivi-engagements', \App\Http\Controllers\SuiviEngagementsAssociationController::class)->name('association.engagements');
+    Route::get('/associations/{association}/mises-en-relation', [\App\Http\Controllers\MisesEnRelationController::class, 'index'])->name('association.mises-en-relation');
+    Route::get('/associations/{association}/mises-en-relation/{conversation}', [\App\Http\Controllers\MisesEnRelationController::class, 'show'])->name('association.mises-en-relation.show');
     Route::get('/associations/{association}/benevoles', [\App\Http\Controllers\CommunauteBenevoleController::class, 'index'])->name('association.benevoles.index');
     Route::get('/associations/{association}/benevoles/{benevole}', [\App\Http\Controllers\CommunauteBenevoleController::class, 'show'])->name('association.benevoles.show');
 });

@@ -13,7 +13,9 @@
                 $mission = $offre?->mission;
                 $estInscription = $engagement->inscription !== null;
                 $statut = $estInscription ? $engagement->inscription->statut : $engagement->candidature?->statut;
-                $libelles = ['CONFIRMEE' => 'Inscription confirmée', 'ANNULEE' => 'Inscription annulée', 'EN_COURS' => 'Candidature en cours', 'ACCEPTEE' => 'Candidature acceptée', 'ENVOYEE' => 'Candidature envoyée', 'PARTICIPATION_VALIDEE' => 'Participation validée', 'ARCHIVEE' => 'Candidature archivée', 'REFUSEE' => 'Candidature refusée'];
+                $libelles = $estInscription
+                    ? ['CONFIRMEE' => 'Inscription confirmée', 'ANNULEE' => 'Inscription annulée']
+                    : \App\Models\Candidature::LIBELLES_STATUTS;
             @endphp
             <article class="panel engagement-carte">
                 <h2>{{ $mission?->titre ?? 'Mission indisponible' }}</h2>
