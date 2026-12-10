@@ -192,7 +192,8 @@ class EngagementController extends Controller
                 'idconversation' => $conversation->idconversation,
                 'statut' => 'EN_COURS',
                 'etat_instruction' => 'A_VERIFIER',
-                'date_transmise' => now(),
+                // Mission sensible : pas de transmission à l’association avant instruction (sujet III.2).
+                'date_transmise' => $mission->sensible ? null : now(),
                 'message_initial' => $donnees['message'],
             ]);
 

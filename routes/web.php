@@ -93,6 +93,7 @@ Route::middleware(['auth', VerifierAccesEspace::class.':association'])->group(fu
     Route::get('/associations/{association}/mises-en-relation', [\App\Http\Controllers\MisesEnRelationController::class, 'index'])->name('association.mises-en-relation');
     Route::get('/associations/{association}/mises-en-relation/{conversation}', [\App\Http\Controllers\MisesEnRelationController::class, 'show'])->name('association.mises-en-relation.show');
     Route::post('/associations/{association}/mises-en-relation/{conversation}/messages', [\App\Http\Controllers\MisesEnRelationController::class, 'envoyer'])->middleware('throttle:20,1')->name('association.mises-en-relation.messages');
+    Route::post('/associations/{association}/mises-en-relation/{conversation}/participation', [\App\Http\Controllers\MisesEnRelationController::class, 'participation'])->middleware('throttle:10,1')->name('association.mises-en-relation.participation');
     Route::get('/associations/{association}/benevoles', [\App\Http\Controllers\CommunauteBenevoleController::class, 'index'])->name('association.benevoles.index');
     Route::get('/associations/{association}/benevoles/{benevole}', [\App\Http\Controllers\CommunauteBenevoleController::class, 'show'])->name('association.benevoles.show');
 });

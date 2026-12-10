@@ -37,11 +37,14 @@ class Candidature extends Model
         'date_premier_echange',
         'message_initial',
         'motif_archivage',
+        'avis_juridique',
+        'date_avis_juridique',
     ];
 
     protected $casts = [
         'date_transmise' => 'datetime',
         'date_premier_echange' => 'datetime',
+        'date_avis_juridique' => 'datetime',
     ];
 
     public function engagement(): BelongsTo

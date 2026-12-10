@@ -30,7 +30,9 @@ Il s’agit d’une revue du code et des règles du sujet, accompagnée de tests
 
 **Constat :** [EngagementController](../app/Http/Controllers/EngagementController.php), méthode `candidater`, crée la conversation et le message pour l’association sans branche spécifique à `sensible`. La candidature reçoit immédiatement `date_transmise`. L’avis juridique ajouté dans ce sprint concerne **l’annonce**, pas **le candidat** ; il ne remplace donc pas cette instruction.
 
-**À faire :** créer la candidature sans la transmettre à l’association lorsqu’elle est sensible ; ajouter les dossiers Engagement, les demandes de complément et leurs échéances ; permettre la transmission seulement après décision favorable. Pour le contrôle judiciaire, enregistrer uniquement un résultat favorable/défavorable et sa date, sans pièce ni récit d’antécédents. Prévoir des tests d’accès de l’association avant et après transmission et des tests de décisions successives.
+**Correction réalisée :** une candidature sensible n’est plus transmise à la création (`date_transmise` nul) et reste invisible de l’association tant que l’instruction n’est pas `TRAITEE`. L’espace admin « Candidatures sensibles » (service Engagement) permet retenir/transmettre (avis juridique favorable obligatoire) ou refuser, avec avis juridique ne conservant que décision + date. Voir [le guide du cycle de vie](cycle-vie-engagements.md).
+
+**À faire :** les demandes de complément au candidat (8 jours) avec échéances restent à construire.
 
 ### P0 - Mise en service des inscriptions et des notifications à préparer
 
@@ -62,9 +64,9 @@ Il s’agit d’une revue du code et des règles du sujet, accompagnée de tests
 
 **Sujet :** rappels J-3/J-1 et réponse aux candidatures pages 9-11 ; correction sous 7 jours, archivage des annonces, confirmation trimestrielle pages 22-24.
 
-**Constat :** [Console/Kernel](../app/Console/Kernel.php) ne planifie aucun traitement. Les nouveaux dossiers affichent des échéances, mais aucune tâche ne relance le juridique, ne remet une annonce non corrigée en brouillon ou n’archive les missions terminées. Les décisions administratives sont notifiées après transaction, sans file de reprise dédiée.
+**Constat actualisé :** la commande planifiée `benevolt:echeances` (toutes les heures) gère la fermeture des conversations sans réponse (24 h Découverte / 14 j), les rappels J-3/J-1, l’archivage auto des missions ponctuelles terminées et le rappel J+15 ; la validation de participation à J+15 se fait dans la conversation côté association. Les notifications passent par le canal `mail` (log en local) : aucun envoi réel sans SMTP. Voir [le guide](cycle-vie-engagements.md).
 
-**À faire :** ajouter des commandes idempotentes, un planificateur et une file de tâches ; calculer chaque date à partir de l’événement prévu par le sujet ; éviter les doubles envois et tracer les relances. Couvrir les changements de jour, les délais, les reprises et la distinction jours calendaires/jours ouvrés. Définir aussi le calendrier des jours fériés : les deux jours de Diffusion sont actuellement comptés hors week-end uniquement.
+**À faire :** la relance du juridique sur les avis en attente, la remise en brouillon d’une annonce non corrigée, la confirmation trimestrielle des annonces régulières et la file de reprise des envois échoués restent à faire ; calculer chaque date à partir de l’événement prévu par le sujet ; définir le calendrier des jours fériés (les deux jours de Diffusion sont comptés hors week-end uniquement).
 
 ### Désinscription — correction réalisée
 

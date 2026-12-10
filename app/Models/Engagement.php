@@ -29,6 +29,11 @@ class Engagement extends Model
         return $this->belongsTo(OffreMission::class, 'idoffremission', 'idoffremission');
     }
 
+    public function benevole(): BelongsTo
+    {
+        return $this->belongsTo(Benevole::class, 'idbenevole', 'idbenevole');
+    }
+
     public function inscription(): HasOne
     {
         return $this->hasOne(Inscription::class, 'idengagement', 'idengagement');

@@ -62,6 +62,7 @@ class MisesEnRelationController extends Controller
     public function show(Request $request, Association $association, Conversation $conversation)
     {
         $engagement = $this->engagementAutorise($request, $association, $conversation);
+        $candidature = $conversation->candidature;
         $messages = $conversation->messages()->with('auteur:idcompte,prenom,nom')
             ->orderBy('date_envoye')->orderBy('idmessage')->paginate(20);
 
@@ -69,9 +70,82 @@ class MisesEnRelationController extends Controller
             'association' => $association,
             'conversation' => $conversation,
             'engagement' => $engagement,
-            'candidature' => $conversation->candidature,
+            'candidature' => $candidature,
             'messages' => $messages,
+            'validationParticipation' => $this->validationParticipationEligible($candidature, $engagement),
         ]);
+    }
+
+    /** III.2 : 15 jours après le premier échange, l’association indique si le bénévole a rejoint la structure. */
+    public function participation(Request $request, Association $association, Conversation $conversation)
+    {
+        $donnees = $request->validate([
+            'reponse' => ['required', \Illuminate\Validation\Rule::in(['REJOINT', 'DISCUSSION', 'NON'])],
+        ]);
+        $engagement = $this->engagementAutorise($request, $association, $conversation);
+        $candidature = $conversation->candidature()->with('engagement.offre.mission')->first();
+        abort_unless($candidature && in_array($candidature->statut, ['EN_COURS', 'ACCEPTEE'], true), 404);
+        abort_if($engagement->participation, 422, 'La participation est déjà enregistrée.');
+
+        DB::transaction(function () use ($donnees, $engagement, $candidature, $conversation) {
+            if ($donnees['reponse'] === 'REJOINT') {
+                \App\Models\Participation::updateOrCreate(
+                    ['idengagement' => $engagement->idengagement],
+                    ['debuteffectif' => $candidature->date_premier_echange, 'date_validation' => now()]
+                );
+                $candidature->update(['statut' => 'PARTICIPATION_VALIDEE']);
+                $this->notifierBenevole($engagement, 'Participation validée — Benevolt',
+                    'L’association a confirmé que vous avez rejoint la structure pour « '.$candidature->engagement->offre->mission->titre.' ». Merci pour votre engagement !');
+            } elseif ($donnees['reponse'] === 'NON') {
+                $motif = 'L’association indique que le bénévole n’a pas rejoint la structure.';
+                $candidature->update(['statut' => 'ARCHIVEE', 'motif_archivage' => $motif]);
+                $conversation->update(['archivee' => true, 'motifarchivage' => $motif,
+                    'date_fermeture' => $conversation->date_fermeture ?? now(), 'motif_fermeture' => $conversation->motif_fermeture ?? $motif]);
+                $this->notifierBenevole($engagement, 'Candidature archivée — Benevolt',
+                    'L’association indique que vous n’avez pas rejoint la structure pour « '.$candidature->engagement->offre->mission->titre.' ». La candidature est archivée.');
+            } else {
+                // Encore en discussion : la question sera reposée 15 jours plus tard.
+                \App\Models\RappelEngagement::updateOrCreate(
+                    ['idengagement' => $engagement->idengagement, 'type' => 'RAPPEL_J15'],
+                    ['creele' => now(), 'traitele' => null, 'reprogrammee_le' => now()->addDays(15)]
+                );
+            }
+        });
+
+        $message = match ($donnees['reponse']) {
+            'REJOINT' => 'Participation validée : le bénévole a rejoint la structure.',
+            'NON' => 'Candidature archivée : le bénévole n’a pas rejoint la structure.',
+            default => 'La question sera reposée dans 15 jours.',
+        };
+
+        return redirect()->route('association.mises-en-relation.show', [$association, $conversation])->with('status', $message);
+    }
+
+    private function validationParticipationEligible($candidature, $engagement): bool
+    {
+        if (! $candidature || ! $engagement || $engagement->participation) {
+            return false;
+        }
+        if (! in_array($candidature->statut, ['EN_COURS', 'ACCEPTEE'], true) || ! $candidature->date_premier_echange) {
+            return false;
+        }
+        if (! $candidature->date_premier_echange->copy()->addDays(15)->isPast()) {
+            return false;
+        }
+        $rappel = \App\Models\RappelEngagement::where('idengagement', $engagement->idengagement)->where('type', 'RAPPEL_J15')->first();
+
+        return ! ($rappel && $rappel->reprogrammee_le && $rappel->reprogrammee_le->isFuture());
+    }
+
+    private function notifierBenevole($engagement, string $sujet, string $texte): void
+    {
+        try {
+            $compte = \App\Models\Compte::whereHas('benevole', fn ($q) => $q->where('idbenevole', $engagement->idbenevole))
+                ->where('statut', 'ACTIF')->first();
+            $compte?->notify(new \App\Notifications\AlerteEngagement($sujet, $texte, route('benevole.engagements')));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notification de participation indisponible.', ['engagement' => $engagement->idengagement]);
+        }
     }
 
     /** Réponse de l’association dans la conversation. */
