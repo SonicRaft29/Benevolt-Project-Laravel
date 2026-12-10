@@ -17,6 +17,12 @@ L’association vérifiée voit ses candidatures dans **Espace Asso → Mises en
 - **Candidature sensible non transmise** : une candidature dont `date_transmise` est nulle, ou dont la mission est sensible sans instruction `TRAITEE`, est invisible de l’association (liste et détail → 404) et ne déclenche aucun mail.
 - Notification : à la candidature d’une mission **non sensible**, après commit, les responsables actifs (PROPRIETAIRE/ADMINISTRATEUR) et le référent de l’annonce reçoivent la notification `CandidatureRecue` (canal mail ; l’envoi réel dépend du paramétrage SMTP, `MAIL_MAILER=log` en local). Un échec de notification n’annule pas la candidature.
 
+## Messagerie bidirectionnelle (complément)
+
+La conversation n’est plus en lecture seule : chaque partie peut répondre (`POST …/conversation/messages`, throttle 20/min, message requis ≤ 2000 caractères, bloqué si la conversation est archivée). **L’inscription directe ouvre désormais aussi une conversation** (migration `2026_12_10_000006` : `conversation.idengagement`), affichée dans les mises en relation avec le badge « Inscription directe » et côté bénévole via « Voir la conversation ».
+
+Règles : la première réponse de l’association fait passer la candidature à « en cours d’échange » (`ACCEPTEE`) et renseigne `date_premier_echange` (sujet III.2). Chaque nouveau message notifie l’autre partie par mail après commit (`NouveauMessage`) — l’envoi réel dépend toujours du paramétrage SMTP. Les coordonnées personnelles restent confinées à la messagerie. Un échec de notification n’annule pas le message.
+
 ## Hors périmètre de cette US (inchangé)
 
 La **réponse** de l’association dans la messagerie, l’archivage par l’association avec motif, la fermeture automatique sans réponse (24 h formule Découverte / 14 jours), la validation de participation à J+15, la mission accomplie et l’attestation restent des parcours séparés. L’instruction complète des candidatures sensibles (service Engagement puis juridique) reste à construire : en l’état, une candidature sensible reste invisible de l’association tant que l’instruction n’est pas marquée `TRAITEE`, mais aucun dossier d’instruction n’est encore créé automatiquement.

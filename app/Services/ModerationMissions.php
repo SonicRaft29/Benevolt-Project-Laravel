@@ -8,6 +8,7 @@ use App\Models\DossierControle;
 use App\Models\EtapeControle;
 use App\Models\JournalAdministration;
 use App\Models\Mission;
+use App\Models\ParametrePlateforme;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +27,26 @@ class ModerationMissions
     {
         return DossierControle::where('idmission', $mission->idmission)->where('type', 'MODERATION_ANNONCE')
             ->orderByDesc('iddossiercontrole')->first();
+    }
+
+    /**
+     * Applique le statut de soumission : en attente de vérification si la modération
+     * est active (toujours le cas pour une mission sensible), publié directement sinon.
+     */
+    public function appliquerSoumission(Mission $mission): void
+    {
+        $mission->soumisele = now();
+        if ($mission->sensible || ParametrePlateforme::exigeModerationAnnonces()) {
+            $mission->statut = $mission->sensible ? 'EN_ATTENTE_JURIDIQUE' : 'EN_ATTENTE_MODERATION';
+            $mission->publieele = null;
+            $mission->save();
+            $this->ouvrir($mission);
+        } else {
+            $mission->statut = 'PUBLIEE';
+            $mission->publieele = now();
+            $mission->derniereconfirmation = now();
+            $mission->save();
+        }
     }
 
     public function decider(Compte $acteur, Mission $cible, string $decision, ?string $motif, ?string $justificatifs = null): void

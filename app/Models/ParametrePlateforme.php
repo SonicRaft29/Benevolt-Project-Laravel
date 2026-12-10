@@ -13,7 +13,21 @@ class ParametrePlateforme extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['validation_benevoles' => 'boolean', 'validation_associations' => 'boolean'];
+    protected $casts = ['validation_benevoles' => 'boolean', 'validation_associations' => 'boolean', 'moderation_annonces' => 'boolean'];
+
+    /**
+     * Toute nouvelle annonce passe-t-elle d’abord en attente de vérification ?
+     * Tant que le réglage n’existe pas, la modération reste active (défaut sûr).
+     */
+    public static function exigeModerationAnnonces(): bool
+    {
+        if (! Schema::hasTable('parametre_plateforme') || ! Schema::hasColumn('parametre_plateforme', 'moderation_annonces')) {
+            return true;
+        }
+        $parametres = static::find(1);
+
+        return $parametres === null ? true : (bool) $parametres->moderation_annonces;
+    }
 
     public static function exigeValidation(string $espace): bool
     {

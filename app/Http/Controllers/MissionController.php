@@ -309,9 +309,9 @@ class MissionController extends Controller
                 'duree' => $validated['duree'] ?? null,
                 'frequence' => $validated['frequence'] ?? null,
                 'inscriptiondirecte' => $inscriptionDirecte,
-                'statut' => $estSoumise ? ($estSensible ? 'EN_ATTENTE_JURIDIQUE' : 'EN_ATTENTE_MODERATION') : 'BROUILLON',
+                'statut' => 'BROUILLON',
                 'creele' => $now,
-                'soumisele' => $estSoumise ? $now : null,
+                'soumisele' => null,
             ]);
 
             // 2. Activités liées (table MOBILISER_ACTIVITE)
@@ -347,15 +347,17 @@ class MissionController extends Controller
             }
 
             if ($estSoumise) {
-                app(ModerationMissions::class)->ouvrir($mission);
+                app(ModerationMissions::class)->appliquerSoumission($mission);
             }
 
             return $mission;
         });
 
+        $publieeDirectement = $estSoumise && ! $estSensible && ! \App\Models\ParametrePlateforme::exigeModerationAnnonces();
+
         return redirect()
             ->route('missions.mes-missions')
-            ->with('status', $estSoumise ? 'Mission transmise à Benevolt. Elle sera visible après modération.' : 'Brouillon enregistré.');
+            ->with('status', ! $estSoumise ? 'Brouillon enregistré.' : ($publieeDirectement ? 'Mission publiée : la vérification préalable des annonces est désactivée.' : 'Mission transmise à Benevolt. Elle sera visible après modération.'));
     }
 
     public function show(Request $request, Mission $mission)
@@ -454,18 +456,21 @@ class MissionController extends Controller
                 $this->verifierSoumission($mission, $association);
             }
             $mission->fill($validated);
-            $mission->statut = $soumettre ? ($mission->sensible ? 'EN_ATTENTE_JURIDIQUE' : 'EN_ATTENTE_MODERATION') : 'BROUILLON';
-            $mission->soumisele = $soumettre ? now() : null;
-            $mission->publieele = null;
-            $mission->save();
             if ($soumettre) {
-                app(ModerationMissions::class)->ouvrir($mission);
+                app(ModerationMissions::class)->appliquerSoumission($mission);
+            } else {
+                $mission->statut = 'BROUILLON';
+                $mission->soumisele = null;
+                $mission->publieele = null;
+                $mission->save();
             }
         });
 
         return redirect()
             ->route('missions.mes-missions')
-            ->with('status', 'Mission enregistrée. Toute nouvelle soumission est contrôlée par Benevolt.');
+            ->with('status', 'Mission enregistrée. '.(($validated['statut'] ?? null) === 'EN_ATTENTE_MODERATION'
+                ? (\App\Models\ParametrePlateforme::exigeModerationAnnonces() || $mission->sensible ? 'Elle sera visible après vérification par Benevolt.' : 'Elle est publiée, la vérification préalable étant désactivée.')
+                : 'Enregistrée en brouillon.'));
     }
 
     public function mesMissions(Request $request)
@@ -574,14 +579,12 @@ class MissionController extends Controller
             $mission = Mission::lockForUpdate()->findOrFail($mission->idmission);
             abort_unless(in_array($mission->statut, ['BROUILLON', 'ARCHIVEE'], true), 422, 'Cette annonce ne peut pas être soumise dans son état actuel.');
             $this->verifierSoumission($mission, $association);
-            $mission->update([
-                'statut' => $mission->sensible ? 'EN_ATTENTE_JURIDIQUE' : 'EN_ATTENTE_MODERATION',
-                'soumisele' => now(), 'publieele' => null,
-            ]);
-            app(ModerationMissions::class)->ouvrir($mission);
+            app(ModerationMissions::class)->appliquerSoumission($mission);
         });
 
-        return back()->with('status', 'Annonce soumise à la modération Benevolt.');
+        $publiee = $mission->fresh()->statut === 'PUBLIEE';
+
+        return back()->with('status', $publiee ? 'Annonce publiée : la vérification préalable est désactivée.' : 'Annonce soumise à la vérification Benevolt.');
     }
 
     private function autoriserGestion(Request $request, Mission $mission): void
