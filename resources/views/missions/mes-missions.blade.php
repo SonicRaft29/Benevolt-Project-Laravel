@@ -3,6 +3,9 @@
 @section('title', 'Mes missions — Espace Asso')
 
 @section('content')
+    @if($errors->any())
+        <div class="panel" role="alert"><ul>@foreach($errors->all() as $erreur)<li>{{ $erreur }}</li>@endforeach</ul></div>
+    @endif
 <section class="missions-page section">
     <div class="missions-toolbar panel">
         <div>
@@ -67,16 +70,30 @@
                 <p class="muted">{{ \Illuminate\Support\Str::limit($mission->description, 120) }}</p>
 
                 <p class="muted" style="font-size: 0.9rem; margin-top: 0.5rem;">
-                    Statut : <strong>{{ $mission->statut }}</strong>
+                    Statut : <strong>{{ \App\Models\Mission::STATUTS[$mission->statut] ?? $mission->statut }}</strong>
                     @if ($mission->inscriptiondirecte)
                         • {{ $nbCreneaux }} créneau(x)
                     @endif
                 </p>
 
                 <div class="mission-card-footer" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                    @php
+                        $dossier = $mission->dossiersControle->sortByDesc('iddossiercontrole')->first();
+                        $decision = $dossier?->etapes->sortByDesc('idetapecontrole')->first();
+                    @endphp
+                    @if($decision?->motif)<p style="width:100%"><strong>Retour de Benevolt :</strong> {{ $decision->motif }}</p>@endif
+                    @if($mission->statut === 'MODIFICATIONS_DEMANDEES' && $dossier?->datelimitetraitement)<p style="width:100%" class="muted">À corriger avant le {{ $dossier->datelimitetraitement->format('d/m/Y') }}.</p>@endif
+                    @if($mission->statut === 'PUBLIEE')
                     <a href="{{ route('missions.show', $mission->idmission) }}" class="btn btn-outline">
                         Voir
                     </a>
+                    @endif
+                    <a href="{{ route('missions.edit', $mission) }}" class="btn btn-outline">Modifier</a>
+                    @if(in_array($mission->statut,['BROUILLON','ARCHIVEE']))
+                        <form method="POST" action="{{ route('missions.soumettre',$mission) }}">@csrf<button class="btn btn-outline">{{ $mission->statut === 'ARCHIVEE' ? 'Réactiver et soumettre' : 'Soumettre' }}</button></form>
+                    @elseif(in_array($mission->statut,\App\Models\Mission::STATUTS_ACTIFS))
+                        <form method="POST" action="{{ route('missions.archiver',$mission) }}">@csrf<button class="btn btn-outline">Archiver</button></form>
+                    @endif
 
                     <form method="POST"
                           action="{{ route('missions.destroy', $mission->idmission) }}"

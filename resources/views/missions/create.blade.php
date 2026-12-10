@@ -8,7 +8,7 @@
         <div>
             <p class="auth-eyebrow">Espace Asso</p>
             <h1 class="intro-title">Créer une mission de bénévolat</h1>
-            <p class="intro-text">Publiez une mission régulière ou une mission ponctuelle avec créneaux d’inscription directe.</p>
+            <p class="intro-text">Préparez votre annonce puis soumettez-la à Benevolt. Elle sera visible après modération.</p>
         </div>
 
         <a href="{{ url()->previous() }}" class="btn btn-outline">Retour</a>
@@ -35,11 +35,13 @@
                 @foreach ($adhesions as $adhesion)
                     <option value="{{ $adhesion->idassociation }}"
                         @selected((int) old('idassociation', $associationSelectionnee->idassociation) === (int) $adhesion->idassociation)>
-                        {{ $adhesion->association->nom }}
+                        {{ $adhesion->association->nom }} — {{ $droitsParAssociation[$adhesion->idassociation]['formule'] }} : {{ $droitsParAssociation[$adhesion->idassociation]['utilisees'] }}/{{ $droitsParAssociation[$adhesion->idassociation]['limite'] }} places utilisées
                     </option>
                 @endforeach
             </select>
         </div>
+
+        <p class="muted" style="margin-bottom:1.5rem">Les annonces publiées ou en cours de modération réservent une place. Si votre quota est atteint, archivez une annonce ou contactez Benevolt pour changer de formule. Vous pouvez toujours enregistrer un brouillon.</p>
 
         {{-- Titre & Description --}}
         <div class="field" style="margin-bottom: 1rem;">
@@ -58,6 +60,11 @@
                       placeholder="Décrivez la mission et les actions des bénévoles...">{{ old('description') }}</textarea>
         </div>
 
+        <div class="field" style="margin-bottom:1rem">
+            <label for="videopresentation">Vidéo de présentation (lien YouTube, facultatif)</label>
+            <input id="videopresentation" name="videopresentation" type="url" maxlength="2048" value="{{ old('videopresentation') }}" placeholder="https://www.youtube.com/watch?v=…">
+            @error('videopresentation')<p class="field-error">{{ $message }}</p>@enderror
+        </div>
         {{-- Type, Modalité, Lieu --}}
         <div class="mission-filters-grid" style="margin-bottom: 1rem;">
             <div class="field">
@@ -222,7 +229,7 @@
         <div class="field" style="margin-bottom: 1.5rem;">
             <label for="statut">Statut *</label>
             <select id="statut" name="statut" required>
-                <option value="PUBLIEE" @selected(old('statut', 'PUBLIEE') === 'PUBLIEE')>Publier immédiatement</option>
+                <option value="EN_ATTENTE_MODERATION" @selected(old('statut', 'EN_ATTENTE_MODERATION') === 'EN_ATTENTE_MODERATION')>Soumettre à la modération Benevolt</option>
                 <option value="BROUILLON" @selected(old('statut') === 'BROUILLON')>Enregistrer en brouillon</option>
             </select>
         </div>

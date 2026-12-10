@@ -2,17 +2,27 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Mission extends Model
 {
+    public const STATUTS_ACTIFS = ['PUBLIEE', 'EN_ATTENTE_MODERATION', 'EN_ATTENTE_JURIDIQUE', 'MODIFICATIONS_DEMANDEES'];
+
+    public const STATUTS = [
+        'BROUILLON' => 'Brouillon', 'EN_ATTENTE_MODERATION' => 'En attente de modération',
+        'EN_ATTENTE_JURIDIQUE' => 'En attente d’avis juridique', 'MODIFICATIONS_DEMANDEES' => 'Modifications demandées',
+        'PUBLIEE' => 'Publiée', 'REFUSEE' => 'Refusée', 'ARCHIVEE' => 'Archivée',
+    ];
+
     protected $table = 'mission';
+
     protected $primaryKey = 'idmission';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -20,6 +30,7 @@ class Mission extends Model
         'idadhesionmembre',
         'titre',
         'description',
+        'videopresentation',
         'nature',
         'modalitepresence',
         'sensible',
@@ -65,6 +76,11 @@ class Mission extends Model
         }
 
         return $query;
+    }
+
+    public function scopePubliques(Builder $query): Builder
+    {
+        return $query->where('statut', 'PUBLIEE')->whereHas('association', fn ($q) => $q->where('statutverification', 'VERIFIEE'));
     }
 
     public function association(): BelongsTo

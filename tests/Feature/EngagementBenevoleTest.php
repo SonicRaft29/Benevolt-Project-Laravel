@@ -12,9 +12,13 @@ use Tests\TestCase;
 class EngagementBenevoleTest extends TestCase
 {
     private int $ponctuelle;
+
     private int $reguliere;
+
     private int $creneauLibre;
+
     private int $creneauPasse;
+
     private int $creneauComplet;
 
     protected function setUp(): void
@@ -24,6 +28,7 @@ class EngagementBenevoleTest extends TestCase
         // Base éphémère : ces tests ne touchent jamais au serveur PostgreSQL de la SAÉ.
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
+        \Tests\Support\SchemaMedias::creer();
 
         Schema::create('compte', function (Blueprint $table) {
             $table->increments('idcompte');
@@ -65,6 +70,7 @@ class EngagementBenevoleTest extends TestCase
             $table->string('codeactivite');
         });
         Schema::create('association', function (Blueprint $table) {
+            $table->string('statutverification')->default('VERIFIEE');
             $table->increments('idassociation');
             $table->string('codedomaine');
             $table->string('nom');

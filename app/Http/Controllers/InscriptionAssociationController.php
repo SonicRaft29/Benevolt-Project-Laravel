@@ -27,6 +27,11 @@ class InscriptionAssociationController extends Controller
         $request->session()->put('espace', 'association');
         $request->session()->forget('url.intended');
 
+        if (! $compte->peutAcceder('association')) {
+            return redirect()->route('association.attente')->with('status',
+                'Votre association a été enregistrée. Le service Diffusion doit vérifier votre structure avant la création de missions.');
+        }
+
         return redirect()->route('association.dashboard')
             ->with('status', 'Le compte de votre association a bien été créé. Bienvenue dans votre Espace Asso !');
     }

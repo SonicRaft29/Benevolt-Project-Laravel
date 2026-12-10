@@ -1,15 +1,15 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\MissionController;
 use App\Http\Controllers\ConnexionController;
-use App\Http\Controllers\TableauDeBordController;
-use App\Http\Controllers\MonCompteController;
 use App\Http\Controllers\EngagementController;
 use App\Http\Controllers\InscriptionAssociationController;
 use App\Http\Controllers\InscriptionBenevoleController;
+use App\Http\Controllers\MissionController;
+use App\Http\Controllers\MonCompteController;
 use App\Http\Controllers\ProfilBenevoleController;
+use App\Http\Controllers\TableauDeBordController;
 use App\Http\Middleware\VerifierAccesEspace;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -22,6 +22,8 @@ use App\Http\Middleware\VerifierAccesEspace;
 |
 */
 Route::resource('missions', MissionController::class);
+Route::post('/missions/{mission}/archiver', [MissionController::class, 'archiver'])->name('missions.archiver');
+Route::post('/missions/{mission}/soumettre', [MissionController::class, 'soumettre'])->name('missions.soumettre');
 Route::get('/mes-missions', [MissionController::class, 'mesMissions'])
     ->middleware('auth')
     ->name('missions.mes-missions');
@@ -46,11 +48,13 @@ Route::get('/email/verifier/{id}/{hash}', [InscriptionBenevoleController::class,
     ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/association/en-attente', \App\Http\Controllers\AttenteAssociationController::class)
+        ->name('association.attente');
     Route::post('/deconnexion', [ConnexionController::class, 'destroy'])->name('logout');
     Route::get('/tableau-de-bord', [TableauDeBordController::class, 'index'])->name('dashboard');
     Route::get('/espace-benevole', [TableauDeBordController::class, 'benevole'])
         ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.dashboard');
-  
+
     Route::get('/mon-compte', MonCompteController::class)
         ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.compte');
     Route::post('/missions/{mission}/inscription', [EngagementController::class, 'inscrire'])
@@ -74,3 +78,10 @@ Route::middleware('auth')->group(function () {
 Route::get('/', function () {
     return view('welcome');
 });
+
+require __DIR__.'/admin.php';
+
+Route::get('/medias/images/{chemin}', \App\Http\Controllers\ImagePubliqueController::class)
+    ->where('chemin', '.+')->name('medias.image');
+Route::put('/associations/{association}/logo', [\App\Http\Controllers\LogoAssociationController::class, 'update'])
+    ->middleware(['auth', VerifierAccesEspace::class.':association'])->name('association.logo.update');

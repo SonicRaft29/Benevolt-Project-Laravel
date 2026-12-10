@@ -18,6 +18,7 @@ class ConnexionTest extends TestCase
         // Base éphémère : ces tests ne touchent jamais au serveur PostgreSQL de la SAÉ.
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
+        \Tests\Support\SchemaMedias::creer();
 
         Schema::create('compte', function (Blueprint $table) {
             $table->increments('idcompte');
@@ -40,6 +41,7 @@ class ConnexionTest extends TestCase
         Schema::create('association', function (Blueprint $table) {
             $table->increments('idassociation');
             $table->string('nom');
+            $table->string('statutverification')->default('VERIFIEE');
         });
         Schema::create('adhesion_membre', function (Blueprint $table) {
             $table->increments('idadhesionmembre');

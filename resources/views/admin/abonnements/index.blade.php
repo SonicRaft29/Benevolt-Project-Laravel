@@ -1,0 +1,6 @@
+@extends('admin.layout')
+@section('admin-title', 'Abonnements')
+@section('admin-description', 'Suivre les formules et enregistrer les droits après contrôle comptable.')
+@section('admin-content')
+<section class="admin-card"><form method="GET" class="admin-filters"><div class="field"><label for="q">Association</label><input id="q" name="q" value="{{ request('q') }}" placeholder="Nom de la structure"></div><button class="btn btn-primary">Rechercher</button></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Structure</th><th>Formule applicable</th><th>Annonces / quota</th><th>Action</th></tr></thead><tbody>@forelse($associations as $association)<tr><td>{{ $association->nom }}</td><td>{{ ucfirst(mb_strtolower($situations[$association->idassociation]['formule'])) }}</td><td>{{ $situations[$association->idassociation]['utilisees'] }} / {{ $situations[$association->idassociation]['limite'] }}</td><td><a href="{{ route('admin.abonnements.show',$association) }}">Consulter</a></td></tr>@empty<tr><td colspan="4" class="admin-empty">Aucune structure trouvée.</td></tr>@endforelse</tbody></table></div>{{ $associations->links('admin.partials.pagination') }}</section>
+@endsection

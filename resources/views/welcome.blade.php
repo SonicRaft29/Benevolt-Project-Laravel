@@ -651,6 +651,8 @@
         .bv-account form { margin: 0; }
         .bv-mobile-menu .bv-logout { padding: 9px 12px; }
     </style>
+<link rel="stylesheet" href="{{ asset('css/medias.css') }}">
+<script src="{{ asset('js/medias.js') }}" defer></script>
 </head>
 <body>
     <a class="bv-skip" href="#contenu">Aller au contenu</a>
@@ -666,7 +668,7 @@
 
             <div class="bv-account">
                 @auth
-                    <a class="bv-login" href="{{ route('dashboard') }}">Mon tableau de bord</a>
+                    @include('partials.compte-connecte')
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="bv-login bv-logout" type="submit">Déconnexion</button>
@@ -685,7 +687,7 @@
                     <a href="#fonctionnement">Comment ça marche</a>
                     <a href="{{ route('missions.index', ['modalite' => 'DISTANCE']) }}">Les missions à distance</a>
                     @auth
-                        <a href="{{ route('dashboard') }}">Mon tableau de bord</a>
+                        @include('partials.compte-connecte')
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button class="bv-login bv-logout" type="submit">Déconnexion</button>

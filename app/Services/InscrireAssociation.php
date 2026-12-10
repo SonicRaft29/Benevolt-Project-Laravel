@@ -66,6 +66,8 @@ class InscrireAssociation
                     'actif' => true,
                 ]);
 
+                app(ValidationInscriptions::class)->enregistrer($compte, 'association', $association);
+
                 return $compte;
             });
         } catch (QueryException $e) {

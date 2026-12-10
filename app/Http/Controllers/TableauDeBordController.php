@@ -16,6 +16,9 @@ class TableauDeBordController extends Controller
             if ($request->user()->peutAcceder($espace)) {
                 return redirect()->route($espace.'.dashboard');
             }
+            if ($espace === 'association' && $request->user()->peutConsulterAttenteAssociation()) {
+                return redirect()->route('association.attente');
+            }
         }
 
         abort(403, 'Votre compte ne dispose pas d’un accès actif à cet espace.');
@@ -30,7 +33,7 @@ class TableauDeBordController extends Controller
     {
         return view('dashboard.association', [
             'compte' => $request->user(),
-            'associations' => $request->user()->associations()->orderBy('association.nom')->get(),
+            'associations' => $request->user()->associations()->with('logo')->orderBy('association.nom')->get(),
         ]);
     }
 

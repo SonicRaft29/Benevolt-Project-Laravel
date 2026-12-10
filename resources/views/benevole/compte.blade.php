@@ -25,7 +25,7 @@
             </article>
 
             <article class="panel">
-                <h2>Mon profil bénévole</h2>
+                <h2>Mon profil bénévole</h2><p><x-image-identite :src="$benevole->photo_url" :nom="$compte->prenom.' '.$compte->nom" alt="Votre photo de profil" taille="grande" /></p>
                 <p><strong>Téléphone :</strong> {!! $benevole->telephone ? e($benevole->telephone) : $vide !!}</p>
                 <p><strong>Date de naissance :</strong>
                     {!! $benevole->datenaissance ? e($benevole->datenaissance->format('d/m/Y')) : $vide !!}</p>

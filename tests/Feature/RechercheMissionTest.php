@@ -17,6 +17,7 @@ class RechercheMissionTest extends TestCase
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
+        \Tests\Support\SchemaMedias::creer();
 
         Schema::create('domaine', function (Blueprint $table) {
             $table->string('codedomaine')->primary();
@@ -27,6 +28,7 @@ class RechercheMissionTest extends TestCase
             $table->string('libelle');
         });
         Schema::create('association', function (Blueprint $table) {
+            $table->string('statutverification')->default('VERIFIEE');
             $table->increments('idassociation');
             $table->string('codedomaine');
             $table->string('nom');

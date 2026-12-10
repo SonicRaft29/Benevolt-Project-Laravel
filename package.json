@@ -5,6 +5,8 @@
         "build": "vite build",
         "start": "node scripts/start.mjs",
         "setup": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./setup.ps1",
+        "artisan": "node scripts/artisan.mjs",
+        "mail:test": "node scripts/artisan.mjs mail:tester",
         "secrets:check": "node scripts/start.mjs --check",
         "test:secrets": "node --test scripts/secrets.test.mjs",
         "test:setup": "node --test scripts/setup.test.mjs",

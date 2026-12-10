@@ -9,7 +9,7 @@
         <p class="muted">Bienvenue sur votre tableau de bord.</p>
         <div class="dashboard-grid">
             <article class="panel">
-                <h2>Mon compte</h2>
+                <h2>Mon compte</h2><p><x-image-identite :src="$compte->benevole?->photo_url" :nom="$compte->prenom.' '.$compte->nom" alt="Votre photo de profil" taille="grande" /></p>
                 <p>{{ $compte->prenom }} {{ $compte->nom }}</p>
                 <p class="muted">{{ $compte->emailconnexion }}</p>
                 <a class="btn btn-outline" href="{{ route('benevole.compte') }}">Voir mes informations</a>

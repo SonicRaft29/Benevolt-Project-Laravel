@@ -22,12 +22,12 @@
 
         <h2 class="intro-title">{{ $mission->titre }}</h2>
 
-        <p class="intro-text">
-            {{ $mission->association->nom }}
-            @if($mission->association->domaine)
-                <span class="mission-tag">{{ $mission->association->domaine->libelle }}</span>
-            @endif
-        </p>
+<div class="identite-ligne">
+            <x-image-identite :src="$mission->association->logo_url" :nom="$mission->association->nom" :alt="'Logo de '.$mission->association->nom" type="logo" taille="grande" />
+            <div><p class="intro-text">{{ $mission->association->nom }}</p>
+                @if($mission->association->domaine)<span class="mission-tag">{{ $mission->association->domaine->libelle }}</span>@endif
+            </div>
+        </div>
 
         <p>
             @foreach($mission->activites as $activite)
@@ -40,6 +40,20 @@
         <h3>Description de la mission</h3>
         <p>{!! nl2br(e($mission->description)) !!}</p>
     </article>
+    @php
+        $videoMission = \App\Support\Youtube::identifiant($mission->videopresentation);
+        $videoYoutube = $videoMission ?? \App\Support\Youtube::identifiant($mission->association->videoPresentation?->ressource);
+    @endphp
+    @if($videoYoutube)
+        <article class="panel video-presentation">
+            <h3>{{ $videoMission ? 'Vidéo de présentation de la mission' : 'Vidéo de présentation de l’association' }}</h3>
+            <div class="video-cadre"><div class="video-attente">
+                <p>Le lecteur YouTube sera chargé uniquement après votre clic. Votre navigateur se connectera alors à YouTube.</p>
+                <button class="btn btn-primary" type="button" data-charger-youtube="{{ $videoYoutube }}" data-titre-video="Présentation : {{ $mission->titre }}">Charger la vidéo YouTube</button>
+                <noscript><p><a href="https://www.youtube.com/watch?v={{ $videoYoutube }}" target="_blank" rel="noopener noreferrer">Voir la vidéo sur YouTube</a></p></noscript>
+            </div></div>
+        </article>
+    @endif
 
     <article class="panel">
         <h3>Informations pratiques</h3>

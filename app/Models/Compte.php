@@ -4,18 +4,44 @@ namespace App\Models;
 
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Compte extends Authenticatable implements MustVerifyEmail
 {
     use Notifiable;
 
+    public const STATUTS = [
+        'ACTIF' => 'Actif',
+        'EN_ATTENTE' => 'En attente',
+        'SUSPENDU' => 'Suspendu',
+        'REFUSE' => 'Refusé',
+    ];
+
+    // État de suppression logique, non proposé parmi les statuts modifiables.
+    public const STATUT_SUPPRIME = 'SUPPRIME';
+
+    public function estSupprime(): bool
+    {
+        return $this->statut === self::STATUT_SUPPRIME;
+    }
+
+    public function scopeNonSupprimes(Builder $query): Builder
+    {
+        return $query->where(fn ($q) => $q->whereNull('statut')->orWhere('statut', '<>', self::STATUT_SUPPRIME));
+    }
+
     protected $table = 'compte';
+
     protected $primaryKey = 'idcompte';
+
     public $timestamps = false;
+
     protected $rememberTokenName = null;
 
     protected $fillable = [
@@ -58,6 +84,16 @@ class Compte extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(Administrateur::class, 'idcompte', 'idcompte');
     }
 
+    public function validation(): HasOne
+    {
+        return $this->hasOne(ValidationCompte::class, 'idcompte', 'idcompte');
+    }
+
+    public function peutAdministrer(string $fonction): bool
+    {
+        return $this->statut === 'ACTIF' && ($this->administrateur()->first()?->autorise($fonction) ?? false);
+    }
+
     public function peutAcceder(string $espace): bool
     {
         if ($this->statut !== 'ACTIF') {
@@ -66,10 +102,18 @@ class Compte extends Authenticatable implements MustVerifyEmail
 
         return match ($espace) {
             'benevole' => $this->benevole()->exists(),
-            'association' => $this->associations()->exists(),
+            'association' => $this->associations()->where('statutverification', 'VERIFIEE')->exists(),
             'personnel' => $this->administrateur()->exists(),
             default => false,
         };
+    }
+
+    public function peutConsulterAttenteAssociation(): bool
+    {
+        // Une session d’attente donne uniquement accès au suivi, jamais à la gestion des missions.
+        return in_array($this->statut, ['ACTIF', 'EN_ATTENTE'], true)
+            && $this->associations()->where(fn ($q) => $q->whereNull('statutverification')
+                ->orWhere('statutverification', '<>', 'VERIFIEE'))->exists();
     }
 
     // ---- Histoire 10 : validation de l'adresse e-mail, branchée sur nos colonnes ----
@@ -81,7 +125,23 @@ class Compte extends Authenticatable implements MustVerifyEmail
 
     public function markEmailAsVerified()
     {
-        return $this->forceFill(['emailvalide' => true, 'statut' => 'ACTIF'])->save();
+        return DB::transaction(function () {
+            $compte = static::lockForUpdate()->findOrFail($this->idcompte);
+            if ($compte->estSupprime()) {
+                return false;
+            }
+            $validation = Schema::hasTable('validation_compte') ? $compte->validation()->first() : null;
+            $autorisee = ! $validation || in_array($validation->statut, ['APPROUVEE', 'NON_REQUISE'], true);
+            $compte->emailvalide = true;
+            // La confirmation de l'e-mail ne doit contourner ni la modération ni une suspension.
+            if ($compte->statut === 'EN_ATTENTE' && $autorisee) {
+                $compte->statut = 'ACTIF';
+            }
+            $resultat = $compte->save();
+            $this->setRawAttributes($compte->getAttributes(), true);
+
+            return $resultat;
+        });
     }
 
     public function sendEmailVerificationNotification()

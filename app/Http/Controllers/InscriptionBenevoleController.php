@@ -28,6 +28,11 @@ class InscriptionBenevoleController extends Controller
             'nom' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:254', 'unique:compte,emailconnexion'],
             'password' => ['required', 'string', 'min:12', 'max:4096', 'confirmed',
+                function ($attribute, $value, $fail) {
+                    if (strlen($value) > 72) {
+                        $fail('Le mot de passe ne doit pas dépasser 72 octets.');
+                    }
+                },
                 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'regex:/[^A-Za-z0-9]/'],
             'majeur' => ['accepted'],
             'conditions' => ['accepted'],
@@ -70,6 +75,8 @@ class InscriptionBenevoleController extends Controller
                 'diponible' => true,
             ]);
 
+            app(\App\Services\ValidationInscriptions::class)->enregistrer($compte, 'benevole');
+
             return $compte;
         });
 
@@ -85,8 +92,8 @@ class InscriptionBenevoleController extends Controller
         return view('auth.message', [
             'titre' => 'Vérifiez votre boîte mail',
             'texte' => 'Votre compte a été créé. Nous avons envoyé un lien de confirmation à '
-                . (session('email') ?? 'votre adresse e-mail')
-                . '. Cliquez dessus pour activer votre compte.',
+                .(session('email') ?? 'votre adresse e-mail')
+                .'. Confirmez votre adresse avec ce lien. Une validation par l’équipe Benevolt peut aussi être nécessaire avant la connexion.',
             'connexion' => false,
         ]);
     }
@@ -95,6 +102,7 @@ class InscriptionBenevoleController extends Controller
     public function verifier(string $id, string $hash): View
     {
         $compte = Compte::findOrFail($id);
+        abort_if($compte->estSupprime(), 404);
 
         abort_unless(hash_equals(sha1($compte->getEmailForVerification()), $hash), 403);
 
@@ -104,8 +112,10 @@ class InscriptionBenevoleController extends Controller
 
         return view('auth.message', [
             'titre' => 'Adresse e-mail confirmée',
-            'texte' => 'Merci ' . $compte->prenom . ', votre compte bénévole est maintenant actif. Vous pouvez vous connecter.',
-            'connexion' => true,
+            'texte' => $compte->statut === 'ACTIF'
+                ? 'Merci '.$compte->prenom.', votre compte bénévole est maintenant actif. Vous pouvez vous connecter.'
+                : 'Votre adresse e-mail est confirmée. Votre compte reste soumis à la décision de l’équipe Benevolt ; cette confirmation ne l’active pas à elle seule.',
+            'connexion' => $compte->statut === 'ACTIF',
         ]);
     }
 }

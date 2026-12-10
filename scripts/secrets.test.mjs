@@ -100,3 +100,34 @@ test('refuse un fichier age destiné à une clé privée au lieu d’un mot de p
         assert.throws(() => loadPasswordSecrets(file), /mot de passe est attendu/);
     } finally { cleanup(directory); }
 });
+
+const smtp = {
+    ...example, MAIL_MAILER: 'smtp', MAIL_HOST: 'smtp.gmail.com', MAIL_PORT: '587', MAIL_ENCRYPTION: 'tls',
+    MAIL_USERNAME: 'recette@gmail.com', MAIL_PASSWORD: 'abcdefghijklmnop',
+    MAIL_FROM_ADDRESS: 'recette@gmail.com', MAIL_FROM_NAME: 'Benevolt', MAIL_TEST_RECIPIENT: 'recette@gmail.com',
+};
+
+test('charge le SMTP de recette sans exposer de secret dans le fichier dotenv', () => {
+    const directory = temporaryDirectory();
+    try {
+        const env = developmentEnvironment(directory, smtp, {MAIL_URL:'ancien-dsn',MAIL_PASSWORD:'ancien'});
+        assert.equal(env.MAIL_MAILER, 'smtp');
+        assert.equal(env.MAIL_PASSWORD, smtp.MAIL_PASSWORD);
+        assert.equal(env.MAIL_TEST_RECIPIENT, smtp.MAIL_USERNAME);
+        assert.equal(env.MAIL_URL, '');
+    } finally { cleanup(directory); }
+});
+
+for (const [label, patch] of [
+    ['un autre destinataire', {MAIL_TEST_RECIPIENT:'autre@example.test'}],
+    ['un destinataire absent', {MAIL_TEST_RECIPIENT:''}],
+    ['un autre expéditeur', {MAIL_FROM_ADDRESS:'autre@gmail.com'}],
+    ['un serveur SMTP différent', {MAIL_HOST:'smtp.example.test'}],
+    ['un envoi sans TLS', {MAIL_ENCRYPTION:''}],
+    ['un port SMTP différent', {MAIL_PORT:'25'}],
+    ['un mot de passe principal au lieu du mot de passe d’application', {MAIL_PASSWORD:'MotDePasseHabituel!2026'}],
+    ['une URL de transport non contrôlée', {MAIL_URL:'smtp://exemple'}],
+    ['une injection dans le nom expéditeur', {MAIL_FROM_NAME:'Benevolt\r\nBcc: autre@example.test'}],
+]) {
+    test(`refuse pour le SMTP de recette : ${label}`, () => assert.throws(() => validateSecrets({...smtp,...patch})));
+}

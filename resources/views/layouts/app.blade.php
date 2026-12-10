@@ -7,6 +7,9 @@
 
         <title>@yield('title', 'Benevolt')</title>
         <link rel="stylesheet" type="text/css" href="{{ asset('css/app.css') }}"/>
+        <link rel="stylesheet" href="{{ asset('css/medias.css') }}">
+        <script src="{{ asset('js/medias.js') }}" defer></script>
+        @yield('styles')
     </head>
     <body>
         <header class="site-header">
@@ -21,7 +24,7 @@
                         @yield('nav-actions')
                     @else
                         @auth
-                            <a href="{{ route('dashboard') }}" class="btn btn-outline">Mon tableau de bord</a>
+                            @include('partials.compte-connecte')
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit" class="btn btn-primary">Déconnexion</button>

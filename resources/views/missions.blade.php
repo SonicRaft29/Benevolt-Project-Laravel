@@ -167,6 +167,7 @@
             @endphp
 
             <article class="mission-card panel">
+                <div class="identite-ligne mission-association"><x-image-identite :src="$mission->association?->logo_url" :nom="$mission->association?->nom ?? 'Association'" :alt="'Logo de '.($mission->association?->nom ?? 'l’association')" type="logo" /><span>{{ $mission->association?->nom }}</span></div>
                 <p class="mission-card-meta">
                     {{ $mission->modalitepresence === 'DISTANCE' ? 'À distance' : ($lieuMission?->ville ?? 'Ville non précisée') }}
                     @if ($distanceKm !== null)
