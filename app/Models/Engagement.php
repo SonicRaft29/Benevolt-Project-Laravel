@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Engagement extends Model
 {
     protected $table = 'engagement';
+
     protected $primaryKey = 'idengagement';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -35,5 +37,22 @@ class Engagement extends Model
     public function candidature(): HasOne
     {
         return $this->hasOne(Candidature::class, 'idengagement', 'idengagement');
+    }
+
+    public function participation(): HasOne
+    {
+        return $this->hasOne(Participation::class, 'idengagement', 'idengagement');
+    }
+
+    public function peutSeDesinscrire(): bool
+    {
+        return $this->inscription?->statut === 'CONFIRMEE' && ! $this->participation?->date_accomplie
+            && $this->offre?->creneau?->debut_creneau?->isFuture();
+    }
+
+    public function peutRetirerCandidature(): bool
+    {
+        return in_array($this->candidature?->statut, Candidature::STATUTS_RETIRABLES, true)
+            && ! $this->participation?->date_accomplie;
     }
 }

@@ -2,6 +2,10 @@
 
 @section('title', 'Benevolt - ' . $mission->titre)
 
+@section('styles')
+    <link rel="stylesheet" href="{{ asset('css/mission-detail.css') }}">
+@endsection
+
 @section('content')
 <div class="missions-page section">
 
@@ -82,105 +86,59 @@
         <p><strong>Fréquence :</strong> {{ $mission->frequence ?? 'Non précisée' }}</p>
     </article>
 
-    {{-- HISTOIRE 8 : choix de la localité, créneaux et places restantes --}}
-    <article class="panel" id="localites">
-
-        @if($mission->modalitepresence === 'DISTANCE')
-            <h3>Mission à distance</h3>
-            <p class="muted">Cette mission se réalise depuis chez vous.</p>
-        @else
-            <h3>Choisir une localité</h3>
-            <p>
-                @foreach($localites as $lieu)
-                    @php
-                        $dept = $lieu->departement ?: ($lieu->codepostal ? substr(trim($lieu->codepostal), 0, 2) : null);
-                    @endphp
-                    <a href="{{ route('missions.show', ['mission' => $mission->idmission, 'lieu' => $lieu->idlieu]) }}#localites"
-                       class="btn {{ (int) $lieuChoisi === (int) $lieu->idlieu ? 'btn-primary' : 'btn-outline' }}">
-                        {{ $lieu->ville }}@if($dept) ({{ $dept }})@endif
-                    </a>
-                @endforeach
-            </p>
-        @endif
-
-        @if($mission->modalitepresence === 'DISTANCE' || $lieuChoisi)
-
-            @if($mission->nature === 'PONCTUELLE')
-                <h4>Créneaux</h4>
-                <ul>
-                    @forelse($offresChoisies as $offre)
-                        @if($offre->creneau)
-                            @php $places = $offre->placesRestantes(); @endphp
-                            <li>
-                                Le {{ $offre->creneau->debut_creneau->format('d/m/Y') }}
-                                de {{ $offre->creneau->debut_creneau->format('H\hi') }}
-                                à {{ $offre->creneau->fin_creneau->format('H\hi') }}
-                                —
-                                @if($offre->creneau->fin_creneau->isPast())
-                                    <span class="muted">Créneau terminé</span>
-                                @elseif($places === null)
-                                    <strong>Places illimitées</strong>
-                                @elseif($places === 0)
-                                    <strong>Complet</strong>
-                                @else
-                                    <strong>{{ $places }} {{ $places > 1 ? 'places restantes' : 'place restante' }}</strong>
-                                @endif
-
-                                @if($mission->inscriptiondirecte && ! $offre->creneau->fin_creneau->isPast() && $places !== 0)
-                                    @if(in_array($offre->idoffremission, $offresInscrit))
-                                        <span class="mission-tag">Vous êtes inscrit(e)</span>
-                                    @elseif($benevole)
-                                        <form method="POST" action="{{ route('missions.inscrire', $mission->idmission) }}" style="display:inline">
-                                            @csrf
-                                            <input type="hidden" name="offre" value="{{ $offre->idoffremission }}">
-                                            @if($lieuChoisi)<input type="hidden" name="lieu" value="{{ $lieuChoisi }}">@endif
-                                            <button type="submit" class="btn btn-primary">M’inscrire</button>
-                                        </form>
-                                    @else
-                                        <a class="btn btn-outline" href="{{ route('login') }}">Me connecter pour m’inscrire</a>
-                                    @endif
-                                @endif
-                            </li>
-                        @endif
-                    @empty
-                        <li class="muted">Aucun créneau pour cette localité.</li>
-                    @endforelse
-                </ul>
-            @else
-                <h4>Mission régulière</h4>
-                <p class="muted">
-                    Pas de créneau précis : cette mission se déroule
-                    {{ $mission->frequence ? 'selon la fréquence suivante : ' . $mission->frequence : 'sur la durée indiquée' }}.
-                </p>
-                @php $places = $offresChoisies->first()?->placesRestantes(); @endphp
-                @if($places !== null)
-                    <p><strong>{{ $places }} {{ $places > 1 ? 'places restantes' : 'place restante' }}</strong></p>
-                @endif
-            @endif
-
-        @else
-            <p class="muted">Sélectionnez une localité pour afficher les créneaux disponibles.</p>
-        @endif
-
-    </article>
+    @include('partials.mission-lieux')
 
     @unless($mission->inscriptiondirecte)
         <article class="panel" id="engagement">
             <h3>Proposer mon aide</h3>
+            @foreach ($engagementsCandidats as $engagement)
+                @if ($offresChoisies->contains('idoffremission', $engagement->idoffremission))
+                    @if ($engagement->offre?->creneau)<p>@include('partials.date-creneau', ['creneau' => $engagement->offre->creneau])</p>@endif
+                    @include('partials.actions-engagement', ['retour' => 'mission'])
+                    @if ($engagement->candidature?->idconversation)<p><a class="btn btn-outline" href="{{ route('benevole.engagements.conversation', $engagement) }}">Voir la conversation</a></p>@endif
+                @endif
+            @endforeach
             @if($dejaCandidat)
                 <p class="muted">Vous avez déjà proposé votre aide pour cette mission. L’association vous répondra par message.</p>
+            @elseif ($mission->modalitepresence === 'PRESENTIEL' && ! $lieuChoisi)
+                <p class="muted">Choisissez d’abord un lieu pour proposer votre aide.</p>
+                <a class="btn btn-outline" href="#localites">Choisir un lieu</a>
+            @elseif ($offresChoisies->isEmpty())
+                <p class="muted">Aucune offre n’est encore disponible pour proposer votre aide.</p>
             @elseif($benevole)
                 <p class="muted">Présentez-vous en quelques mots : votre message sera transmis à {{ $mission->association->nom }}.</p>
                 <form method="POST" action="{{ route('missions.candidater', $mission->idmission) }}">
                     @csrf
                     @if($lieuChoisi)<input type="hidden" name="lieu" value="{{ $lieuChoisi }}">@endif
+                    @php
+                        $offresCandidatables = $offresChoisies->filter(fn ($o) => ! in_array($o->idoffremission, $offresCandidate) && ! $o->creneau?->fin_creneau->isPast());
+                    @endphp
+                    @if ($offresCandidatables->count() === 1)
+                        <input type="hidden" name="offre" value="{{ $offresCandidatables->first()->idoffremission }}">
+                    @elseif ($offresCandidatables->isNotEmpty())
+                        <div class="field mission-candidature-choix">
+                            <label for="offre-candidature">Créneau souhaité</label>
+                            <select name="offre" id="offre-candidature" required>
+                                <option value="">Choisir un créneau</option>
+                                @foreach ($offresCandidatables as $offre)
+                                    <option value="{{ $offre->idoffremission }}" @selected((int) old('offre') === (int) $offre->idoffremission)>
+                                        @if ($offre->creneau) @include('partials.date-creneau', ['creneau' => $offre->creneau]) @else {{ $offre->lieu?->ville }} @endif
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
                     <div class="field">
                         <label for="message">Votre message</label>
                         <textarea id="message" name="message" rows="5" maxlength="2000" required
                             @error('message') aria-invalid="true" aria-describedby="message-erreur" @enderror>{{ old('message') }}</textarea>
                         @error('message')<p id="message-erreur" class="field-error" role="alert">{{ $message }}</p>@enderror
                     </div>
-                    <button type="submit" class="btn btn-primary">Envoyer mon message</button>
+                    @if ($offresCandidatables->isNotEmpty())
+                        <button type="submit" class="btn btn-primary">Envoyer mon message</button>
+                    @else
+                        <p class="muted">Aucun créneau ouvert ne permet actuellement de proposer votre aide.</p>
+                    @endif
                 </form>
             @else
                 <p class="muted">Connectez-vous avec votre compte bénévole pour écrire à l’association.</p>

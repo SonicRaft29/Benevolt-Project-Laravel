@@ -89,6 +89,7 @@
                     </a>
                     @endif
                     <a href="{{ route('missions.edit', $mission) }}" class="btn btn-outline">Modifier</a>
+                    <a href="{{ route('association.benevoles.index', ['association' => $mission->idassociation, 'mission' => $mission->idmission]) }}" class="btn btn-outline">Bénévoles suggérés</a>
                     @if(in_array($mission->statut,['BROUILLON','ARCHIVEE']))
                         <form method="POST" action="{{ route('missions.soumettre',$mission) }}">@csrf<button class="btn btn-outline">{{ $mission->statut === 'ARCHIVEE' ? 'Réactiver et soumettre' : 'Soumettre' }}</button></form>
                     @elseif(in_array($mission->statut,\App\Models\Mission::STATUTS_ACTIFS))

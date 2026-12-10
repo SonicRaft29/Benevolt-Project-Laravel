@@ -24,9 +24,10 @@ class TableauDeBordController extends Controller
         abort(403, 'Votre compte ne dispose pas d’un accès actif à cet espace.');
     }
 
-    public function benevole(Request $request): View
+    public function benevole(Request $request, \App\Services\CompletionProfil $completion): View
     {
-        return view('dashboard.benevole', ['compte' => $request->user()]);
+        return view('dashboard.benevole', ['compte' => $request->user(),
+            'completion' => $completion->calculer($request->user()->benevole)]);
     }
 
     public function association(Request $request): View

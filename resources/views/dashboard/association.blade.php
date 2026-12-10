@@ -29,6 +29,8 @@
 
                     <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem;">
                         @if ($peutCreerMission)
+                            <a class="btn btn-outline" href="{{ route('association.engagements', $association) }}">Suivi des engagements</a>
+                            <a class="btn btn-outline" href="{{ route('association.benevoles.index', $association) }}">Trouver des bénévoles</a>
                             <a class="btn btn-primary"
                                href="{{ route('missions.create', ['association' => $association->idassociation]) }}">
                                 Créer une mission

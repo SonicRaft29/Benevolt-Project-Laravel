@@ -9,10 +9,8 @@ use App\Models\MediaAssociation;
 use App\Models\Mission;
 use App\Models\OffreMission;
 use App\Support\ImagePublique;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\Support\SchemaAdministration;
@@ -28,14 +26,6 @@ class AffichageMediasTest extends TestCase
         SchemaAdministration::creer();
         Storage::fake('public');
         Notification::fake();
-        foreach (['disponibilite', 'preferer_domaine', 'preferer_activite'] as $table) {
-            Schema::create($table, function (Blueprint $t) {
-                $t->integer('idbenevole');
-                foreach (['periode', 'jours', 'codedomaine', 'codeactivite'] as $champ) {
-                    $t->string($champ)->nullable();
-                }
-            });
-        }
     }
 
     private function compte(): Compte

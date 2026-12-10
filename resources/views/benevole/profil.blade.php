@@ -8,6 +8,9 @@
         <h1 id="profil-titre">Compléter mon profil</h1>
         <p class="muted">Plus votre profil est complet, plus les associations vous trouvent facilement.</p>
 
+        @include('partials.completion-profil')
+        <p class="profil-visibilite" role="status">{{ $benevole->diponible ? 'Votre profil est visible des associations vérifiées.' : 'Vous êtes indisponible : votre profil est masqué dans la communauté et les suggestions.' }}</p>
+
         @if (session('status'))
             <p class="auth-status" role="status">{{ session('status') }}</p>
         @endif
@@ -38,6 +41,10 @@
                         <label for="photo">Photo (JPEG ou PNG, 2 Mo maximum)</label>
                         <input id="photo" name="photo" type="file" accept="image/jpeg,image/png">
                         @error('photo')<p class="field-error">{{ $message }}</p>@enderror
+                        @if ($benevole->photo)
+                            <label><input type="checkbox" name="supprimer_photo" value="1" @checked(old('supprimer_photo'))> Retirer ma photo actuelle</label>
+                            <p class="muted">Si vous choisissez une nouvelle photo, elle remplacera l’ancienne.</p>
+                        @endif
                     </div>
                 </div>
 
@@ -54,10 +61,15 @@
                            aria-describedby="adresse-aide" aria-controls="adresse-suggestions">
                     <ul id="adresse-suggestions" class="profil-suggestions" role="listbox" hidden></ul>
                     <p id="adresse-aide" class="muted">
-                        Nous ne conservons que votre ville et votre code postal, pour vous proposer des missions près de chez vous.
+                        La rue et les coordonnées précises restent privées. Seule votre commune apparaît dans la communauté.
                     </p>
                 </div>
 
+                <div class="field">
+                    <label for="rue">Numéro et rue</label>
+                    <input id="rue" name="rue" type="text" autocomplete="address-line1" maxlength="255" value="{{ old('rue', $lieu->rue ?? '') }}">
+                    @error('rue')<p class="field-error">{{ $message }}</p>@enderror
+                </div>
                 <div class="profil-ligne">
                     <div class="field">
                         <label for="ville">Ville</label>
@@ -96,7 +108,7 @@
             <div class="panel profil-bloc">
                 <h2>Mes envies de bénévolat</h2>
 
-                <fieldset class="profil-choix">
+                <fieldset class="profil-choix" id="domaines">
                     <legend>Les domaines qui m'intéressent</legend>
                     @foreach ($domaines as $domaine)
                         <label>
@@ -107,7 +119,7 @@
                     @endforeach
                 </fieldset>
 
-                <fieldset class="profil-choix">
+                <fieldset class="profil-choix" id="activites">
                     <legend>Les activités que j'aimerais faire</legend>
                     @foreach ($activites as $activite)
                         <label>
@@ -120,7 +132,7 @@
             </div>
 
             {{-- Disponibilités --}}
-            <div class="panel profil-bloc">
+            <div class="panel profil-bloc" id="disponibilites">
                 <h2>Mes disponibilités</h2>
 
                 <table class="profil-dispos">
@@ -164,64 +176,6 @@
         </form>
     </section>
 
-    <script>
-        // Suggestion d'adresse avec l'API de géocodage de l'IGN (ex-API Adresse)
-        (function () {
-            const champ = document.getElementById('recherche-adresse');
-            const liste = document.getElementById('adresse-suggestions');
-            let minuteur;
+    <script src="{{ asset('js/profil.js') }}" defer></script>
 
-            champ.addEventListener('input', function () {
-                clearTimeout(minuteur);
-                const texte = champ.value.trim();
-                if (texte.length < 3) {
-                    liste.hidden = true;
-                    return;
-                }
-
-                minuteur = setTimeout(async function () {
-                    try {
-                        const reponse = await fetch('https://data.geopf.fr/geocodage/search?limit=5&q=' + encodeURIComponent(texte));
-                        const donnees = await reponse.json();
-                        liste.innerHTML = '';
-
-                        (donnees.features || []).forEach(function (resultat) {
-                            const p = resultat.properties;
-                            const item = document.createElement('li');
-                            item.textContent = p.label;
-                            item.setAttribute('role', 'option');
-                            item.tabIndex = 0;
-
-                            const choisir = function () {
-                                document.getElementById('ville').value = p.city;
-                                document.getElementById('codepostal').value = p.postcode;
-                                document.getElementById('longitude').value = resultat.geometry.coordinates[0];
-                                document.getElementById('latitude').value = resultat.geometry.coordinates[1];
-                                champ.value = p.label;
-                                liste.hidden = true;
-                            };
-                            item.addEventListener('click', choisir);
-                            item.addEventListener('keydown', function (e) {
-                                if (e.key === 'Enter') { e.preventDefault(); choisir(); }
-                            });
-                            liste.appendChild(item);
-                        });
-
-                        liste.hidden = liste.children.length === 0;
-                    } catch (erreur) {
-                        // API injoignable : on peut toujours saisir la ville et le code postal à la main
-                        liste.hidden = true;
-                    }
-                }, 300);
-            });
-
-            // Si la ville est modifiée à la main, les anciennes coordonnées ne correspondent plus
-            ['ville', 'codepostal'].forEach(function (id) {
-                document.getElementById(id).addEventListener('input', function () {
-                    document.getElementById('latitude').value = '';
-                    document.getElementById('longitude').value = '';
-                });
-            });
-        })();
-    </script>
 @endsection

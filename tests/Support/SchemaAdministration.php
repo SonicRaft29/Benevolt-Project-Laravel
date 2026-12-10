@@ -37,6 +37,8 @@ class SchemaAdministration
             $t->string('ville')->nullable();
             $t->string('codepostal')->nullable();
             $t->string('rue')->nullable();
+            $t->string('departement')->nullable();
+            $t->boolean('adresse_benevole_privee')->default(false);
             $t->decimal('latitude', 9, 6)->nullable();
             $t->decimal('longitude', 9, 6)->nullable();
         });
@@ -153,6 +155,13 @@ class SchemaAdministration
             $t->integer('idoffremission');
             $t->timestamp('date_creation');
         });
+        Schema::create('participation', function (Blueprint $t) {
+            $t->increments('idparticipation');
+            $t->integer('idengagement')->unique();
+            $t->timestamp('debuteffectif')->nullable();
+            $t->timestamp('date_validation')->nullable();
+            $t->timestamp('date_accomplie')->nullable();
+        });
         Schema::create('candidature', function (Blueprint $t) {
             $t->integer('idengagement')->primary();
             $t->integer('idconversation')->nullable();
@@ -164,7 +173,9 @@ class SchemaAdministration
         });
 
         SchemaMedias::creer();
+        SchemaProfil::creer();
         (require base_path('database/migrations/2026_12_09_000001_create_administration_tables.php'))->up();
+        (require base_path('database/migrations/2026_12_10_000005_create_evenements_engagement.php'))->up();
         DB::table('domaine')->insert(['codedomaine' => 'SOLIDARITE', 'libelle' => 'Solidarité']);
         foreach (['DECOUVERTE' => 3, 'BASIQUE' => 3, 'CONFORT' => 9] as $code => $max) {
             DB::table('formule')->insert(['codeformule' => $code, 'nb_annonce_max' => $max]);

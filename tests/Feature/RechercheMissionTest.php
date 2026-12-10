@@ -34,6 +34,7 @@ class RechercheMissionTest extends TestCase
             $table->string('nom');
         });
         Schema::create('lieu', function (Blueprint $table) {
+            $table->boolean('adresse_benevole_privee')->default(false);
             $table->increments('idlieu');
             $table->string('ville');
             $table->string('codepostal');

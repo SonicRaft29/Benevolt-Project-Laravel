@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Conversation extends Model
 {
     protected $table = 'conversation';
+
     protected $primaryKey = 'idconversation';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -18,6 +20,9 @@ class Conversation extends Model
         'idbenevole',
         'idassociation',
         'date_ouverture',
+        'date_fermeture',
+        'motif_fermeture',
+        'motifarchivage',
         'archivee',
         'archivee2',
     ];

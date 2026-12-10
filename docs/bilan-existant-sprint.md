@@ -2,7 +2,7 @@
 
 Analyse réalisée le 9 décembre 2026 à partir du sujet **SAE3.01 - Sujet 5 - Benevolt**, des routes, contrôleurs, modèles, vues, scripts et tests du dépôt. Le point de départ est `main` au commit `e8d0319`. Les corrections de la branche `codex/admin-validation-quotas` sont prises en compte séparément ci-dessous.
 
-Il s’agit d’une revue du code et des règles du sujet, accompagnée de tests locaux. La base partagée, le serveur de déploiement, les réglages réels des prestataires et le board Azure DevOps n’ont pas été audités. Une table présente dans le MCD ou dans un export SQL ne prouve pas qu’une fonctionnalité correspondante est développée dans l’application.
+Il s’agit d’une revue du code et des règles du sujet, accompagnée de tests locaux. Depuis cette rédaction, des contrôles ciblés du schéma PostgreSQL partagé et des recettes annulées par transaction ont été réalisés pour les profils, les lieux et les retraits. Ce n’est pas un audit complet de cette base, du serveur de déploiement, des prestataires ou du board Azure DevOps. Une table présente dans le MCD ou dans un export SQL ne prouve pas qu’une fonctionnalité correspondante est développée dans l’application.
 
 ## 1. Ce qui fonctionne et ce qui a été corrigé
 
@@ -15,10 +15,10 @@ Il s’agit d’une revue du code et des règles du sujet, accompagnée de tests
 | Missions associatives | Formulaire régulier/ponctuel, créneaux et activités. Quotas 3/3/9, verrou transactionnel et contrôle de la formule ajoutés. Publication immédiate retirée. Brouillon, archivage, soumission et réactivation disponibles. |
 | Modération d’annonces | Dossiers et décisions ajoutés pour Diffusion ; avis juridique préalable des annonces sensibles ; une seule demande de correction ; retours visibles dans « Mes missions ». |
 | Administration | Tableau de bord, bénévoles, associations, annonces, avis juridiques, abonnements, personnel, réglages et historique. Accès directs et écritures protégés par service. |
-| Engagements | Inscription directe avec contrôle de capacité et candidature avec création d’une conversation présentes. Le reste du suivi métier est incomplet. |
+| Engagements | Inscription directe, contrôle de capacité par offre, désinscription avant le début, retrait de candidature et lecture de son historique disponibles. Le cycle complet des échanges et de participation reste incomplet. |
 | Configuration | Identifiants PostgreSQL chiffrés, déchiffrement en mémoire, lancement par `npm start`, installation par `npm run setup`, commande Artisan avec configuration chiffrée. |
 
-À la rédaction initiale, les nouveaux développements étaient testés mais non activés sur PostgreSQL. Après accord du responsable, la migration a été appliquée et sept comptes de démonstration ont été créés, puis associés aux alias de la boîte Gmail de recette. Le [guide d’administration](administration.md) décrit la procédure pour les autres environnements. L’envoi SMTP réel reste conditionné à la fourniture du mot de passe d’application Google.
+À la rédaction initiale, les nouveaux développements étaient testés mais non activés sur PostgreSQL. Après accord du responsable, la migration a été appliquée et sept comptes de démonstration ont été créés. Les comptes de la base partagée contrôlés ensuite utilisent les adresses `demo.*@benevolt.example` ; le paramétrage Gmail n’a pas abouti. Le [guide d’administration](administration.md) décrit la procédure pour les autres environnements. L’envoi réel reste conditionné au paramétrage d’un prestataire.
 
 ## 2. Écarts à traiter en priorité
 
@@ -46,17 +46,17 @@ Il s’agit d’une revue du code et des règles du sujet, accompagnée de tests
 
 **Sujet :** pages 8-9 : chaque couple lieu/créneau est une offre distincte ; le bénévole doit choisir l’offre qui lui correspond.
 
-**Constat :** [le détail de mission](../resources/views/mission-detail.blade.php) transmet le lieu choisi, mais `candidater` dans [EngagementController](../app/Http/Controllers/EngagementController.php) sélectionne la première offre de la mission. Le lieu choisi n’est ni validé ni utilisé pour sélectionner cette offre.
+**Correction réalisée :** [le détail de mission](../resources/views/mission-detail.blade.php) transmet l’offre sélectionnée. `candidater` contrôle son appartenance à la mission et sa cohérence avec le lieu et le créneau. Un choix ambigu ou étranger est refusé. Les tests de l’US 8 couvrent les lieux distincts et les doublons par offre ; voir [le guide](choix-lieu-mission.md).
 
-**À faire :** transmettre un identifiant `idoffremission`, contrôler son appartenance à la mission et sa cohérence avec le lieu/créneau choisi, puis enregistrer l’engagement sur cette offre. Refuser les identifiants d’une autre mission. Tester une annonce avec deux lieux et plusieurs créneaux.
+**Limite restante :** le choix correct d’une offre ne réalise pas l’instruction d’une candidature sensible.
 
 ### P1 - Cycle de vie des candidatures et messagerie incomplets
 
 **Sujet :** pages 9-10, 15-16 et 23-24 : réponse, archive, participation, réalisation, délai Découverte, échanges et suivi nominatif.
 
-**Constat :** les modèles de conversation et de message existent, mais [les routes](../routes/web.php) n’offrent pas de messagerie de lecture/réponse, ni de transitions complètes de candidature. `candidater` utilise `EN_COURS` et `A_VERIFIER` sans réaliser les étapes décrites dans le sujet. Le tableau de bord bénévole ne montre pas les mises en relation.
+**Constat actualisé :** « Mes engagements » liste les inscriptions et candidatures du bénévole et permet de lire sa conversation. Le retrait archive la candidature et la conversation avec un motif, sans supprimer les messages. Le suivi associatif affiche les retraits transmis à la structure. Il n’y a pas encore de messagerie de réponse complète ni de transitions complètes de participation. `candidater` utilise `EN_COURS` et `A_VERIFIER` sans réaliser l’instruction prévue pour les missions sensibles.
 
-**À faire :** définir les transitions autorisées et centraliser leur exécution ; construire les écrans de messagerie des deux espaces ; contrôler les participants à chaque lecture et écriture. Ajouter archive motivée, retrait, réponse, validation de participation à J+15, mission accomplie et attestation. Les coordonnées ne doivent pas apparaître publiquement. Mettre les statuts et libellés de l’interface en cohérence avec ce cycle.
+**À faire :** compléter les transitions autorisées ; construire la réponse aux messages dans les deux espaces et contrôler leurs participants. Ajouter la validation de participation à J+15, la mission accomplie, l’attestation et les règles de délai Découverte. Les coordonnées ne doivent pas apparaître publiquement. Le retrait sécurisé est décrit dans [son guide](retraits-engagements.md).
 
 ### P1 - Automatisations et délais non exécutés
 
@@ -66,13 +66,13 @@ Il s’agit d’une revue du code et des règles du sujet, accompagnée de tests
 
 **À faire :** ajouter des commandes idempotentes, un planificateur et une file de tâches ; calculer chaque date à partir de l’événement prévu par le sujet ; éviter les doubles envois et tracer les relances. Couvrir les changements de jour, les délais, les reprises et la distinction jours calendaires/jours ouvrés. Définir aussi le calendrier des jours fériés : les deux jours de Diffusion sont actuellement comptés hors week-end uniquement.
 
-### P1 - Désinscription absente
+### Désinscription — correction réalisée
 
 **Sujet :** pages 9 et 23 : désinscription avant la mission et libération de la place.
 
-**Constat :** l’inscription directe contrôle la capacité, mais aucun endpoint de désinscription n’apparaît dans les routes. La présence d’un modèle `Inscription` ne suffit pas à réaliser cette action.
+**Correction :** le bénévole propriétaire peut annuler une inscription confirmée strictement avant le début du créneau, depuis la mission ou « Mes engagements ». L’offre est verrouillée comme lors de l’inscription ; le statut et la date d’annulation sont enregistrés ensemble, l’historique est conservé et le compteur libère la place. Une action répétée ne crée pas de doublon. Une participation accomplie ne peut pas être retirée.
 
-**À faire :** proposer l’annulation par le bénévole propriétaire de l’engagement, avant la limite définie dans le sujet ; verrouiller l’offre pendant la transition, conserver l’historique et prévenir l’association. Tester l’annulation à la limite du délai et le retour d’une place disponible.
+**Vérification :** tests aux limites du délai, droits, historique, places, panne de notification et contraintes PostgreSQL. Le suivi est visible aux responsables associatifs et au référent de l’annonce. Le mail est prévu après validation de la transaction ; sa livraison réelle dépend encore du prestataire. Voir [le guide et les limites](retraits-engagements.md).
 
 ### P1 - Vérification RNA/SIREN et connexion sociale manquantes
 
@@ -128,23 +128,23 @@ Il s’agit d’une revue du code et des règles du sujet, accompagnée de tests
 
 **Sujet :** pages 5-6 : complétion, indisponibilité, suggestions et mises en relation.
 
-**Constat :** le formulaire de profil est développé, mais le tableau de bord reste composé de liens vers le compte, la recherche et le profil. Le taux de complétion, les suggestions personnalisées, les alertes et le suivi des mises en relation ne sont pas calculés. Aucun parcours associatif de recherche de bénévoles n’est disponible pour vérifier le masquage des indisponibles.
+**Mise à jour US 14 :** le profil et le tableau de bord affichent maintenant la complétion et les rubriques manquantes. La communauté associative et les suggestions par mission sont disponibles ; les indisponibles et les comptes inactifs en sont exclus, y compris par URL directe. Voir [le parcours et la recette](profil-benevole.md).
 
-**À faire :** définir les champs qui comptent dans la complétion ; construire les indicateurs et suggestions ; appliquer l’indisponibilité dans toutes les futures recherches et prises de contact. Ajouter les plafonds de contacts quotidiens par formule et le bandeau « nouveau bénévole ».
+**À faire :** les suggestions de missions dans le tableau de bord bénévole, les alertes et le suivi des mises en relation restent à développer. Le parcours de prise de contact associative devra appliquer les plafonds quotidiens par formule et les contrôles d’indisponibilité. Les favoris et les filtres d’âge/distance de la communauté restent des fonctionnalités de recrutement distinctes.
 
 ### P2 - Localisation du bénévole et cohérence des données
 
-**Constat :** `trouverOuCreerLieu` dans [ProfilBenevoleController](../app/Http/Controllers/ProfilBenevoleController.php) réutilise le premier lieu de même ville/code postal sans vérifier que sa rue est vide ou que ses coordonnées sont suffisamment arrondies. Le commentaire promet donc une précision limitée que la réutilisation ne garantit pas. Les suppressions de photos sont effectuées pendant une transaction SQL alors que le système de fichiers ne participe pas à son rollback.
+**Corrigé dans l’US 14 :** le profil enregistre une adresse complète dans un lieu privé distinct. Il ne réutilise plus une adresse de structure par simple correspondance de commune. Les lieux privés sont exclus des sélecteurs publics. La suppression de l’ancienne photo intervient après commit et la nouvelle est nettoyée en cas d’échec SQL.
 
-**À faire :** distinguer un lieu de commune d’une adresse de structure ou de mission ; imposer la règle de précision aux lieux réutilisés ; déplacer les suppressions de fichiers après commit et tester les échecs. Ne pas réécrire en masse les lieux existants, qui peuvent être partagés.
+**Déploiement :** appliquer la migration de protection des lieux décrite dans [le guide du profil](profil-benevole.md). Les rattachements historiques ne sont pas réécrits en masse ; ils sont remplacés par un lieu privé lors du prochain enregistrement par leur propriétaire.
 
 ### P2 - Créneaux, activités et modification d’annonces à enrichir
 
 **Sujet :** pages 4, 9 et 13-15 : plusieurs activités, plusieurs lieux et créneaux.
 
-**Constat :** la création gère plusieurs activités et plusieurs créneaux pour l’inscription directe, mais un seul lieu. Les activités ne sont pas obligatoires alors que le sujet caractérise une mission par un ou plusieurs types. Le formulaire de modification protège les inscriptions en conservant nature, lieux et créneaux, mais ne couvre donc pas une édition complète.
+**Mise à jour US 8 :** la création accepte désormais plusieurs lieux et demande un calendrier pour toute mission ponctuelle. Chaque couple lieu–créneau possède sa propre offre et sa capacité. Le visiteur choisit un lieu identifié par son adresse et ne voit que son calendrier ; les compteurs, annulations, états complets et candidatures sont cohérents avec ce choix. Voir [le parcours et la recette](choix-lieu-mission.md).
 
-**À faire :** proposer la création d’offres lieu/créneau explicites, rendre au moins une activité obligatoire à la soumission et valider les chevauchements/horaires utiles. Prévoir une édition des créneaux avec traitement des inscrits et notifications, plutôt que modifier silencieusement les conditions d’un engagement. Le caractère sensible et les justificatifs doivent suivre le même circuit de revalidation.
+**À faire :** rendre au moins une activité obligatoire à la soumission et préciser la politique de chevauchement des créneaux. Le formulaire de modification protège toujours les inscriptions en conservant nature, lieux et créneaux : une édition complète devra traiter les inscrits et les notifications. Le caractère sensible et les justificatifs doivent suivre le même circuit de revalidation. L’incompatibilité des anciens statuts de modération PostgreSQL avec le code reste à corriger séparément.
 
 ### P2 - Fonctionnalités associatives, aide et statistiques restantes
 

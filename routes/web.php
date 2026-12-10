@@ -63,6 +63,12 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:20,1')->name('missions.candidater');
 
     // Profil du bénévole
+    Route::middleware(VerifierAccesEspace::class.':benevole')->group(function () {
+        Route::get('/espace-benevole/engagements', [\App\Http\Controllers\EngagementsBenevoleController::class, 'index'])->name('benevole.engagements');
+        Route::post('/espace-benevole/engagements/{engagement}/desinscription', [\App\Http\Controllers\EngagementsBenevoleController::class, 'desinscrire'])->middleware('throttle:20,1')->name('benevole.engagements.desinscrire');
+        Route::post('/espace-benevole/engagements/{engagement}/retrait', [\App\Http\Controllers\EngagementsBenevoleController::class, 'retirerCandidature'])->middleware('throttle:20,1')->name('benevole.engagements.retirer');
+        Route::get('/espace-benevole/engagements/{engagement}/conversation', [\App\Http\Controllers\EngagementsBenevoleController::class, 'conversation'])->name('benevole.engagements.conversation');
+    });
     Route::get('/espace-benevole/profil', [ProfilBenevoleController::class, 'edit'])
         ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.profil');
     Route::put('/espace-benevole/profil', [ProfilBenevoleController::class, 'update'])
@@ -80,6 +86,12 @@ Route::get('/', function () {
 });
 
 require __DIR__.'/admin.php';
+
+Route::middleware(['auth', VerifierAccesEspace::class.':association'])->group(function () {
+    Route::get('/associations/{association}/suivi-engagements', \App\Http\Controllers\SuiviEngagementsAssociationController::class)->name('association.engagements');
+    Route::get('/associations/{association}/benevoles', [\App\Http\Controllers\CommunauteBenevoleController::class, 'index'])->name('association.benevoles.index');
+    Route::get('/associations/{association}/benevoles/{benevole}', [\App\Http\Controllers\CommunauteBenevoleController::class, 'show'])->name('association.benevoles.show');
+});
 
 Route::get('/medias/images/{chemin}', \App\Http\Controllers\ImagePubliqueController::class)
     ->where('chemin', '.+')->name('medias.image');

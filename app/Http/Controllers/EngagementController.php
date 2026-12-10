@@ -28,6 +28,7 @@ class EngagementController extends Controller
     {
         $donnees = $request->validate([
             'offre' => ['required', 'integer'],
+            'lieu' => ['nullable', 'integer', 'min:1'],
         ], [
             'offre.required' => 'Veuillez choisir un créneau.',
             'offre.integer' => 'Créneau invalide.',
@@ -42,20 +43,27 @@ class EngagementController extends Controller
             ]);
         }
 
-        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole) {
+        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $request) {
             // Verrou sur l'offre : deux inscriptions simultanées ne peuvent pas dépasser la capacité.
             $offre = OffreMission::with('creneau')
                 ->where('idoffremission', $donnees['offre'])
-                ->where('idmission', $mission->idmission)
+                ->duCalendrier($mission)
                 ->lockForUpdate()
                 ->first();
 
             if (! $offre || ! $offre->creneau) {
                 return 'Ce créneau n’existe pas pour cette mission.';
             }
+            if ($mission->modalitepresence === 'PRESENTIEL' && isset($donnees['lieu']) && (int) $donnees['lieu'] !== (int) $offre->idlieu) {
+                return 'Ce créneau ne correspond pas au lieu sélectionné.';
+            }
+            $request->merge(['lieu' => $mission->modalitepresence === 'PRESENTIEL' ? $offre->idlieu : null]);
 
             if ($offre->creneau->fin_creneau->isPast()) {
                 return 'Ce créneau est terminé.';
+            }
+            if (! $offre->creneau->debut_creneau->isFuture()) {
+                return 'Ce créneau a déjà commencé. Les inscriptions sont closes.';
             }
 
             $actifs = Engagement::where('idoffremission', $offre->idoffremission)
@@ -63,6 +71,9 @@ class EngagementController extends Controller
 
             if ((clone $actifs)->where('idbenevole', $benevole->idbenevole)->exists()) {
                 return 'Vous êtes déjà inscrit(e) sur ce créneau.';
+            }
+            if ($offre->capacite === null) {
+                return 'Le nombre de places de ce créneau n’est pas encore précisé par l’association.';
             }
 
             if ($offre->capacite !== null && (clone $actifs)->count() >= $offre->capacite) {
@@ -99,6 +110,8 @@ class EngagementController extends Controller
     {
         $donnees = $request->validate([
             'message' => ['required', 'string', 'max:2000'],
+            'lieu' => ['nullable', 'integer', 'min:1'],
+            'offre' => ['nullable', 'integer', 'min:1'],
         ], [
             'message.required' => 'Écrivez un message à l’association pour proposer votre aide.',
             'message.max' => 'Votre message ne doit pas dépasser 2000 caractères.',
@@ -115,23 +128,31 @@ class EngagementController extends Controller
 
         $compte = $request->user();
 
-        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $compte) {
-            $offre = OffreMission::where('idmission', $mission->idmission)
-                ->orderBy('idoffremission')
-                ->lockForUpdate()
-                ->first();
+        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $compte, $request) {
+            $offres = OffreMission::duCalendrier($mission)->with('creneau')
+                ->when(isset($donnees['offre']), fn ($q) => $q->whereKey($donnees['offre']))
+                ->when($mission->modalitepresence === 'PRESENTIEL' && isset($donnees['lieu']), fn ($q) => $q->where('idlieu', $donnees['lieu']))
+                ->orderBy('idoffremission')->limit(2)->lockForUpdate()->get();
 
-            if (! $offre) {
-                return 'Cette mission n’accepte pas encore de candidatures.';
+            if ($offres->isEmpty()) {
+                return 'Aucune offre ne correspond à ce lieu et à ce créneau pour cette mission.';
             }
+            if ($offres->count() !== 1) {
+                return 'Choisissez un lieu et, pour une mission ponctuelle, un créneau avant de proposer votre aide.';
+            }
+            $offre = $offres->first();
+            if ($offre->creneau?->fin_creneau->isPast()) {
+                return 'Ce créneau est terminé.';
+            }
+            $request->merge(['lieu' => $mission->modalitepresence === 'PRESENTIEL' ? $offre->idlieu : null]);
 
             $dejaCandidat = Engagement::where('idbenevole', $benevole->idbenevole)
-                ->whereHas('offre', fn ($q) => $q->where('idmission', $mission->idmission))
+                ->where('idoffremission', $offre->idoffremission)
                 ->whereHas('candidature', fn ($q) => $q->whereNotIn('statut', self::STATUTS_CANDIDATURE_CLOS))
                 ->exists();
 
             if ($dejaCandidat) {
-                return 'Vous avez déjà proposé votre aide pour cette mission.';
+                return 'Vous avez déjà proposé votre aide pour cette offre.';
             }
 
             $conversation = Conversation::create([
@@ -140,7 +161,6 @@ class EngagementController extends Controller
                 'idassociation' => $mission->idassociation,
                 'date_ouverture' => now(),
                 'archivee' => false,
-                'archivee2' => false,
             ]);
 
             $engagement = Engagement::create([
@@ -187,7 +207,10 @@ class EngagementController extends Controller
     {
         $parametres = ['mission' => $mission->idmission];
         if ($request->filled('lieu')) {
-            $parametres['lieu'] = $request->integer('lieu');
+            $lieu = $request->integer('lieu');
+            if ($mission->modalitepresence === 'PRESENTIEL' && $mission->offres()->where('idlieu', $lieu)->exists()) {
+                $parametres['lieu'] = $lieu;
+            }
         }
 
         return redirect(route('missions.show', $parametres).'#engagement');
