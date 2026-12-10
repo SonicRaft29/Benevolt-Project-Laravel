@@ -16,7 +16,8 @@
             @foreach ($associations as $association)
                 @php
                     $role = strtoupper($association->pivot->role ?? 'MEMBRE');
-                    $peutCreerMission = in_array($role, ['PROPRIETAIRE', 'REFERENT', 'ADMINISTRATEUR'], true);
+                    $verifiee = $association->statutverification === 'VERIFIEE';
+                    $peutCreerMission = $verifiee && in_array($role, ['PROPRIETAIRE', 'REFERENT', 'ADMINISTRATEUR'], true);
                 @endphp
 
                 <article class="panel">
@@ -33,10 +34,14 @@
                                 Créer une mission
                             </a>
                         @endif
+                        @if ($verifiee && $peutCreerMission)
                         <a class="btn btn-outline"
                            href="{{ route('missions.mes-missions', ['association' => $association->idassociation]) }}">
                             Gérer mes missions
                         </a>
+                        @elseif (! $verifiee)
+                            <a class="btn btn-outline" href="{{ route('association.attente') }}">Suivre la vérification</a>
+                        @endif
                     </div>
                 </article>
             @endforeach

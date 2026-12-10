@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\VerifierAccesEspace;
 use App\Models\AdhesionMembre;
 use App\Models\Association;
 use App\Models\Creneau;
@@ -13,6 +14,7 @@ use App\Models\OffreMission;
 use App\Models\TypeActivite;
 use App\Services\DroitsPublication;
 use App\Services\ModerationMissions;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -22,6 +24,7 @@ class MissionController extends Controller
     public function __construct()
     {
         $this->middleware('auth')->only(['mesMissions', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre']);
+        $this->middleware(VerifierAccesEspace::class.':association')->only(['mesMissions', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre']);
     }
 
     public function index(Request $request)
@@ -175,7 +178,13 @@ class MissionController extends Controller
             ->where('idcompte', $compte->idcompte)
             ->where('actif', true)
             ->whereIn('role', ['PROPRIETAIRE', 'REFERENT', 'ADMINISTRATEUR'])
+            ->whereHas('association', fn ($q) => $q->where('statutverification', 'VERIFIEE'))
             ->get();
+
+        if ($request->filled('association') && $compte->associations()->whereKey($request->query('association'))
+            ->where(fn ($q) => $q->whereNull('statutverification')->orWhere('statutverification', '<>', 'VERIFIEE'))->exists()) {
+            return redirect()->route('association.attente');
+        }
 
         abort_if(
             $adhesions->isEmpty(),
@@ -215,6 +224,9 @@ class MissionController extends Controller
             ->first();
 
         abort_unless($adhesion, 403, 'Vous n’avez pas les droits pour créer une mission pour cette association.');
+        if ($adhesion->association->statutverification !== 'VERIFIEE') {
+            return redirect()->route('association.attente');
+        }
 
         $estPonctuelle = $request->input('nature') === 'PONCTUELLE';
         $inscriptionDirecte = $estPonctuelle && $request->boolean('inscriptiondirecte');
@@ -266,6 +278,7 @@ class MissionController extends Controller
             $now
         ) {
             $association = Association::lockForUpdate()->findOrFail($adhesion->idassociation);
+            abort_unless($association->statutverification === 'VERIFIEE', 403, 'Votre association doit être vérifiée avant de créer une mission, même en brouillon.');
             if ($estSoumise) {
                 app(DroitsPublication::class)->verifier($association, null, $idLieu, $validated['modalitepresence']);
             }
@@ -416,6 +429,7 @@ class MissionController extends Controller
         DB::transaction(function () use ($validated, $mission) {
             $association = Association::lockForUpdate()->findOrFail($mission->idassociation);
             $mission = Mission::lockForUpdate()->findOrFail($mission->idmission);
+            abort_unless($association->statutverification === 'VERIFIEE', 403, 'Votre association doit être vérifiée avant de modifier une mission.');
             $soumettre = $validated['statut'] === 'EN_ATTENTE_MODERATION';
             if ($soumettre) {
                 $this->verifierSoumission($mission, $association);
@@ -445,12 +459,17 @@ class MissionController extends Controller
             ->where('idcompte', $compte->idcompte)
             ->where('actif', true)
             ->whereIn('role', ['PROPRIETAIRE', 'REFERENT', 'ADMINISTRATEUR'])
+            ->whereHas('association', fn ($q) => $q->where('statutverification', 'VERIFIEE'))
             ->get();
 
         abort_if($adhesions->isEmpty(), 403, 'Accès réservé aux référents et administrateurs d’association.');
 
         $associationIds = $adhesions->pluck('idassociation');
         $filtreAssociation = $request->filled('association') ? (int) $request->input('association') : null;
+        if ($filtreAssociation && $compte->associations()->whereKey($filtreAssociation)
+            ->where(fn ($q) => $q->whereNull('statutverification')->orWhere('statutverification', '<>', 'VERIFIEE'))->exists()) {
+            return redirect()->route('association.attente');
+        }
 
         $query = Mission::with(['association.domaine', 'offres.lieu', 'offres.creneau', 'dossiersControle.etapes'])
             ->whereIn('idassociation', $associationIds);
@@ -497,6 +516,8 @@ class MissionController extends Controller
         }
 
         DB::transaction(function () use ($mission) {
+            $association = Association::lockForUpdate()->findOrFail($mission->idassociation);
+            abort_unless($association->statutverification === 'VERIFIEE', 403);
             $mission->activites()->detach();
             DB::table('favoriser_mission')->where('idmission', $mission->idmission)->delete();
             DB::table('message_mission')->where('idmission', $mission->idmission)->delete();
@@ -517,7 +538,8 @@ class MissionController extends Controller
     {
         $this->autoriserGestion($request, $mission);
         DB::transaction(function () use ($mission) {
-            Association::lockForUpdate()->findOrFail($mission->idassociation);
+            $association = Association::lockForUpdate()->findOrFail($mission->idassociation);
+            abort_unless($association->statutverification === 'VERIFIEE', 403);
             $mission = Mission::lockForUpdate()->findOrFail($mission->idmission);
             $mission->update(['statut' => 'ARCHIVEE']);
         });
@@ -549,6 +571,9 @@ class MissionController extends Controller
             ->where('idassociation', $mission->idassociation)->where('actif', true)
             ->where(fn ($q) => $q->whereIn('role', ['PROPRIETAIRE', 'ADMINISTRATEUR'])
                 ->orWhere(fn ($q) => $q->where('role', 'REFERENT')->where('idadhesionmembre', $mission->idadhesionmembre)))->exists(), 403);
+        if ($mission->association->statutverification !== 'VERIFIEE') {
+            throw new HttpResponseException(redirect()->route('association.attente'));
+        }
     }
 
     private function verifierSoumission(Mission $mission, Association $association): void

@@ -102,10 +102,18 @@ class Compte extends Authenticatable implements MustVerifyEmail
 
         return match ($espace) {
             'benevole' => $this->benevole()->exists(),
-            'association' => $this->associations()->exists(),
+            'association' => $this->associations()->where('statutverification', 'VERIFIEE')->exists(),
             'personnel' => $this->administrateur()->exists(),
             default => false,
         };
+    }
+
+    public function peutConsulterAttenteAssociation(): bool
+    {
+        // Une session d’attente donne uniquement accès au suivi, jamais à la gestion des missions.
+        return in_array($this->statut, ['ACTIF', 'EN_ATTENTE'], true)
+            && $this->associations()->where(fn ($q) => $q->whereNull('statutverification')
+                ->orWhere('statutverification', '<>', 'VERIFIEE'))->exists();
     }
 
     // ---- Histoire 10 : validation de l'adresse e-mail, branchée sur nos colonnes ----

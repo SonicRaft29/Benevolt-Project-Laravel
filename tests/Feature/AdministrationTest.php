@@ -189,11 +189,12 @@ class AdministrationTest extends TestCase
             'rna' => 'W123456789', 'nom_association' => 'Association du Lac', 'codedomaine' => 'SOLIDARITE',
             'ville' => 'Annecy', 'codepostal' => '74000', 'nom' => 'Durand', 'prenom' => 'Lina', 'email' => 'asso@example.test',
             'password' => 'Association!2026', 'password_confirmation' => 'Association!2026', 'representant' => '1',
-        ])->assertRedirect('/connexion')->assertSessionHasNoErrors();
+        ])->assertRedirect('/association/en-attente')->assertSessionHasNoErrors();
         $compte = Compte::where('emailconnexion', 'asso@example.test')->firstOrFail();
         $association = Association::firstOrFail();
         $this->assertSame('EN_ATTENTE', $compte->statut);
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($compte);
+        $this->get('/association/en-attente')->assertOk()->assertSee('Votre association est en attente de vérification');
         $diffusion = $this->personnel('Diffusion');
         $url = "/administration/associations/{$association->idassociation}/validation/{$compte->idcompte}";
         $this->actingAs($diffusion)->post($url, ['decision' => 'APPROUVEE'])->assertSessionHasErrors('registre_verifie');
@@ -293,7 +294,7 @@ class AdministrationTest extends TestCase
         $compte = $this->compte();
         $association = $this->association($compte, ['statutverification' => 'SUSPENDUE']);
         $mission = $this->mission($association);
-        $this->actingAs($compte)->post('/missions', $this->donneesMission($association))->assertSessionHasErrors('mission');
+        $this->actingAs($compte)->post('/missions', $this->donneesMission($association))->assertRedirect('/association/en-attente');
         $this->get('/missions')->assertOk()->assertDontSee($mission->titre);
         $this->get('/missions/'.$mission->idmission)->assertNotFound();
     }

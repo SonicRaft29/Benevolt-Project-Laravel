@@ -51,12 +51,13 @@ class ConnexionController extends Controller
 
         $credentials = [
             'password' => $data['password'],
-            'statut' => 'ACTIF',
             fn (Builder $query) => $query->whereRaw('LOWER(emailconnexion) = ?', [$email])
+                ->whereIn('statut', ['ACTIF', 'EN_ATTENTE'])
                 ->whereNotNull('motdepassehache')->where('motdepassehache', '<>', ''),
         ];
 
-        if (! Auth::attemptWhen($credentials, fn (Compte $compte) => $compte->peutAcceder($data['espace']))) {
+        if (! Auth::attemptWhen($credentials, fn (Compte $compte) => $compte->peutAcceder($data['espace'])
+            || ($data['espace'] === 'association' && $compte->peutConsulterAttenteAssociation()))) {
             RateLimiter::hit($key, 60);
 
             throw ValidationException::withMessages([
@@ -69,7 +70,10 @@ class ConnexionController extends Controller
         $request->session()->put('espace', $data['espace']);
         $request->session()->forget('url.intended');
 
-        return redirect()->route($data['espace'].'.dashboard');
+        $route = $data['espace'] === 'association' && ! Auth::user()->peutAcceder('association')
+            ? 'association.attente' : $data['espace'].'.dashboard';
+
+        return redirect()->route($route);
     }
 
     public function destroy(Request $request): RedirectResponse

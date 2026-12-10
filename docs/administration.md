@@ -75,12 +75,20 @@ Les comptes du personnel et les comptes possédant une adhésion associative, m�
 Deux interrupteurs séparés se trouvent dans « Validation des inscriptions ». Ils sont activés par défaut et modifiables uniquement par l’administration générale. Le motif, la date et l’auteur du changement sont enregistrés.
 
 - **Bénévole :** création du compte et du profil, confirmation de l’e-mail, approbation par Engagement. L’ordre des deux dernières actions est libre ; elles sont toutes deux nécessaires dans le parcours normal si le contrôle est activé. L’activation manuelle décrite ci-dessus constitue une dérogation explicite du personnel habilité. Cliquer sur le lien e-mail ne réactive pas un compte suspendu, refusé ou supprimé.
-- **Association :** création de la structure et de son représentant en attente, contrôle de son identité RNA/SIREN par Diffusion, approbation ou refus. L’approbation autorise le représentant à se connecter et marque la structure comme vérifiée. Elle ne prétend pas confirmer son adresse e-mail.
+- **Association :** création de la structure et de son représentant en attente, contrôle de son identité RNA/SIREN par Diffusion, approbation ou refus. Dès l’inscription, le représentant dispose d’une session limitée à `/association/en-attente` ; il peut se reconnecter dans l’espace Association pour suivre la vérification. Cela ne rend pas son compte actif et ne donne aucun droit de gestion des missions. L’approbation active le représentant et marque la structure comme vérifiée. Elle ne prétend pas confirmer son adresse e-mail.
 - **Contrôle désactivé :** les futures inscriptions ne nécessitent plus de décision manuelle. Pour les bénévoles, la confirmation de l’e-mail demeure obligatoire. Pour les associations, la structure est autorisée automatiquement. Une ligne `NON_REQUISE` conserve la règle appliquée lors de l’inscription.
 
 Les réglages ne sont pas rétroactifs : les comptes existants ne sont pas bloqués et une demande déjà en attente n’est pas approuvée en désactivant l’interrupteur. Un refus exige un motif. Une décision déjà enregistrée ne peut pas être remplacée par un second clic.
 
 La validation manuelle généralisée des bénévoles et la possibilité de désactiver ces contrôles sont des demandes supplémentaires de cette revue de sprint. Le sujet impose déjà un contrôle humain des structures ; conserver l’interrupteur associations activé pour respecter cette exigence. L’API publique de vérification RNA/SIREN n’est pas encore intégrée : la case de contrôle correspond à une vérification humaine, pas à une consultation automatique.
+
+## Page d’attente des associations
+
+Une association non vérifiée dispose d’une page de suivi sans liens de création ou de gestion des missions. Les accès directs à `/espace-asso`, `/mes-missions`, `/missions/create` et aux actions d’écriture renvoient vers cette attente quand le compte ne possède aucune association vérifiée. Les bénévoles en attente et les comptes suspendus, refusés ou supprimés n’obtiennent pas de droit supplémentaire par ce parcours.
+
+L’identité de la structure reste à vérifier par Diffusion. Après approbation, « Actualiser mon statut » conduit à l’espace associatif habituel, sans nouvelle inscription. Si une structure perd sa vérification pendant une session, ses droits de gestion sont bloqués dès la requête suivante. La page affiche la situation d’une structure refusée ou suspendue lorsque son représentant possède encore un compte actif.
+
+Pour un compte rattaché à plusieurs associations, seules les structures vérifiées apparaissent dans le formulaire de création et la liste de gestion des missions. Les cartes des autres structures proposent « Suivre la vérification ». Une requête manuelle visant une autre association du même compte ne contourne pas cette restriction. Les vérifications sont répétées sous verrou lors de la création et de la modification ; elles s’appliquent aussi aux brouillons. La page d’attente ne montre que les structures auxquelles le compte est encore rattaché par une adhésion active.
 
 ## Quotas et modération des missions
 

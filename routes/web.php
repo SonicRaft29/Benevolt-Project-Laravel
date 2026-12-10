@@ -48,6 +48,8 @@ Route::get('/email/verifier/{id}/{hash}', [InscriptionBenevoleController::class,
     ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/association/en-attente', \App\Http\Controllers\AttenteAssociationController::class)
+        ->name('association.attente');
     Route::post('/deconnexion', [ConnexionController::class, 'destroy'])->name('logout');
     Route::get('/tableau-de-bord', [TableauDeBordController::class, 'index'])->name('dashboard');
     Route::get('/espace-benevole', [TableauDeBordController::class, 'benevole'])

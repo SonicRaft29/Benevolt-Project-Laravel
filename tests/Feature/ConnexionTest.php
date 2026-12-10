@@ -40,6 +40,7 @@ class ConnexionTest extends TestCase
         Schema::create('association', function (Blueprint $table) {
             $table->increments('idassociation');
             $table->string('nom');
+            $table->string('statutverification')->default('VERIFIEE');
         });
         Schema::create('adhesion_membre', function (Blueprint $table) {
             $table->increments('idadhesionmembre');
