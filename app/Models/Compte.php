@@ -15,6 +15,13 @@ class Compte extends Authenticatable implements MustVerifyEmail
 {
     use Notifiable;
 
+    public const STATUTS = [
+        'ACTIF' => 'Actif',
+        'EN_ATTENTE' => 'En attente',
+        'SUSPENDU' => 'Suspendu',
+        'REFUSE' => 'Refusé',
+    ];
+
     protected $table = 'compte';
 
     protected $primaryKey = 'idcompte';

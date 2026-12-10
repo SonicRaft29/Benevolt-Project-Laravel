@@ -46,6 +46,17 @@ Les droits sont vérifiés sur les routes et lors des décisions métier. Masque
 
 Les habilitations aux futurs écrans de candidatures sensibles, de recommandations ou de support ne sont pas créées artificiellement : ces fonctions restent à développer, comme indiqué dans le bilan.
 
+## Modifier le statut d’un bénévole
+
+L’administration générale et le service Engagement disposent du même accès : **Bénévoles → Gérer le bénévole → Modifier le statut du bénévole**. Le nouveau statut et un motif sont obligatoires. Les autres services et les administrateurs associatifs n’ont pas ce droit.
+
+- **Actif** : autorise l’accès et approuve explicitement l’inscription, y compris après un refus. L’adresse e-mail doit déjà être confirmée ; le personnel ne peut pas confirmer l’adresse à la place du bénévole.
+- **En attente** : bloque l’accès et rouvre l’examen de l’inscription, même pour un ancien compte sans dossier. Une confirmation d’e-mail seule ne suffit plus : une nouvelle approbation est nécessaire.
+- **Suspendu** : bloque l’accès, y compris depuis une session ouverte, sans modifier la décision d’inscription.
+- **Refusé** : bloque l’accès et enregistre le refus de l’inscription. Le personnel habilité peut réexaminer le compte ultérieurement.
+
+Chaque changement est enregistré avec son auteur, sa date et son motif ; le bénévole est notifié selon le transport mail configuré. Renvoyer le statut déjà en place ne crée pas de doublon. Les comptes du personnel sont protégés de ces actions, même s’ils ont aussi un profil bénévole. Cette extension des changements de statut est une demande de gestion de l’équipe, distincte de la validation initiale prévue au sprint précédent.
+
 ## Validation des nouvelles inscriptions
 
 Deux interrupteurs séparés se trouvent dans « Validation des inscriptions ». Ils sont activés par défaut et modifiables uniquement par l’administration générale. Le motif, la date et l’auteur du changement sont enregistrés.

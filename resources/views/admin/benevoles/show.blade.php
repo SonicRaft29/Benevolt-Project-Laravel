@@ -10,9 +10,27 @@
 <section class="admin-card"><h2>Validation de l’inscription</h2>@include('admin.partials.statut', ['statut'=>$compte->validation->statut])<p>{{ $compte->validation->motif }}</p><p class="admin-muted">{{ $compte->validation->traiteele?->format('d/m/Y à H:i') }}</p></section>
 @endif
 @unless($compte->administrateur()->exists())
+<section class="admin-card">
+    <h2>Modifier le statut du bénévole</h2>
+    <p class="admin-muted">Actif autorise l’accès, Suspendu le bloque temporairement, Refusé refuse le compte et En attente rouvre son examen. Un changement exige un motif et reste dans l’historique.</p>
+    @unless($compte->emailvalide)
+        <p class="admin-muted">L’activation sera possible après confirmation de l’adresse e-mail. L’approbation administrative ne remplace pas cette confirmation.</p>
+    @endunless
+    <form method="POST" action="{{ route('admin.benevoles.statut', $compte) }}" class="admin-form">
+        @csrf
+        @method('PATCH')
+        <div class="field">
+            <label for="nouveau-statut">Nouveau statut</label>
+            <select id="nouveau-statut" name="statut" required>
+                @foreach(\App\Models\Compte::STATUTS as $code => $libelle)
+                    <option value="{{ $code }}" @selected(old('statut', $compte->statut) === $code) @disabled($code === 'ACTIF' && ! $compte->emailvalide)>{{ $libelle }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="field"><label for="motif-statut">Motif du changement</label><textarea id="motif-statut" name="motif" required maxlength="1000">{{ old('motif') }}</textarea></div>
+        <button class="btn btn-primary">Enregistrer le statut</button>
+    </form>
+</section>
 <section class="admin-card"><h2>Corriger le profil</h2><form method="POST" action="{{ route('admin.benevoles.update', $compte) }}" class="admin-form">@csrf @method('PATCH')<div class="admin-form-grid"><div class="field"><label for="prenom">Prénom</label><input id="prenom" name="prenom" value="{{ old('prenom', $compte->prenom) }}" required maxlength="150"></div><div class="field"><label for="nom">Nom</label><input id="nom" name="nom" value="{{ old('nom', $compte->nom) }}" required maxlength="150"></div></div><div class="field"><label for="telephone">Téléphone</label><input id="telephone" name="telephone" value="{{ old('telephone', $compte->benevole->telephone) }}" maxlength="10"></div><div class="field"><label for="presentation">Présentation</label><textarea id="presentation" name="presentation" maxlength="3000">{{ old('presentation', $compte->benevole->presentation) }}</textarea></div><div class="field"><label for="motivation">Motivations</label><textarea id="motivation" name="motivation" maxlength="3000">{{ old('motivation', $compte->benevole->motivation) }}</textarea></div><div class="field"><label for="motif-profil">Motif de la correction</label><input id="motif-profil" name="motif" maxlength="1000" required></div><button class="btn btn-primary">Enregistrer les corrections</button></form></section>
-@if(in_array($compte->statut, ['ACTIF','SUSPENDU']))
-<section class="admin-card"><h2>{{ $compte->statut === 'ACTIF' ? 'Suspendre l’accès' : 'Rétablir l’accès' }}</h2><p class="admin-muted">Une suspension bloque les actions du compte, y compris depuis une session déjà ouverte.</p><form method="POST" action="{{ route('admin.benevoles.statut', $compte) }}" class="admin-form">@csrf @method('PATCH')<input type="hidden" name="statut" value="{{ $compte->statut === 'ACTIF' ? 'SUSPENDU' : 'ACTIF' }}"><div class="field"><label for="motif-statut">Motif</label><input id="motif-statut" name="motif" required maxlength="1000"></div><button class="btn admin-danger">{{ $compte->statut === 'ACTIF' ? 'Suspendre le compte' : 'Rétablir le compte' }}</button></form></section>
-@endif
 @endunless
 @endsection

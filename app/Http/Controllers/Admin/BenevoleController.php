@@ -18,7 +18,7 @@ class BenevoleController extends Controller
     {
         $filtres = $request->validate([
             'q' => ['nullable', 'string', 'max:150'],
-            'statut' => ['nullable', Rule::in(['ACTIF', 'EN_ATTENTE', 'SUSPENDU', 'REFUSE'])],
+            'statut' => ['nullable', Rule::in(array_keys(Compte::STATUTS))],
             'validation' => ['nullable', Rule::in(['EN_ATTENTE', 'APPROUVEE', 'REFUSEE', 'NON_REQUISE'])],
         ]);
         $comptes = Compte::whereHas('benevole')->with('validation')
@@ -57,16 +57,41 @@ class BenevoleController extends Controller
     public function statut(Request $request, Compte $compte)
     {
         abort_unless($compte->benevole()->exists() && ! $compte->administrateur()->exists(), 403);
-        $data = $request->validate(['statut' => ['required', Rule::in(['ACTIF', 'SUSPENDU'])], 'motif' => ['required', 'string', 'max:1000']]);
+        $data = $request->validate([
+            'statut' => ['required', Rule::in(array_keys(Compte::STATUTS))],
+            'motif' => ['required', 'string', 'max:1000'],
+        ]);
         DB::transaction(function () use ($request, $compte, $data) {
+            abort_unless($request->user()->peutAdministrer('benevoles'), 403);
             $compte = Compte::lockForUpdate()->findOrFail($compte->idcompte);
-            if (! in_array($compte->statut, ['ACTIF', 'SUSPENDU'], true)
-                || ($data['statut'] === 'ACTIF' && $compte->validation && (! in_array($compte->validation->statut, ['APPROUVEE', 'NON_REQUISE'], true) || ! $compte->emailvalide))) {
-                throw ValidationException::withMessages(['statut' => 'Ce compte doit d’abord terminer sa procédure de validation.']);
+            abort_unless($compte->benevole()->exists() && ! $compte->administrateur()->exists(), 403);
+            $validation = $compte->validation()->lockForUpdate()->first();
+            abort_if($validation && $validation->espace !== 'benevole', 403);
+            if ($data['statut'] === 'ACTIF' && ! $compte->emailvalide) {
+                throw ValidationException::withMessages(['statut' => 'Le bénévole doit confirmer son adresse e-mail avant l’activation. Vous pouvez approuver son inscription en attendant.']);
+            }
+            if ($compte->statut === $data['statut']) {
+                return;
+            }
+
+            // Une remise en attente rouvre le contrôle ; une activation vaut approbation explicite.
+            $decision = match ($data['statut']) {
+                'ACTIF' => 'APPROUVEE', 'EN_ATTENTE' => 'EN_ATTENTE', 'REFUSE' => 'REFUSEE',
+                default => null,
+            };
+            if ($decision && (! $validation || $validation->statut !== $decision)) {
+                $compte->validation()->updateOrCreate(['idcompte' => $compte->idcompte], [
+                    'espace' => 'benevole', 'statut' => $decision,
+                    'demandele' => $decision === 'EN_ATTENTE' ? now() : ($validation?->demandele ?? now()),
+                    'traiteele' => $decision === 'EN_ATTENTE' ? null : now(),
+                    'idadministrateur' => $decision === 'EN_ATTENTE' ? null : $request->user()->administrateur->idadministrateur,
+                    'motif' => $data['motif'],
+                ]);
             }
             $compte->update(['statut' => $data['statut']]);
             JournalAdministration::noter($request->user(), 'COMPTE_'.$data['statut'], 'compte', $compte->idcompte, $data['motif']);
-            NotifierDecision::apresValidation($compte, 'Statut de votre compte Benevolt', $data['motif']);
+            NotifierDecision::apresValidation($compte, 'Statut de votre compte Benevolt',
+                'Votre compte est maintenant '.mb_strtolower(Compte::STATUTS[$data['statut']]).'. Motif : '.$data['motif']);
         });
 
         return back()->with('status', 'Statut du compte mis à jour.');

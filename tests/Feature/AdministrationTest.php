@@ -494,6 +494,151 @@ class AdministrationTest extends TestCase
         $this->assertDatabaseHas('journal_administration', ['action' => 'COMPTE_SUSPENDU', 'idobjet' => $compte->idcompte]);
     }
 
+    public function test_administration_et_engagement_modifient_tous_les_statuts_benevoles(): void
+    {
+        foreach (['Administration', 'Engagement'] as $service) {
+            $acteur = $this->personnel($service);
+            $compte = $this->compte(['statut' => 'EN_ATTENTE']);
+            Benevole::create(['idcompte' => $compte->idcompte]);
+            app(ValidationInscriptions::class)->enregistrer($compte, 'benevole');
+            $this->actingAs($acteur);
+            $url = '/administration/benevoles/'.$compte->idcompte;
+            $this->get($url)->assertOk()->assertSee('Modifier le statut du bénévole')->assertSee('name="statut"', false);
+
+            foreach (['ACTIF', 'REFUSE', 'SUSPENDU', 'EN_ATTENTE', 'ACTIF'] as $statut) {
+                $this->from($url)->patch($url.'/statut', ['statut' => $statut, 'motif' => 'Réexamen du compte.'])
+                    ->assertRedirect($url)->assertSessionHasNoErrors();
+                $this->assertSame($statut, $compte->fresh()->statut);
+                $this->assertDatabaseHas('journal_administration', [
+                    'action' => 'COMPTE_'.$statut, 'idobjet' => $compte->idcompte,
+                    'idadministrateur' => $acteur->administrateur->idadministrateur, 'motif' => 'Réexamen du compte.',
+                ]);
+                $decision = match ($statut) {
+                    'ACTIF' => 'APPROUVEE', 'EN_ATTENTE' => 'EN_ATTENTE', default => 'REFUSEE',
+                };
+                $this->assertSame($decision, $compte->fresh()->validation->statut);
+                $this->assertSame($statut === 'ACTIF', $compte->fresh()->peutAcceder('benevole'));
+            }
+        }
+    }
+
+    public function test_les_autres_roles_ne_modifient_pas_les_statuts_benevoles(): void
+    {
+        $compte = $this->compte();
+        Benevole::create(['idcompte' => $compte->idcompte]);
+        $url = '/administration/benevoles/'.$compte->idcompte.'/statut';
+        $donnees = ['statut' => 'SUSPENDU', 'motif' => 'Essai interdit.'];
+        $this->patch($url, $donnees)->assertRedirect('/connexion');
+        foreach (['Diffusion', 'Juridique', 'Comptabilite', 'Inconnu'] as $service) {
+            $this->actingAs($this->personnel($service))->patch($url, $donnees)->assertForbidden();
+        }
+        $association = $this->compte();
+        $this->association($association);
+        foreach ([$association, $compte] as $acteur) {
+            $this->actingAs($acteur)->patch($url, $donnees)->assertForbidden();
+        }
+        $personnelSuspendu = $this->personnel('Engagement');
+        $personnelSuspendu->update(['statut' => 'SUSPENDU']);
+        $this->actingAs($personnelSuspendu)->patch($url, $donnees)->assertForbidden();
+        $this->assertSame('ACTIF', $compte->fresh()->statut);
+        $this->assertDatabaseCount('journal_administration', 0);
+    }
+
+    public function test_activer_un_benevole_exige_un_email_confirme_meme_sans_dossier(): void
+    {
+        $this->actingAs($this->personnel('Engagement'));
+        foreach ([false, true] as $avecDossier) {
+            $compte = $this->compte(['statut' => 'EN_ATTENTE', 'emailvalide' => false]);
+            Benevole::create(['idcompte' => $compte->idcompte]);
+            if ($avecDossier) {
+                app(ValidationInscriptions::class)->enregistrer($compte, 'benevole');
+            }
+            $this->patch('/administration/benevoles/'.$compte->idcompte.'/statut', [
+                'statut' => 'ACTIF', 'motif' => 'Approbation du compte.',
+            ])->assertSessionHasErrors('statut');
+            $this->assertSame('EN_ATTENTE', $compte->fresh()->statut);
+            $this->assertFalse($compte->fresh()->emailvalide);
+            if ($avecDossier) {
+                $this->assertSame('EN_ATTENTE', $compte->fresh()->validation->statut);
+            } else {
+                $this->assertNull($compte->fresh()->validation);
+            }
+        }
+        $this->assertDatabaseCount('journal_administration', 0);
+    }
+
+    public function test_remettre_en_attente_impose_une_nouvelle_approbation(): void
+    {
+        $this->actingAs($this->personnel('Engagement'));
+        foreach ([false, true] as $avecDossier) {
+            $compte = $this->compte();
+            Benevole::create(['idcompte' => $compte->idcompte]);
+            if ($avecDossier) {
+                app(ValidationInscriptions::class)->enregistrer($compte, 'benevole');
+                app(ValidationInscriptions::class)->decider(auth()->user(), $compte, 'APPROUVEE', 'Premier contrôle.');
+            }
+            $this->patch('/administration/benevoles/'.$compte->idcompte.'/statut', [
+                'statut' => 'EN_ATTENTE', 'motif' => 'Nouvel examen nécessaire.',
+            ])->assertSessionHasNoErrors();
+            $validation = $compte->fresh()->validation;
+            $this->assertSame('EN_ATTENTE', $validation->statut);
+            $this->assertNull($validation->traiteele);
+            $this->assertNull($validation->idadministrateur);
+            $compte->fresh()->markEmailAsVerified();
+            $this->assertSame('EN_ATTENTE', $compte->fresh()->statut);
+            $this->post('/administration/benevoles/'.$compte->idcompte.'/validation', [
+                'decision' => 'APPROUVEE', 'motif' => 'Réexamen terminé.',
+            ])->assertSessionHasNoErrors();
+            $this->assertSame('ACTIF', $compte->fresh()->statut);
+        }
+    }
+
+    public function test_modifier_le_statut_exige_un_motif_et_un_statut_connu(): void
+    {
+        $compte = $this->compte();
+        Benevole::create(['idcompte' => $compte->idcompte]);
+        $this->actingAs($this->personnel());
+        $url = '/administration/benevoles/'.$compte->idcompte.'/statut';
+        $this->patch($url, ['statut' => 'SUSPENDU'])->assertSessionHasErrors('motif');
+        $this->patch($url, ['statut' => 'ADMINISTRATEUR', 'motif' => 'Essai.'])->assertSessionHasErrors('statut');
+        $this->assertSame('ACTIF', $compte->fresh()->statut);
+        $this->assertDatabaseCount('journal_administration', 0);
+    }
+
+    public function test_la_gestion_benevole_ne_modifie_pas_le_personnel_ni_la_validation_associative(): void
+    {
+        $personnel = $this->personnel('Diffusion');
+        Benevole::create(['idcompte' => $personnel->idcompte]);
+        $representant = $this->compte();
+        Benevole::create(['idcompte' => $representant->idcompte]);
+        $association = $this->association($representant);
+        app(ValidationInscriptions::class)->enregistrer($representant, 'association', $association);
+        $this->actingAs($this->personnel());
+        foreach ([$personnel, $representant] as $compte) {
+            $avant = $compte->fresh()->statut;
+            $this->patch('/administration/benevoles/'.$compte->idcompte.'/statut', [
+                'statut' => 'REFUSE', 'motif' => 'Essai hors périmètre.',
+            ])->assertForbidden();
+            $this->assertSame($avant, $compte->fresh()->statut);
+        }
+        $this->assertSame('EN_ATTENTE', $representant->fresh()->validation->statut);
+        $this->assertDatabaseCount('journal_administration', 0);
+    }
+
+    public function test_renvoyer_le_meme_statut_ne_duplique_pas_le_suivi(): void
+    {
+        $compte = $this->compte();
+        Benevole::create(['idcompte' => $compte->idcompte]);
+        $this->actingAs($this->personnel('Engagement'));
+        $url = '/administration/benevoles/'.$compte->idcompte.'/statut';
+        $donnees = ['statut' => 'REFUSE', 'motif' => 'Compte examiné.'];
+        $this->patch($url, $donnees)->assertSessionHasNoErrors();
+        $this->patch($url, $donnees)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('journal_administration', 1);
+        $this->assertDatabaseCount('validation_compte', 1);
+        Notification::assertSentToTimes($compte, \App\Notifications\DecisionAdministrative::class, 1);
+    }
+
     public function test_la_correction_et_la_verification_dune_structure_existante_sont_journalisees(): void
     {
         $association = $this->association(null, ['statutverification' => 'EN_ATTENTE']);
