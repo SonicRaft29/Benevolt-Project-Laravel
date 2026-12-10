@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Association;
 use App\Models\Compte;
 use App\Models\Mission;
-use App\Models\ValidationCompte;
 use Illuminate\Http\Request;
 
 class AccueilController extends Controller
@@ -16,8 +15,9 @@ class AccueilController extends Controller
         $compte = $request->user();
         $chiffres = [];
         if ($compte->peutAdministrer('benevoles')) {
-            $chiffres[] = ['titre' => 'Bénévoles inscrits', 'nombre' => Compte::whereHas('benevole')->count(), 'route' => 'admin.benevoles.index'];
-            $chiffres[] = ['titre' => 'Inscriptions bénévoles à valider', 'nombre' => ValidationCompte::where('espace', 'benevole')->where('statut', 'EN_ATTENTE')->count(), 'route' => 'admin.benevoles.index', 'parametres' => ['validation' => 'EN_ATTENTE']];
+            $chiffres[] = ['titre' => 'Bénévoles inscrits', 'nombre' => Compte::nonSupprimes()->whereHas('benevole')->count(), 'route' => 'admin.benevoles.index'];
+            $chiffres[] = ['titre' => 'Inscriptions bénévoles à valider', 'nombre' => Compte::nonSupprimes()->whereHas('benevole')
+                ->whereHas('validation', fn ($q) => $q->where('espace', 'benevole')->where('statut', 'EN_ATTENTE'))->count(), 'route' => 'admin.benevoles.index', 'parametres' => ['validation' => 'EN_ATTENTE']];
         }
         if ($compte->peutAdministrer('associations')) {
             $chiffres[] = ['titre' => 'Associations à vérifier', 'nombre' => Association::where('statutverification', 'EN_ATTENTE')->count(), 'route' => 'admin.associations.index', 'parametres' => ['statut' => 'EN_ATTENTE']];

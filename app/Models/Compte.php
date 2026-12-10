@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -21,6 +22,19 @@ class Compte extends Authenticatable implements MustVerifyEmail
         'SUSPENDU' => 'Suspendu',
         'REFUSE' => 'Refusé',
     ];
+
+    // État de suppression logique, non proposé parmi les statuts modifiables.
+    public const STATUT_SUPPRIME = 'SUPPRIME';
+
+    public function estSupprime(): bool
+    {
+        return $this->statut === self::STATUT_SUPPRIME;
+    }
+
+    public function scopeNonSupprimes(Builder $query): Builder
+    {
+        return $query->where(fn ($q) => $q->whereNull('statut')->orWhere('statut', '<>', self::STATUT_SUPPRIME));
+    }
 
     protected $table = 'compte';
 
@@ -105,6 +119,9 @@ class Compte extends Authenticatable implements MustVerifyEmail
     {
         return DB::transaction(function () {
             $compte = static::lockForUpdate()->findOrFail($this->idcompte);
+            if ($compte->estSupprime()) {
+                return false;
+            }
             $validation = Schema::hasTable('validation_compte') ? $compte->validation()->first() : null;
             $autorisee = ! $validation || in_array($validation->statut, ['APPROUVEE', 'NON_REQUISE'], true);
             $compte->emailvalide = true;

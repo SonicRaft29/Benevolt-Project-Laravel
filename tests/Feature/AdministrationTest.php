@@ -544,7 +544,7 @@ class AdministrationTest extends TestCase
         $this->assertDatabaseCount('journal_administration', 0);
     }
 
-    public function test_activer_un_benevole_exige_un_email_confirme_meme_sans_dossier(): void
+    public function test_activer_sans_email_exige_une_confirmation_manuelle_meme_sans_dossier(): void
     {
         $this->actingAs($this->personnel('Engagement'));
         foreach ([false, true] as $avecDossier) {
@@ -555,7 +555,7 @@ class AdministrationTest extends TestCase
             }
             $this->patch('/administration/benevoles/'.$compte->idcompte.'/statut', [
                 'statut' => 'ACTIF', 'motif' => 'Approbation du compte.',
-            ])->assertSessionHasErrors('statut');
+            ])->assertSessionHasErrors('activer_sans_confirmation_email');
             $this->assertSame('EN_ATTENTE', $compte->fresh()->statut);
             $this->assertFalse($compte->fresh()->emailvalide);
             if ($avecDossier) {
@@ -565,6 +565,161 @@ class AdministrationTest extends TestCase
             }
         }
         $this->assertDatabaseCount('journal_administration', 0);
+    }
+
+    public function test_activation_manuelle_sans_email_par_administration_et_engagement(): void
+    {
+        foreach (['Administration', 'Engagement'] as $service) {
+            foreach ([false, true] as $avecDossier) {
+                $compte = $this->compte(['statut' => 'EN_ATTENTE', 'emailvalide' => false]);
+                Benevole::create(['idcompte' => $compte->idcompte]);
+                if ($avecDossier) {
+                    app(ValidationInscriptions::class)->enregistrer($compte, 'benevole');
+                }
+                $acteur = $this->personnel($service);
+                $url = '/administration/benevoles/'.$compte->idcompte;
+                $this->actingAs($acteur)->get($url)->assertOk()->assertSee('name="activer_sans_confirmation_email"', false);
+                $this->patch($url.'/statut', [
+                    'statut' => 'ACTIF', 'motif' => 'Activation autorisée pour la recette.', 'activer_sans_confirmation_email' => '1',
+                ])->assertSessionHasNoErrors();
+                $this->assertSame('ACTIF', $compte->fresh()->statut);
+                $this->assertFalse($compte->fresh()->emailvalide);
+                $this->assertSame('APPROUVEE', $compte->fresh()->validation->statut);
+                $this->assertDatabaseHas('journal_administration', [
+                    'idobjet' => $compte->idcompte, 'action' => 'ACTIVATION_MANUELLE_SANS_EMAIL',
+                    'idadministrateur' => $acteur->administrateur->idadministrateur, 'motif' => 'Activation autorisée pour la recette.',
+                ]);
+                $this->post('/deconnexion');
+                $this->post('/connexion', [
+                    'email' => $compte->emailconnexion, 'password' => 'CompteTest!2026', 'espace' => 'benevole',
+                ])->assertRedirect('/espace-benevole')->assertSessionHasNoErrors();
+                $this->assertAuthenticatedAs($compte);
+            }
+        }
+    }
+
+    public function test_les_roles_non_habilites_ne_peuvent_pas_activer_sans_email(): void
+    {
+        $compte = $this->compte(['statut' => 'EN_ATTENTE', 'emailvalide' => false]);
+        Benevole::create(['idcompte' => $compte->idcompte]);
+        foreach (['Diffusion', 'Comptabilite', 'Juridique'] as $service) {
+            $this->actingAs($this->personnel($service))->patch('/administration/benevoles/'.$compte->idcompte.'/statut', [
+                'statut' => 'ACTIF', 'motif' => 'Essai interdit.', 'activer_sans_confirmation_email' => '1',
+            ])->assertForbidden();
+        }
+        $this->assertSame('EN_ATTENTE', $compte->fresh()->statut);
+        $this->assertDatabaseCount('journal_administration', 0);
+    }
+
+    public function test_la_suppression_logique_retire_le_compte_et_bloque_ses_acces(): void
+    {
+        foreach (['Administration', 'Engagement'] as $service) {
+            $compte = $this->compte(['statut' => 'EN_ATTENTE', 'emailvalide' => false]);
+            $benevole = Benevole::create(['idcompte' => $compte->idcompte, 'diponible' => true]);
+            app(ValidationInscriptions::class)->enregistrer($compte, 'benevole');
+            $acteur = $this->personnel($service);
+            $url = '/administration/benevoles/'.$compte->idcompte;
+            $this->actingAs($acteur)->delete($url, [
+                'motif_suppression' => 'Compte de test obsolète.', 'confirmer_suppression' => '1',
+            ])->assertRedirect('/administration/benevoles')->assertSessionHasNoErrors();
+            $this->assertSame(Compte::STATUT_SUPPRIME, $compte->fresh()->statut);
+            $this->assertNull($compte->fresh()->motdepassehache);
+            $this->assertFalse($benevole->fresh()->diponible);
+            $this->assertDatabaseHas('journal_administration', [
+                'idobjet' => $compte->idcompte, 'action' => 'COMPTE_SUPPRIME',
+                'idadministrateur' => $acteur->administrateur->idadministrateur, 'motif' => 'Compte de test obsolète.',
+            ]);
+            $this->get('/administration/benevoles')->assertViewHas('comptes', fn ($comptes) => ! $comptes->contains('idcompte', $compte->idcompte));
+            $this->get('/administration')->assertViewHas('chiffres', fn ($chiffres) => collect($chiffres)->whereIn('titre', ['Bénévoles inscrits', 'Inscriptions bénévoles à valider'])->every(fn ($chiffre) => $chiffre['nombre'] === 0));
+            $this->get($url)->assertNotFound();
+            $this->patch($url.'/statut', ['statut' => 'ACTIF', 'motif' => 'Tentative de réactivation.', 'activer_sans_confirmation_email' => '1'])->assertNotFound();
+            $this->post($url.'/validation', ['decision' => 'APPROUVEE'])->assertNotFound();
+            $this->patch($url, ['nom' => 'Durand'])->assertNotFound();
+            $this->delete($url, ['motif_suppression' => 'Double clic.', 'confirmer_suppression' => '1'])->assertNotFound();
+            $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+                'id' => $compte->idcompte, 'hash' => sha1($compte->emailconnexion),
+            ]))->assertNotFound();
+            $this->assertFalse($compte->fresh()->markEmailAsVerified());
+            $this->actingAs($compte->fresh())->get('/mon-compte')->assertForbidden();
+            $this->post('/deconnexion');
+            $this->post('/connexion', [
+                'email' => $compte->emailconnexion, 'password' => 'CompteTest!2026', 'espace' => 'benevole',
+            ])->assertSessionHasErrors('email');
+            $this->assertGuest();
+        }
+    }
+
+    public function test_la_suppression_exige_un_motif_et_une_confirmation(): void
+    {
+        $compte = $this->compte();
+        Benevole::create(['idcompte' => $compte->idcompte]);
+        $this->actingAs($this->personnel('Engagement'));
+        $url = '/administration/benevoles/'.$compte->idcompte;
+        $this->delete($url, ['motif_suppression' => 'Test.'])->assertSessionHasErrors('confirmer_suppression');
+        $this->delete($url, ['confirmer_suppression' => '1'])->assertSessionHasErrors('motif_suppression');
+        $this->delete($url, ['motif_suppression' => 'Test.', 'confirmer_suppression' => '0'])->assertSessionHasErrors('confirmer_suppression');
+        $this->assertSame('ACTIF', $compte->fresh()->statut);
+        $this->assertDatabaseCount('journal_administration', 0);
+    }
+
+    public function test_la_suppression_est_reservee_aux_services_habilites(): void
+    {
+        $compte = $this->compte();
+        Benevole::create(['idcompte' => $compte->idcompte]);
+        $url = '/administration/benevoles/'.$compte->idcompte;
+        $donnees = ['motif_suppression' => 'Test.', 'confirmer_suppression' => '1'];
+        $this->delete($url, $donnees)->assertRedirect('/connexion');
+        foreach (['Diffusion', 'Juridique', 'Comptabilite', 'Inconnu'] as $service) {
+            $this->actingAs($this->personnel($service))->delete($url, $donnees)->assertForbidden();
+        }
+        $this->actingAs($compte)->delete($url, $donnees)->assertForbidden();
+        $suspendu = $this->personnel('Engagement');
+        $suspendu->update(['statut' => 'SUSPENDU']);
+        $this->actingAs($suspendu)->delete($url, $donnees)->assertForbidden();
+        $this->assertSame('ACTIF', $compte->fresh()->statut);
+        $this->assertDatabaseCount('journal_administration', 0);
+    }
+
+    public function test_la_suppression_protege_le_personnel_et_les_membres_associatifs_meme_inactifs(): void
+    {
+        $personnel = $this->personnel('Diffusion');
+        Benevole::create(['idcompte' => $personnel->idcompte]);
+        $this->actingAs($this->personnel());
+        $this->delete('/administration/benevoles/'.$personnel->idcompte, [
+            'motif_suppression' => 'Test.', 'confirmer_suppression' => '1',
+        ])->assertForbidden();
+        foreach ([true, false] as $actif) {
+            $compte = $this->compte();
+            Benevole::create(['idcompte' => $compte->idcompte]);
+            $association = $this->association($compte);
+            $compte->associations()->updateExistingPivot($association->idassociation, ['actif' => $actif]);
+            $this->delete('/administration/benevoles/'.$compte->idcompte, [
+                'motif_suppression' => 'Test.', 'confirmer_suppression' => '1',
+            ])->assertSessionHasErrors('confirmer_suppression');
+            $this->assertSame('ACTIF', $compte->fresh()->statut);
+            $this->assertNotNull($compte->fresh()->motdepassehache);
+        }
+        $this->assertSame('ACTIF', $personnel->fresh()->statut);
+        $this->assertDatabaseCount('journal_administration', 0);
+    }
+
+    public function test_la_suppression_conserve_les_engagements_et_ne_touche_pas_aux_autres_comptes(): void
+    {
+        $compte = $this->compte();
+        $benevole = Benevole::create(['idcompte' => $compte->idcompte]);
+        $autre = $this->compte();
+        $mission = $this->mission($this->association());
+        $offre = $mission->offres()->firstOrFail();
+        $engagement = \App\Models\Engagement::create([
+            'idbenevole' => $benevole->idbenevole, 'idoffremission' => $offre->idoffremission, 'date_creation' => now(),
+        ]);
+        $this->actingAs($this->personnel('Engagement'))->delete('/administration/benevoles/'.$compte->idcompte, [
+            'motif_suppression' => 'Fin du compte.', 'confirmer_suppression' => '1',
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('engagement', ['idengagement' => $engagement->idengagement, 'idbenevole' => $benevole->idbenevole]);
+        $this->assertSame('ACTIF', $autre->fresh()->statut);
+        $this->assertNotNull($autre->fresh()->motdepassehache);
+        $this->assertDatabaseHas('mission', ['idmission' => $mission->idmission]);
     }
 
     public function test_remettre_en_attente_impose_une_nouvelle_approbation(): void

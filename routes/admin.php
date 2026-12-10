@@ -13,6 +13,7 @@ Route::middleware(['auth', VerifierAccesAdministration::class])->prefix('adminis
         Route::post('/benevoles/{compte}/validation', [Admin\BenevoleController::class, 'validation'])->name('benevoles.validation');
         Route::patch('/benevoles/{compte}/statut', [Admin\BenevoleController::class, 'statut'])->name('benevoles.statut');
         Route::patch('/benevoles/{compte}', [Admin\BenevoleController::class, 'update'])->name('benevoles.update');
+        Route::delete('/benevoles/{compte}', [Admin\BenevoleController::class, 'destroy'])->name('benevoles.destroy');
     });
     Route::middleware(VerifierAccesAdministration::class.':associations')->group(function () {
         Route::get('/associations', [Admin\AssociationController::class, 'index'])->name('associations.index');

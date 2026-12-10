@@ -102,6 +102,7 @@ class InscriptionBenevoleController extends Controller
     public function verifier(string $id, string $hash): View
     {
         $compte = Compte::findOrFail($id);
+        abort_if($compte->estSupprime(), 404);
 
         abort_unless(hash_equals(sha1($compte->getEmailForVerification()), $hash), 403);
 

@@ -50,18 +50,28 @@ Les habilitations aux futurs écrans de candidatures sensibles, de recommandatio
 
 L’administration générale et le service Engagement disposent du même accès : **Bénévoles → Gérer le bénévole → Modifier le statut du bénévole**. Le nouveau statut et un motif sont obligatoires. Les autres services et les administrateurs associatifs n’ont pas ce droit.
 
-- **Actif** : autorise l’accès et approuve explicitement l’inscription, y compris après un refus. L’adresse e-mail doit déjà être confirmée ; le personnel ne peut pas confirmer l’adresse à la place du bénévole.
+- **Actif** : autorise l’accès et approuve explicitement l’inscription, y compris après un refus. Si l’adresse e-mail n’est pas confirmée, le personnel doit cocher **J’autorise l’activation manuelle sans e-mail confirmé**. Sans cette autorisation, le serveur refuse l’activation. Le champ `emailvalide` reste faux : l’activation ne prétend pas prouver la possession de la boîte mail. Une action `ACTIVATION_MANUELLE_SANS_EMAIL` conserve la dérogation et son motif dans l’historique.
 - **En attente** : bloque l’accès et rouvre l’examen de l’inscription, même pour un ancien compte sans dossier. Une confirmation d’e-mail seule ne suffit plus : une nouvelle approbation est nécessaire.
 - **Suspendu** : bloque l’accès, y compris depuis une session ouverte, sans modifier la décision d’inscription.
 - **Refusé** : bloque l’accès et enregistre le refus de l’inscription. Le personnel habilité peut réexaminer le compte ultérieurement.
 
 Chaque changement est enregistré avec son auteur, sa date et son motif ; le bénévole est notifié selon le transport mail configuré. Renvoyer le statut déjà en place ne crée pas de doublon. Les comptes du personnel sont protégés de ces actions, même s’ils ont aussi un profil bénévole. Cette extension des changements de statut est une demande de gestion de l’équipe, distincte de la validation initiale prévue au sprint précédent.
 
+## Supprimer un compte bénévole
+
+Sur la même fiche, **Supprimer le compte bénévole** demande un motif et une case de confirmation. Cette action est réservée à l’administration générale et au service Engagement. Elle concerne les comptes bénévoles ; elle ne supprime pas les associations ni les accès du personnel.
+
+La suppression est **logique** : le compte passe à `SUPPRIME`, son mot de passe est retiré et sa disponibilité est désactivée. Il disparaît des listes et compteurs de gestion, ne peut plus se connecter ni utiliser sa session pour accéder à l’espace bénévole. Les anciennes URL de gestion et de vérification d’e-mail ne permettent pas de le réactiver. La suppression reste journalisée ; le formulaire de statut n’autorise pas à revenir de `SUPPRIME` à un autre état.
+
+Les données, messages, engagements et participations sont conservés avec leurs liens existants. L’adresse e-mail reste réservée au compte. Ce mécanisme n’effectue donc pas un effacement définitif ni une anonymisation des données ; ces opérations nécessiteraient un traitement distinct. Aucune nouvelle colonne ni migration n’est nécessaire.
+
+Les comptes du personnel et les comptes possédant une adhésion associative, même inactive, sont protégés. Pour ces derniers, le service Diffusion doit d’abord traiter les accès et responsabilités de la structure. Aucun compte de la base partagée n’a été supprimé pendant les tests : ceux-ci utilisent SQLite en mémoire.
+
 ## Validation des nouvelles inscriptions
 
 Deux interrupteurs séparés se trouvent dans « Validation des inscriptions ». Ils sont activés par défaut et modifiables uniquement par l’administration générale. Le motif, la date et l’auteur du changement sont enregistrés.
 
-- **Bénévole :** création du compte et du profil, confirmation de l’e-mail, approbation par Engagement. L’ordre des deux dernières actions est libre, mais les deux sont nécessaires avant la connexion si le contrôle est activé. Cliquer sur le lien e-mail ne réactive pas un compte suspendu ou refusé.
+- **Bénévole :** création du compte et du profil, confirmation de l’e-mail, approbation par Engagement. L’ordre des deux dernières actions est libre ; elles sont toutes deux nécessaires dans le parcours normal si le contrôle est activé. L’activation manuelle décrite ci-dessus constitue une dérogation explicite du personnel habilité. Cliquer sur le lien e-mail ne réactive pas un compte suspendu, refusé ou supprimé.
 - **Association :** création de la structure et de son représentant en attente, contrôle de son identité RNA/SIREN par Diffusion, approbation ou refus. L’approbation autorise le représentant à se connecter et marque la structure comme vérifiée. Elle ne prétend pas confirmer son adresse e-mail.
 - **Contrôle désactivé :** les futures inscriptions ne nécessitent plus de décision manuelle. Pour les bénévoles, la confirmation de l’e-mail demeure obligatoire. Pour les associations, la structure est autorisée automatiquement. Une ligne `NON_REQUISE` conserve la règle appliquée lors de l’inscription.
 

@@ -33,6 +33,7 @@ class ValidationInscriptions
     {
         DB::transaction(function () use ($acteur, $cible, $decision, $motif) {
             $compte = Compte::lockForUpdate()->findOrFail($cible->idcompte);
+            abort_if($compte->estSupprime(), 404);
             $validation = $compte->validation()->lockForUpdate()->firstOrFail();
             abort_unless($acteur->peutAdministrer($validation->espace === 'association' ? 'associations' : 'benevoles'), 403);
             if ($validation->statut !== 'EN_ATTENTE') {
