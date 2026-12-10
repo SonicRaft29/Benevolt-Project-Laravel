@@ -52,8 +52,11 @@
                         </div>
                         <div class="mission-creneau-actions">
                             @if ($inscrit)
+                                @php($engagementInscrit = $engagementsInscrits->get($offre->idoffremission))
                                 <span class="mission-tag">Vous êtes inscrit(e)</span>
-                                @include('partials.actions-engagement', ['engagement' => $engagementsInscrits->get($offre->idoffremission), 'retour' => 'mission'])
+                                @include('partials.actions-engagement', ['engagement' => $engagementInscrit, 'retour' => 'mission'])
+                                @php($conversationInscrite = $engagementInscrit && $engagementInscrit->relationLoaded('conversation') ? $engagementInscrit->conversation : null)
+                                @if ($conversationInscrite)<a class="btn btn-outline" href="{{ route('benevole.engagements.conversation', $engagementInscrit) }}">Voir la conversation</a>@endif
                             @elseif (in_array($offre->idoffremission, $offresCandidate))
                                 <span class="mission-tag">Candidature envoyée</span>
                             @elseif ($mission->inscriptiondirecte && $commence && ! $termine)

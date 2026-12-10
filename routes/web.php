@@ -68,6 +68,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/espace-benevole/engagements/{engagement}/desinscription', [\App\Http\Controllers\EngagementsBenevoleController::class, 'desinscrire'])->middleware('throttle:20,1')->name('benevole.engagements.desinscrire');
         Route::post('/espace-benevole/engagements/{engagement}/retrait', [\App\Http\Controllers\EngagementsBenevoleController::class, 'retirerCandidature'])->middleware('throttle:20,1')->name('benevole.engagements.retirer');
         Route::get('/espace-benevole/engagements/{engagement}/conversation', [\App\Http\Controllers\EngagementsBenevoleController::class, 'conversation'])->name('benevole.engagements.conversation');
+        Route::post('/espace-benevole/engagements/{engagement}/conversation/messages', [\App\Http\Controllers\EngagementsBenevoleController::class, 'envoyer'])->middleware('throttle:20,1')->name('benevole.engagements.conversation.messages');
     });
     Route::get('/espace-benevole/profil', [ProfilBenevoleController::class, 'edit'])
         ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.profil');
@@ -91,6 +92,7 @@ Route::middleware(['auth', VerifierAccesEspace::class.':association'])->group(fu
     Route::get('/associations/{association}/suivi-engagements', \App\Http\Controllers\SuiviEngagementsAssociationController::class)->name('association.engagements');
     Route::get('/associations/{association}/mises-en-relation', [\App\Http\Controllers\MisesEnRelationController::class, 'index'])->name('association.mises-en-relation');
     Route::get('/associations/{association}/mises-en-relation/{conversation}', [\App\Http\Controllers\MisesEnRelationController::class, 'show'])->name('association.mises-en-relation.show');
+    Route::post('/associations/{association}/mises-en-relation/{conversation}/messages', [\App\Http\Controllers\MisesEnRelationController::class, 'envoyer'])->middleware('throttle:20,1')->name('association.mises-en-relation.messages');
     Route::get('/associations/{association}/benevoles', [\App\Http\Controllers\CommunauteBenevoleController::class, 'index'])->name('association.benevoles.index');
     Route::get('/associations/{association}/benevoles/{benevole}', [\App\Http\Controllers\CommunauteBenevoleController::class, 'show'])->name('association.benevoles.show');
 });

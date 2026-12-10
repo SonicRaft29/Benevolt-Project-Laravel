@@ -27,7 +27,11 @@
                 @if ($estInscription && $statut === 'CONFIRMEE' && ! $engagement->participation?->date_accomplie && ! $engagement->peutSeDesinscrire())<p class="muted">La désinscription n’est plus disponible après le début du créneau.</p>@endif
                 @include('partials.actions-engagement')
                 <div class="engagement-liens">
-                    @if ($engagement->candidature?->idconversation)<a class="btn btn-outline" href="{{ route('benevole.engagements.conversation', $engagement) }}">Voir la conversation</a>@endif
+                    @php
+                        $conversation = $engagement->relationLoaded('conversation') ? $engagement->conversation : null;
+                        $conversation = $conversation ?? $engagement->candidature?->conversation;
+                    @endphp
+                    @if ($conversation)<a class="btn btn-outline" href="{{ route('benevole.engagements.conversation', $engagement) }}">Voir la conversation</a>@endif
                     @if ($mission?->statut === 'PUBLIEE' && $mission->association?->statutverification === 'VERIFIEE')
                         <a class="btn btn-outline" href="{{ route('missions.show', ['mission' => $mission, 'lieu' => $mission->modalitepresence === 'PRESENTIEL' ? $offre->idlieu : null]) }}#localites">Voir la mission</a>
                     @else<p class="muted">Cette annonce n’est plus publique. Votre historique reste accessible ici.</p>@endif

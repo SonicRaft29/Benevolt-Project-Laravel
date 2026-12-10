@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 class EngagementController extends Controller
@@ -41,6 +42,7 @@ class EngagementController extends Controller
 
         $benevole = $this->benevoleActif($request);
         abort_unless($mission->statut === 'PUBLIEE' && $mission->association?->statutverification === 'VERIFIEE', 404);
+        abort_unless(Schema::hasColumn('conversation', 'idengagement'), 503, 'La messagerie des engagements est en cours de mise à jour. Réessayez après la migration.');
 
         if (! $mission->inscriptiondirecte) {
             return $this->retour($mission, $request)->withErrors([
@@ -95,6 +97,16 @@ class EngagementController extends Controller
                 'idengagement' => $engagement->idengagement,
                 'statut' => self::STATUT_INSCRIPTION_ACTIVE,
                 'date_confirmation' => now(),
+            ]);
+
+            // L’inscription directe ouvre aussi une conversation avec l’association.
+            Conversation::create([
+                'adh_idadhesionmembre' => $mission->idadhesionmembre,
+                'idbenevole' => $benevole->idbenevole,
+                'idassociation' => $mission->idassociation,
+                'idengagement' => $engagement->idengagement,
+                'date_ouverture' => now(),
+                'archivee' => false,
             ]);
 
             return null;

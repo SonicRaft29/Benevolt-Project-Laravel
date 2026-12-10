@@ -18,6 +18,7 @@ use App\Services\ModerationMissions;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class MissionController extends Controller
@@ -405,7 +406,9 @@ class MissionController extends Controller
         if ($benevole) {
             $engagements = Engagement::where('idbenevole', $benevole->idbenevole)
                 ->whereIn('idoffremission', $mission->offres->pluck('idoffremission'))
-                ->with('inscription', 'candidature.conversation', 'participation', 'offre.creneau')->get();
+                ->with('inscription', 'candidature.conversation', 'participation', 'offre.creneau')
+                ->when(Schema::hasColumn('conversation', 'idengagement'), fn ($q) => $q->with('conversation'))
+                ->get();
 
             $engagementsInscrits = $engagements->filter(fn ($e) => $e->inscription?->statut === 'CONFIRMEE')->keyBy('idoffremission');
             $offresInscrit = $engagementsInscrits->keys()->all();

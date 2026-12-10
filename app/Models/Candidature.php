@@ -34,6 +34,7 @@ class Candidature extends Model
         'statut',
         'etat_instruction',
         'date_transmise',
+        'date_premier_echange',
         'message_initial',
         'motif_archivage',
     ];

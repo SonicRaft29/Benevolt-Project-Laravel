@@ -44,6 +44,11 @@ class Engagement extends Model
         return $this->hasOne(Participation::class, 'idengagement', 'idengagement');
     }
 
+    public function conversation(): HasOne
+    {
+        return $this->hasOne(Conversation::class, 'idengagement', 'idengagement');
+    }
+
     public function peutSeDesinscrire(): bool
     {
         return $this->inscription?->statut === 'CONFIRMEE' && ! $this->participation?->date_accomplie

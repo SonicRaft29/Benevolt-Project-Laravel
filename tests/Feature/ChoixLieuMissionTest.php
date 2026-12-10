@@ -42,6 +42,7 @@ class ChoixLieuMissionTest extends TestCase
             $t->integer('adh_idadhesionmembre');
             $t->integer('idbenevole');
             $t->integer('idassociation');
+            $t->unsignedInteger('idengagement')->nullable();
             $t->timestamp('date_ouverture');
             $t->boolean('archivee');
         });

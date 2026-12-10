@@ -4,12 +4,16 @@
 <section class="communaute-page engagements-page">
     <p class="auth-eyebrow">Espace Asso — {{ $association->nom }}</p>
     <h1>Conversation</h1>
-    <h2>{{ $candidature->engagement?->offre?->mission?->titre }}</h2>
+    <h2>{{ $engagement?->offre?->mission?->titre }}</h2>
     @php
         $compteB = $conversation->benevole?->compte;
         $nomBenevole = $compteB ? $compteB->prenom.' '.$compteB->nom : 'Bénévole';
+        $statut = $candidature
+            ? (\App\Models\Candidature::LIBELLES_STATUTS[$candidature->statut] ?? $candidature->statut)
+            : 'Inscription directe';
     @endphp
-    <p class="muted">Candidature de <strong>{{ $nomBenevole }}</strong> · {{ \App\Models\Candidature::LIBELLES_STATUTS[$candidature->statut] ?? $candidature->statut }}</p>
+    <p class="muted"><strong>{{ $nomBenevole }}</strong> · {{ $statut }}</p>
+    @if (session('status'))<p class="auth-status" role="status">{{ session('status') }}</p>@endif
     @if ($conversation->archivee)
         @php
             $motifArchivage = $conversation->motifarchivage ? ' : '.$conversation->motifarchivage : '';
@@ -22,6 +26,17 @@
         @empty<p>Aucun message dans cette conversation.</p>@endforelse
     </div>
     {{ $messages->onEachSide(1)->links('partials.pagination') }}
+    @if (! $conversation->archivee)
+        <form method="POST" action="{{ route('association.mises-en-relation.messages', [$association, $conversation]) }}" class="panel">
+            @csrf
+            <div class="field">
+                <label for="message">Répondre au bénévole</label>
+                <textarea id="message" name="message" rows="4" maxlength="2000" required>{{ old('message') }}</textarea>
+                @error('message')<p class="field-error" role="alert">{{ $message }}</p>@enderror
+            </div>
+            <button type="submit" class="btn btn-primary">Envoyer ma réponse</button>
+        </form>
+    @endif
     <a class="btn btn-outline" href="{{ route('association.mises-en-relation', $association) }}">Retour aux mises en relation</a>
 </section>
 @endsection

@@ -20,6 +20,7 @@ class Conversation extends Model
         'adh_idadhesionmembre',
         'idbenevole',
         'idassociation',
+        'idengagement',
         'date_ouverture',
         'date_fermeture',
         'motif_fermeture',
@@ -53,5 +54,10 @@ class Conversation extends Model
     public function candidature(): HasOne
     {
         return $this->hasOne(Candidature::class, 'idconversation', 'idconversation');
+    }
+
+    public function engagement(): BelongsTo
+    {
+        return $this->belongsTo(Engagement::class, 'idengagement', 'idengagement');
     }
 }

@@ -53,6 +53,7 @@ class RetraitEngagementTest extends TestCase
             $t->increments('idconversation');
             $t->integer('idbenevole');
             $t->integer('idassociation');
+            $t->unsignedInteger('idengagement')->nullable();
             $t->integer('adh_idadhesionmembre');
             $t->boolean('archivee')->nullable();
             $t->timestamp('date_ouverture');

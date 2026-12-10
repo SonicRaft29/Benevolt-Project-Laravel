@@ -126,6 +126,7 @@ class EngagementBenevoleTest extends TestCase
             $table->unsignedInteger('adh_idadhesionmembre')->nullable();
             $table->unsignedInteger('idbenevole');
             $table->unsignedInteger('idassociation');
+            $table->unsignedInteger('idengagement')->nullable();
             $table->timestamp('date_ouverture')->nullable();
             $table->timestamp('date_fermeture')->nullable();
             $table->boolean('archivee')->nullable();
