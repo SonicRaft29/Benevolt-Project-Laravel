@@ -95,6 +95,7 @@ class SchemaAdministration
             $t->integer('idadhesionmembre');
             $t->string('titre');
             $t->text('description');
+            $t->string('videopresentation', 2048)->nullable();
             $t->string('nature');
             $t->string('modalitepresence');
             $t->boolean('sensible')->default(false);
@@ -162,6 +163,7 @@ class SchemaAdministration
             $t->string('statut');
         });
 
+        SchemaMedias::creer();
         (require base_path('database/migrations/2026_12_09_000001_create_administration_tables.php'))->up();
         DB::table('domaine')->insert(['codedomaine' => 'SOLIDARITE', 'libelle' => 'Solidarité']);
         foreach (['DECOUVERTE' => 3, 'BASIQUE' => 3, 'CONFORT' => 9] as $code => $max) {

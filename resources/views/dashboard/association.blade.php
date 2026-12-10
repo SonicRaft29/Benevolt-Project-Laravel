@@ -21,7 +21,7 @@
                 @endphp
 
                 <article class="panel">
-                    <h2>{{ $association->nom }}</h2>
+                    <div class="identite-ligne"><x-image-identite :src="$association->logo_url" :nom="$association->nom" :alt="'Logo de '.$association->nom" type="logo" taille="grande" /><h2>{{ $association->nom }}</h2></div>
                     @if ($association->numerornaousiren)
                         <p class="muted">RNA / SIREN : {{ $association->numerornaousiren }}</p>
                     @endif
@@ -43,6 +43,18 @@
                             <a class="btn btn-outline" href="{{ route('association.attente') }}">Suivre la vérification</a>
                         @endif
                     </div>
+                    @if($verifiee && in_array($role, ['PROPRIETAIRE', 'ADMINISTRATEUR'], true))
+                        <details class="logo-edition">
+                            <summary>Modifier le logo</summary>
+                            <form method="POST" action="{{ route('association.logo.update', $association) }}" enctype="multipart/form-data">
+                                @csrf @method('PUT')
+                                <label for="logo-{{ $association->idassociation }}">Logo (JPEG, PNG ou WebP, 2 Mo maximum)</label>
+                                <input id="logo-{{ $association->idassociation }}" name="logo" type="file" accept="image/jpeg,image/png,image/webp" required>
+                                @error('logo')<p class="field-error">{{ $message }}</p>@enderror
+                                <button class="btn btn-outline">Enregistrer le logo</button>
+                            </form>
+                        </details>
+                    @endif
                 </article>
             @endforeach
         </div>

@@ -1,0 +1,30 @@
+# Photos, logos et vidéos
+
+## Utilisation
+
+- **Bénévole :** ajouter sa photo dans « Mon profil ». Elle apparaît ensuite dans l’en-tête, sur l’accueil, dans le tableau de bord, sur « Mon compte » et sur la fiche consultée par le personnel. Sans photo exploitable, les initiales restent affichées.
+- **Association :** dans « Espace Asso », le propriétaire ou l’administrateur d’une structure vérifiée peut ouvrir « Modifier le logo ». Formats acceptés : JPEG, PNG et WebP, jusqu’à 2 Mo. Le logo apparaît sur la carte de l’association, sa page d’attente si elle perd sa vérification, les résultats de recherche et le détail des missions. Les référents peuvent gérer leurs missions, mais ne peuvent pas changer le logo de la structure.
+- **Mission :** renseigner le champ facultatif « Vidéo de présentation » à la création ou à la modification. Les liens YouTube standards, courts, Shorts et Live sont reconnus. Le lecteur apparaît sur le détail de la mission après un clic sur « Charger la vidéo YouTube ». Sans vidéo de mission, la vidéo de présentation de l’association peut être affichée avec un titre distinct.
+
+La vidéo n’est pas téléchargée sur le serveur. Seul son lien est enregistré. Aucun lecteur ni miniature YouTube n’est chargé avant le clic ; le lecteur est créé sur le domaine `youtube-nocookie.com`, selon la [documentation YouTube](https://support.google.com/youtube/answer/171780). Cela ne remplace pas une politique de confidentialité ni un gestionnaire global des choix de l’utilisateur. Une vidéo privée, supprimée ou dont l’intégration est interdite peut rester illisible : son accessibilité n’est pas vérifiée par une API.
+
+## Données et déploiement
+
+Les photos existantes utilisent `benevole.photo`. Les logos utilisent la table métier existante `media_association`, avec `type = LOGO` et sans rapport de mission. Les vidéos générales de l’association utilisent `type = VIDEO`, également sans rapport ; les photos de rapports ne sont pas prises pour des logos.
+
+La vidéo propre à une mission nécessite cette migration additive :
+
+```powershell
+npm.cmd run artisan -- migrate --path=database/migrations/2026_12_10_000002_add_video_presentation_to_missions.php
+npm.cmd run artisan -- migrate --path=database/migrations/2026_12_10_000003_allow_association_logos.php
+```
+
+La première ajoute `mission.videopresentation`, facultatif, sans modifier les données existantes. La seconde étend la contrainte PostgreSQL `ck_media_association_type` pour autoriser `LOGO`, en conservant `PHOTO`, `VIDEO` et `DOCUMENT`. Sans cet ajustement, le serveur refuserait l’enregistrement d’un logo. Ne pas exécuter les migrations historiques de création de toutes les tables sur une base déjà remplie.
+
+Les fichiers téléversés sont enregistrés dans `storage/app/public/photos` ou `storage/app/public/logos`. La route `/medias/images/{chemin}` sert uniquement les fichiers image autorisés de ce disque : aucun lien symbolique `public/storage` n’est nécessaire. Les anciennes références locales commençant par `storage/` et les URL HTTPS externes restent lisibles. Un fichier absent ou une URL qui ne se charge pas laisse place aux initiales ; aucun logo fictif n’est inséré dans la base.
+
+Les fichiers ne sont pas dans Git. Une base partagée ne partage pas automatiquement les fichiers des postes : il faut conserver ces dossiers sur le serveur de l’application et les inclure dans les sauvegardes. Copier seulement la base sur un autre ordinateur ne transfère pas les photos et logos. Les photos et logos de ce disque sont des ressources publiques, comme avec le disque Laravel public habituel.
+
+Les tests vérifient l’affichage, les droits, les formats, les échecs d’enregistrement des logos, les liens YouTube et l’absence de lecteur avant interaction. Les tests de lecteur côté navigateur contrôlent la création de l’iframe ; ils ne prouvent pas qu’une vidéo particulière est lisible chez YouTube.
+
+Le test `php tests/Postgres/validation_medias.php` utilise uniquement un PostgreSQL local et un schéma temporaire. Il reproduit la contrainte initiale, applique les migrations et téléverse un logo par la route HTTP ; les types historiques et les données de mission sont contrôlés. Les paramètres `BENEVOLT_TEST_PG_*` sont les mêmes que dans le [guide d’administration](administration.md).

@@ -7,11 +7,13 @@ Cette évolution complète l’accès Personnel ajouté sur `main`. Elle ne cré
 Le développement et les tests utilisent une base SQLite éphémère. Après accord du responsable, la migration a ensuite été appliquée sur la base PostgreSQL partagée et sept comptes fictifs de recette ont été créés. Leurs adresses ont été remplacées par les alias de la boîte Gmail du groupe ; leurs droits et mots de passe sont conservés. Les étapes ci-dessous restent la procédure pour une autre base.
 
 1. Récupérer la branche de cette évolution et disposer d’une sauvegarde de la base avant toute migration.
-2. À la racine du projet, appliquer ces deux migrations ciblées :
+2. À la racine du projet, appliquer ces migrations ciblées :
 
 ```powershell
 npm.cmd run artisan -- migrate --path=database/migrations/2026_12_09_000001_create_administration_tables.php
 npm.cmd run artisan -- migrate --path=database/migrations/2026_12_10_000001_allow_refused_and_deleted_account_statuses.php
+npm.cmd run artisan -- migrate --path=database/migrations/2026_12_10_000002_add_video_presentation_to_missions.php
+npm.cmd run artisan -- migrate --path=database/migrations/2026_12_10_000003_allow_association_logos.php
 ```
 
 Elle ajoute `parametre_plateforme`, `validation_compte` et `journal_administration`. Elle ne supprime ni ne réécrit les comptes, les missions ou les abonnements existants. La table Laravel `migrations` peut être créée si elle n’existe pas encore. Les anciennes migrations de démonstration `users`, etc., ne sont pas exécutées par cette commande ciblée.
@@ -89,6 +91,8 @@ Une association non vérifiée dispose d’une page de suivi sans liens de créa
 L’identité de la structure reste à vérifier par Diffusion. Après approbation, « Actualiser mon statut » conduit à l’espace associatif habituel, sans nouvelle inscription. Si une structure perd sa vérification pendant une session, ses droits de gestion sont bloqués dès la requête suivante. La page affiche la situation d’une structure refusée ou suspendue lorsque son représentant possède encore un compte actif.
 
 Pour un compte rattaché à plusieurs associations, seules les structures vérifiées apparaissent dans le formulaire de création et la liste de gestion des missions. Les cartes des autres structures proposent « Suivre la vérification ». Une requête manuelle visant une autre association du même compte ne contourne pas cette restriction. Les vérifications sont répétées sous verrou lors de la création et de la modification ; elles s’appliquent aussi aux brouillons. La page d’attente ne montre que les structures auxquelles le compte est encore rattaché par une adhésion active.
+
+Les photos, logos et vidéos sont décrits dans [le guide des médias](medias.md). La troisième migration ajoute uniquement le lien vidéo facultatif de la mission ; la quatrième autorise le type `LOGO` dans la table métier `media_association` existante.
 
 ## Quotas et modération des missions
 

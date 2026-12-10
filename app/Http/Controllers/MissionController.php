@@ -12,6 +12,7 @@ use App\Models\Lieu;
 use App\Models\Mission;
 use App\Models\OffreMission;
 use App\Models\TypeActivite;
+use App\Rules\LienYoutube;
 use App\Services\DroitsPublication;
 use App\Services\ModerationMissions;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -42,7 +43,7 @@ class MissionController extends Controller
 
         $recherche = $request->input('recherche');
 
-        $query = Mission::with(['association.domaine', 'association.lieu', 'offres.lieu'])
+        $query = Mission::with(['association.domaine', 'association.lieu', 'association.logo', 'offres.lieu'])
             ->publiques()
             ->rechercher($recherche);
 
@@ -235,6 +236,7 @@ class MissionController extends Controller
             'idassociation' => ['required', 'integer', 'exists:association,idassociation'],
             'titre' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
+            'videopresentation' => ['nullable', 'string', 'max:2048', new LienYoutube],
             'nature' => ['required', Rule::in(['REGULIERE', 'PONCTUELLE'])],
             'modalitepresence' => ['required', Rule::in(['PRESENTIEL', 'DISTANCE'])],
             'idlieu' => ['nullable', 'integer', 'exists:lieu,idlieu', 'required_if:modalitepresence,PRESENTIEL'],
@@ -288,6 +290,7 @@ class MissionController extends Controller
                 'idadhesionmembre' => $adhesion->idadhesionmembre,
                 'titre' => trim($validated['titre']),
                 'description' => trim($validated['description']),
+                'videopresentation' => $validated['videopresentation'] ?? null,
                 'nature' => $validated['nature'],
                 'modalitepresence' => $validated['modalitepresence'],
                 'sensible' => $estSensible,
@@ -355,6 +358,8 @@ class MissionController extends Controller
 
         $mission->load([
             'association.domaine',
+            'association.logo',
+            'association.videoPresentation',
             'activites',
             'offres' => function ($query) {
                 $query->withCount(['engagements as inscrits' => function ($q) {
@@ -418,6 +423,7 @@ class MissionController extends Controller
         $validated = $request->validate([
             'titre' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
+            'videopresentation' => ['nullable', 'string', 'max:2048', new LienYoutube],
             'statut' => ['required', Rule::in(['BROUILLON', 'EN_ATTENTE_MODERATION'])],
             'competencessouhaitees' => ['nullable', 'string'],
             'informationspratiques' => ['nullable', 'string'],

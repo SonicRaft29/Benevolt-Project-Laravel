@@ -17,6 +17,7 @@ class RechercheMissionTest extends TestCase
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
+        \Tests\Support\SchemaMedias::creer();
 
         Schema::create('domaine', function (Blueprint $table) {
             $table->string('codedomaine')->primary();

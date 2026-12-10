@@ -28,6 +28,7 @@ class EngagementBenevoleTest extends TestCase
         // Base éphémère : ces tests ne touchent jamais au serveur PostgreSQL de la SAÉ.
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
+        \Tests\Support\SchemaMedias::creer();
 
         Schema::create('compte', function (Blueprint $table) {
             $table->increments('idcompte');

@@ -29,4 +29,9 @@ class Benevole extends Model
     {
         return $this->belongsTo(Lieu::class, 'idlieu', 'idlieu');
     }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return \App\Support\ImagePublique::url($this->photo);
+    }
 }

@@ -33,7 +33,7 @@ class TableauDeBordController extends Controller
     {
         return view('dashboard.association', [
             'compte' => $request->user(),
-            'associations' => $request->user()->associations()->orderBy('association.nom')->get(),
+            'associations' => $request->user()->associations()->with('logo')->orderBy('association.nom')->get(),
         ]);
     }
 

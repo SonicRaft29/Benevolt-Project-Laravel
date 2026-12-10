@@ -80,3 +80,8 @@ Route::get('/', function () {
 });
 
 require __DIR__.'/admin.php';
+
+Route::get('/medias/images/{chemin}', \App\Http\Controllers\ImagePubliqueController::class)
+    ->where('chemin', '.+')->name('medias.image');
+Route::put('/associations/{association}/logo', [\App\Http\Controllers\LogoAssociationController::class, 'update'])
+    ->middleware(['auth', VerifierAccesEspace::class.':association'])->name('association.logo.update');

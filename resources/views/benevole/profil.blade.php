@@ -32,11 +32,7 @@
                 <h2>Ma photo et mes coordonnées</h2>
 
                 <div class="profil-photo">
-                    @if ($benevole->photo)
-                        <img src="{{ asset('storage/' . $benevole->photo) }}" alt="Votre photo de profil" width="96" height="96">
-                    @else
-                        <span class="profil-initiales" aria-hidden="true">{{ mb_substr($compte->prenom, 0, 1) }}{{ mb_substr($compte->nom, 0, 1) }}</span>
-                    @endif
+<x-image-identite :src="$benevole->photo_url" :nom="$compte->prenom.' '.$compte->nom" alt="Votre photo de profil" taille="grande" />
 
                     <div class="field">
                         <label for="photo">Photo (JPEG ou PNG, 2 Mo maximum)</label>

@@ -60,6 +60,11 @@
                       placeholder="Décrivez la mission et les actions des bénévoles...">{{ old('description') }}</textarea>
         </div>
 
+        <div class="field" style="margin-bottom:1rem">
+            <label for="videopresentation">Vidéo de présentation (lien YouTube, facultatif)</label>
+            <input id="videopresentation" name="videopresentation" type="url" maxlength="2048" value="{{ old('videopresentation') }}" placeholder="https://www.youtube.com/watch?v=…">
+            @error('videopresentation')<p class="field-error">{{ $message }}</p>@enderror
+        </div>
         {{-- Type, Modalité, Lieu --}}
         <div class="mission-filters-grid" style="margin-bottom: 1rem;">
             <div class="field">

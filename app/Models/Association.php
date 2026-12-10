@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Association extends Model
 {
@@ -58,5 +59,22 @@ class Association extends Model
     public function membres(): HasMany
     {
         return $this->hasMany(AdhesionMembre::class, 'idassociation', 'idassociation');
+    }
+
+    public function logo(): HasOne
+    {
+        return $this->hasOne(MediaAssociation::class, 'idassociation', 'idassociation')
+            ->where('type', 'LOGO')->whereNull('idrapportmission')->orderByDesc('idmediaassociation');
+    }
+
+    public function videoPresentation(): HasOne
+    {
+        return $this->hasOne(MediaAssociation::class, 'idassociation', 'idassociation')
+            ->where('type', 'VIDEO')->whereNull('idrapportmission')->orderByDesc('idmediaassociation');
+    }
+
+    public function getLogoUrlAttribute(): ?string
+    {
+        return \App\Support\ImagePublique::url($this->logo?->ressource);
     }
 }

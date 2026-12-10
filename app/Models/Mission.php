@@ -30,6 +30,7 @@ class Mission extends Model
         'idadhesionmembre',
         'titre',
         'description',
+        'videopresentation',
         'nature',
         'modalitepresence',
         'sensible',

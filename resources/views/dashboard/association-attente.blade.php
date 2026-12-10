@@ -12,7 +12,7 @@
     @endif
     @foreach($associations as $association)
         <article class="panel auth-panel">
-            <h2>{{ $association->nom }}</h2>
+            <div class="identite-ligne"><x-image-identite :src="$association->logo_url" :nom="$association->nom" :alt="'Logo de '.$association->nom" type="logo" /><h2>{{ $association->nom }}</h2></div>
             <p class="muted">RNA / SIREN : {{ $association->numerornaousiren }}</p>
             @if($association->statutverification === 'EN_ATTENTE')
                 <h3>Votre association est en attente de vérification</h3>

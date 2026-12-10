@@ -15,7 +15,7 @@ class AttenteAssociationController extends Controller
             return redirect()->route('association.dashboard');
         }
 
-        $associations = $compte->associations()->where(fn ($q) => $q->whereNull('statutverification')
+        $associations = $compte->associations()->with('logo')->where(fn ($q) => $q->whereNull('statutverification')
             ->orWhere('statutverification', '<>', 'VERIFIEE'))->orderBy('association.nom')->get();
 
         return view('dashboard.association-attente', compact('compte', 'associations'));
