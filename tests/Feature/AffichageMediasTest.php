@@ -97,6 +97,41 @@ class AffichageMediasTest extends TestCase
         Storage::disk('public')->assertExists('logos/iejHisopzuUgCqBqzbAwZyUWVstDFng4KBMdNfby.jpg');
     }
 
+    public function test_logo_stocke_aussi_en_base_et_sert_depuis_la_base_sans_fichier(): void
+    {
+        $compte = $this->compte();
+        $association = $this->association($compte);
+        $this->actingAs($compte)->put(route('association.logo.update', $association), ['logo' => $this->image()])
+            ->assertRedirect('/espace-asso')->assertSessionHasNoErrors();
+
+        $logo = $association->logo()->firstOrFail();
+        $this->assertNotNull($logo->contenu);
+        $this->assertSame('image/png', $logo->contenu_mime);
+        $url = route('medias.image', ['chemin' => $logo->ressource]);
+        $this->assertSame($url, $association->fresh()->logo_url);
+
+        // Cas d'un clone (fichier absent du disque) : c'est la base qui sert l'image.
+        Storage::disk('public')->delete($logo->ressource);
+        $this->assertSame($url, $association->fresh()->logo_url);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_commande_medias_demo_recopie_aussi_les_octets_en_base(): void
+    {
+        $compte = $this->compte();
+        $association = $this->association($compte);
+        $association->logo()->create(['type' => 'LOGO', 'ressource' => 'logos/iejHisopzuUgCqBqzbAwZyUWVstDFng4KBMdNfby.jpg', 'accordgalerie' => false]);
+
+        $this->artisan('benevolt:medias-demo')->assertSuccessful();
+
+        $logo = $association->logo()->firstOrFail();
+        $this->assertNotNull($logo->contenu);
+        $this->assertNotEmpty($logo->contenu_mime);
+        // Le logo kirby est servi par la base même sans fichier sur le disque.
+        Storage::disk('public')->delete($logo->ressource);
+        $this->get(route('medias.image', ['chemin' => $logo->ressource]))->assertOk();
+    }
+
     public function test_logo_televerse_et_affiche_sur_association_et_missions(): void
     {
         $compte = $this->compte();

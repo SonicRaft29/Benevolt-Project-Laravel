@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class InstallerMediasDemo extends Command
@@ -28,6 +29,25 @@ class InstallerMediasDemo extends Command
             $this->line('Installé : '.$relatif);
         }
         $this->info($n.' média(s) de démonstration installé(s) dans storage/app/public.');
+
+        // Recopie aussi les octets en base (media_association.contenu) pour les références
+        // existantes : la base partagée suffit alors à servir ces images sur tous les postes.
+        if (Schema::hasTable('media_association') && Schema::hasColumn('media_association', 'contenu')) {
+            $m = 0;
+            foreach (\App\Models\MediaAssociation::whereNotNull('ressource')->whereNull('contenu')->get() as $media) {
+                $relatif = preg_replace('~^/?storage/~', '', (string) $media->ressource);
+                if ((str_starts_with($relatif, 'logos/') || str_starts_with($relatif, 'photos/'))
+                    && Storage::disk('public')->exists($relatif)) {
+                    $media->update([
+                        'contenu' => Storage::disk('public')->get($relatif),
+                        'contenu_mime' => Storage::disk('public')->mimeType($relatif),
+                    ]);
+                    $m++;
+                    $this->line('En base : '.$relatif);
+                }
+            }
+            $this->info($m.' média(s) recopié(s) en base.');
+        }
 
         return self::SUCCESS;
     }

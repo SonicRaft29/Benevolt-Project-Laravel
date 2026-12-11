@@ -196,3 +196,8 @@ Corrections réalisées pour rapprocher les user stories du board du cahier des 
 - **Échéances des annonces** (p. 22-23, migration `2026_12_10_000009`) : relance juridique après 5 jours, retour en brouillon après 7 jours sans correction, confirmation trimestrielle avec archivage sous 15 jours sans réponse.
 
 Restent notamment non faits : demande de complément au candidat (8 jours) pour les candidatures sensibles, relance/refus automatique du juridique sur les candidatures (15 jours / 1 mois), filtre « non lus » de la messagerie, et la contrainte PostgreSQL partagée qui refuse encore certains statuts d’annonce (soumission pouvant échouer en 500).
+
+### Compléments du 10 décembre 2026 (commit suivant 87638ca)
+
+- **Images des associations en base** : migration `000010` (contraintes de statuts assouplies sur PostgreSQL : `PARTICIPATION_VALIDEE`, `EN_ATTENTE_JURIDIQUE`, `MODIFICATIONS_DEMANDEES`… — corrige les erreurs 500 à la validation de participation et à la soumission d'annonce) et migration `000011` (`media_association.contenu`/`contenu_mime` : les logos sont écrits en base et servis d'abord depuis la base, le fichier disque n'étant qu'un repli ; `benevolt:medias-demo` recopie aussi les octets en base).
+- **Serveur de dev** : `scripts/start.mjs` lance PHP avec `upload_max_filesize=10M` / `post_max_size=12M` pour ne plus perdre silencieusement les uploads > 2 Mo.

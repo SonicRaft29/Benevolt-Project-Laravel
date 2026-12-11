@@ -21,10 +21,15 @@ class LogoAssociationController extends Controller
             return redirect()->route('association.attente');
         }
         $request->validate(['logo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048']]);
-        $chemin = $request->file('logo')->store('logos', 'public');
+        $fichier = $request->file('logo');
+        // Les octets sont aussi écrits en base (media_association.contenu) : la base partagée
+        // suffit alors à servir le logo sur tous les postes, sans le dossier storage (gitignored).
+        $contenu = file_get_contents($fichier->getRealPath());
+        $mime = $fichier->getMimeType();
+        $chemin = $fichier->store('logos', 'public');
         abort_unless($chemin, 500, 'Le logo n’a pas pu être enregistré.');
         try {
-            $ancien = DB::transaction(function () use ($association, $compte, $chemin) {
+            $ancien = DB::transaction(function () use ($association, $compte, $chemin, $contenu, $mime) {
                 $association = Association::lockForUpdate()->findOrFail($association->idassociation);
                 abort_unless($compte->fresh()->peutAcceder('association') && $association->statutverification === 'VERIFIEE', 403);
                 abort_unless(AdhesionMembre::where('idcompte', $compte->idcompte)->where('idassociation', $association->idassociation)
@@ -32,9 +37,10 @@ class LogoAssociationController extends Controller
                 $logo = $association->logo()->first();
                 $ancien = $logo?->ressource;
                 if ($logo) {
-                    $logo->update(['ressource' => $chemin]);
+                    $logo->update(['ressource' => $chemin, 'contenu' => $contenu, 'contenu_mime' => $mime]);
                 } else {
-                    $association->logo()->create(['type' => 'LOGO', 'ressource' => $chemin, 'accordgalerie' => false]);
+                    $association->logo()->create(['type' => 'LOGO', 'ressource' => $chemin, 'accordgalerie' => false,
+                        'contenu' => $contenu, 'contenu_mime' => $mime]);
                 }
 
                 return $ancien;
