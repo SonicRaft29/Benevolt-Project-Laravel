@@ -15,10 +15,12 @@ return new class extends Migration
             // Le code écrit des statuts ajoutés après le schéma initial : on assouplit les
             // contraintes CHECK de type "statut IN (...)" (découvertes par le catalogue, car
             // leur nom d'origine est inconnu) pour accepter l'ensemble des valeurs utilisées.
-            $this->relaxer('mission', 'statut', 'ck_mission_statut', ['BROUILLON', 'EN_ATTENTE_MODERATION', 'EN_ATTENTE_JURIDIQUE', 'MODIFICATIONS_DEMANDEES', 'PUBLIEE', 'REFUSEE', 'ARCHIVEE']);
-            $this->relaxer('candidature', 'statut', 'ck_candidature_statut', ['EN_COURS', 'ENVOYEE', 'ACCEPTEE', 'PARTICIPATION_VALIDEE', 'ARCHIVEE', 'REFUSEE', 'ANNULEE']);
-            $this->relaxer('dossier_controle', 'statut', 'ck_dossier_controle_statut', ['EN_COURS', 'ACCEPTE', 'REFUSE', 'MODIFICATIONS_DEMANDEES', 'EXPIRE']);
-            $this->relaxer('etape_controle', 'decision', 'ck_etape_controle_decision', ['PUBLIEE', 'MODIFICATIONS_DEMANDEES', 'REFUSEE', 'AVIS_FAVORABLE', 'AVIS_DEFAVORABLE', 'RETENIR_TRANSMETTRE', 'REFUSER']);
+            // Union des valeurs d'origine de la base et de celles écrites par le code :
+            // ADD CONSTRAINT valide les lignes existantes, il faut donc conserver les deux jeux.
+            $this->relaxer('mission', 'statut', 'ck_mission_statut', ['BROUILLON', 'SOUMISE', 'PUBLIEE', 'SUSPENDUE', 'ARCHIVEE', 'REFUSEE', 'EN_ATTENTE_MODERATION', 'EN_ATTENTE_JURIDIQUE', 'MODIFICATIONS_DEMANDEES']);
+            $this->relaxer('candidature', 'statut', 'ck_candidature_statut', ['EN_COURS', 'ACCEPTEE', 'REFUSEE', 'ARCHIVEE', 'ENVOYEE', 'PARTICIPATION_VALIDEE', 'ANNULEE']);
+            $this->relaxer('dossier_controle', 'statut', 'ck_dossier_controle_statut', ['OUVERT', 'EN_COURS', 'EN_ATTENTE_COMPLEMENT', 'CLOS', 'ACCEPTE', 'REFUSE', 'MODIFICATIONS_DEMANDEES', 'EXPIRE']);
+            $this->relaxer('etape_controle', 'decision', 'ck_etape_controle_decision', ['EXAMEN', 'DEMANDE_COMPLEMENT', 'VALIDATION', 'REFUS', 'CLOTURE', 'PUBLIEE', 'MODIFICATIONS_DEMANDEES', 'REFUSEE', 'AVIS_FAVORABLE', 'AVIS_DEFAVORABLE', 'RETENIR_TRANSMETTRE', 'REFUSER']);
         });
     }
 

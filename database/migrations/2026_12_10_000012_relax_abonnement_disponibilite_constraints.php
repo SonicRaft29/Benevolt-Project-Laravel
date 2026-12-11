@@ -12,9 +12,9 @@ return new class extends Migration
         }
         DB::transaction(function () {
             DB::statement("SET LOCAL lock_timeout='5s'");
-            // abonnement.statut : le code marque 'REMPLACE' l'ancien abonnement actif.
+            // Union des valeurs d'origine et de celles écrites par le code (ADD CONSTRAINT
+            // valide aussi les lignes existantes).
             $this->relaxer('abonnement', 'statut', 'ck_abonnement_statut', ['EN_ATTENTE', 'ACTIF', 'SUSPENDU', 'RESILIE', 'EXPIRE', 'REMPLACE']);
-            // disponibilite : le code écrit JOURNEE/SOIREE et SEMAINE/WEEKEND/VACANCES.
             $this->relaxer('disponibilite', 'periode', 'ck_disponibilite_periode', ['Matin', 'Apres-midi', 'Journee', 'Soiree', 'JOURNEE', 'SOIREE']);
             $this->relaxer('disponibilite', 'jours', 'ck_disponibilite_jours', ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche', 'SEMAINE', 'WEEKEND', 'VACANCES']);
         });
