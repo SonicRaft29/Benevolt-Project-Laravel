@@ -86,6 +86,17 @@ class AffichageMediasTest extends TestCase
         $this->get('/espace-benevole')->assertOk()->assertSee($benevole->fresh()->photo_url);
     }
 
+    public function test_commande_medias_demo_reinstalle_les_fichiers_suivis_dans_git(): void
+    {
+        // Après un git clone, storage/app/public est vide (gitignored) : la base partagée
+        // référence pourtant logos/iejHisopzuUgCqBqzbAwZyUWVstDFng4KBMdNfby.jpg (logo « kirby »).
+        Storage::disk('public')->assertMissing('logos/iejHisopzuUgCqBqzbAwZyUWVstDFng4KBMdNfby.jpg');
+
+        $this->artisan('benevolt:medias-demo')->assertSuccessful();
+
+        Storage::disk('public')->assertExists('logos/iejHisopzuUgCqBqzbAwZyUWVstDFng4KBMdNfby.jpg');
+    }
+
     public function test_logo_televerse_et_affiche_sur_association_et_missions(): void
     {
         $compte = $this->compte();
