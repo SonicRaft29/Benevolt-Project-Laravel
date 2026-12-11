@@ -63,6 +63,33 @@ class ProfilBenevoleTest extends TestCase
         return UploadedFile::fake()->createWithContent('portrait.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZ1kAAAAASUVORK5CYII='));
     }
 
+    public function test_photo_stockee_aussi_en_base_et_servie_sans_fichier_disque(): void
+    {
+        $b = $this->benevole();
+        $this->actingAs($b->compte)->put('/espace-benevole/profil', $this->donnees(['photo' => $this->image()]))
+            ->assertSessionHasNoErrors();
+        $b = $b->fresh();
+        $this->assertNotNull($b->photo);
+        $this->assertNotNull($b->photo_contenu);
+        $this->assertSame('image/png', $b->photo_mime);
+
+        // Cas d'un clone (fichier absent du disque) : la base suffit à servir la photo.
+        $url = route('medias.image', ['chemin' => $b->photo]);
+        Storage::disk('public')->delete($b->photo);
+        $this->assertSame($url, $b->photo_url);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_upload_refuse_par_php_est_signale_au_lieu_detre_ignore(): void
+    {
+        $b = $this->benevole();
+        // Fichier écarté par PHP (upload_max_filesize) : présent mais invalide.
+        $fichier = new UploadedFile(sys_get_temp_dir().'/inexistant.jpg', 'gros.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
+        $this->actingAs($b->compte)->put('/espace-benevole/profil', $this->donnees(['photo' => $fichier]))
+            ->assertSessionHasErrors('photo');
+        $this->assertNull($b->fresh()->photo);
+    }
+
     public function test_profil_complet_enregistre_et_restitue_avec_completion_a_cent(): void
     {
         $b = $this->benevole(['presentation' => null, 'motivation' => null]);

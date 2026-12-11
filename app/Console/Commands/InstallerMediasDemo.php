@@ -49,6 +49,22 @@ class InstallerMediasDemo extends Command
             $this->info($m.' média(s) recopié(s) en base.');
         }
 
+        // Photos de bénévoles : octets en base aussi (benevole.photo_contenu).
+        if (Schema::hasColumn('benevole', 'photo_contenu')) {
+            $p = 0;
+            foreach (\App\Models\Benevole::whereNotNull('photo')->whereNull('photo_contenu')->get() as $benevole) {
+                $relatif = preg_replace('~^/?storage/~', '', (string) $benevole->photo);
+                if (str_starts_with($relatif, 'photos/') && Storage::disk('public')->exists($relatif)) {
+                    $benevole->update([
+                        'photo_contenu' => Storage::disk('public')->get($relatif),
+                        'photo_mime' => Storage::disk('public')->mimeType($relatif),
+                    ]);
+                    $p++;
+                }
+            }
+            $this->info($p.' photo(s) de bénévoles recopiée(s) en base.');
+        }
+
         return self::SUCCESS;
     }
 }

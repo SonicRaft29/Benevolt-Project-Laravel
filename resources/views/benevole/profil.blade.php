@@ -38,7 +38,7 @@
 <x-image-identite :src="$benevole->photo_url" :nom="$compte->prenom.' '.$compte->nom" alt="Votre photo de profil" taille="grande" />
 
                     <div class="field">
-                        <label for="photo">Photo (JPEG ou PNG, 2 Mo maximum)</label>
+                        <label for="photo">Photo (JPEG ou PNG, 5 Mo maximum)</label>
                         <input id="photo" name="photo" type="file" accept="image/jpeg,image/png">
                         @error('photo')<p class="field-error">{{ $message }}</p>@enderror
                         @if ($benevole->photo)

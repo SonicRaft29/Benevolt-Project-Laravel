@@ -132,6 +132,15 @@ class AffichageMediasTest extends TestCase
         $this->get(route('medias.image', ['chemin' => $logo->ressource]))->assertOk();
     }
 
+    public function test_upload_logo_refuse_par_php_est_signale_au_lieu_dechouer_en_500(): void
+    {
+        $compte = $this->compte();
+        $association = $this->association($compte);
+        $fichier = new UploadedFile(sys_get_temp_dir().'/inexistant.png', 'logo.png', 'image/png', UPLOAD_ERR_INI_SIZE, true);
+        $this->actingAs($compte)->put(route('association.logo.update', $association), ['logo' => $fichier])
+            ->assertSessionHasErrors('logo');
+    }
+
     public function test_logo_televerse_et_affiche_sur_association_et_missions(): void
     {
         $compte = $this->compte();
@@ -177,7 +186,7 @@ class AffichageMediasTest extends TestCase
             $this->actingAs($autre)->put($url, ['logo' => $this->image()])->assertForbidden();
         }
         $this->actingAs($compte)->put($url, ['logo' => UploadedFile::fake()->createWithContent('logo.svg', '<svg></svg>')])->assertSessionHasErrors('logo');
-        $this->put($url, ['logo' => $this->image()->size(3000)])->assertSessionHasErrors('logo');
+        $this->put($url, ['logo' => $this->image()->size(6000)])->assertSessionHasErrors('logo');
         $association->update(['statutverification' => 'EN_ATTENTE']);
         $this->put($url, ['logo' => $this->image()])->assertRedirect('/association/en-attente');
         $this->assertDatabaseCount('media_association', 0);

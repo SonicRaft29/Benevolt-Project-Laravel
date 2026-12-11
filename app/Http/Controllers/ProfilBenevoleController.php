@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
@@ -48,8 +49,14 @@ class ProfilBenevoleController extends Controller
                 $combinaisons[] = $periode.'_'.$jours;
             }
         }
+        // Upload refusé par PHP (taille, etc.) : le fichier arrive invalide. Champ nullable,
+        // il serait sinon ignoré silencieusement — on signale une erreur claire à la place.
+        $fichierPhoto = $request->file('photo');
+        if ($fichierPhoto !== null && ! $fichierPhoto->isValid()) {
+            throw ValidationException::withMessages(['photo' => 'La photo n’a pas pu être envoyée ('.$fichierPhoto->getErrorMessage().'). Choisissez un JPEG ou PNG plus léger.']);
+        }
         $donnees = $request->validate([
-            'photo' => ['nullable', 'image', 'mimes:jpeg,png', 'max:2048'],
+            'photo' => ['nullable', 'image', 'mimes:jpeg,png', 'max:5120'],
             'supprimer_photo' => ['nullable', 'boolean'],
             'telephone' => ['nullable', 'regex:/^0[1-9][0-9]{8}$/'],
             'presentation' => ['nullable', 'string', 'max:2000'],
@@ -68,7 +75,7 @@ class ProfilBenevoleController extends Controller
             'disponible' => ['nullable', 'boolean'],
         ], [
             'photo.image' => 'La photo doit être une image.', 'photo.mimes' => 'La photo doit être au format JPEG ou PNG.',
-            'photo.max' => 'La photo ne doit pas dépasser 2 Mo.',
+            'photo.max' => 'La photo ne doit pas dépasser 5 Mo.',
             'telephone.regex' => 'Le numéro de téléphone doit contenir 10 chiffres et commencer par 0.',
             'presentation.max' => '« Quelques mots sur vous » ne doit pas dépasser 2000 caractères.',
             'motivation.max' => 'Vos motivations ne doivent pas dépasser 2000 caractères.',
@@ -80,10 +87,19 @@ class ProfilBenevoleController extends Controller
             '*.exists' => 'Un des choix proposés n’est pas valide.', '*.in' => 'Un des choix proposés n’est pas valide.',
         ]);
 
-        $chemin = $request->hasFile('photo') ? $request->file('photo')->store('photos', 'public') : null;
-        abort_if($chemin === false, 500, 'La photo n’a pas pu être enregistrée.');
+        // La photo est aussi écrite en base (benevole.photo_contenu) : la base partagée suffit
+        // alors à l'afficher sur tous les postes, sans le dossier storage (gitignored).
+        $photoContenu = null;
+        $photoMime = null;
+        $chemin = null;
+        if ($request->hasFile('photo')) {
+            $photoContenu = file_get_contents($fichierPhoto->getRealPath());
+            $photoMime = $fichierPhoto->getMimeType();
+            $chemin = $fichierPhoto->store('photos', 'public');
+            abort_if($chemin === false, 500, 'La photo n’a pas pu être enregistrée.');
+        }
         try {
-            DB::transaction(function () use ($request, $donnees, $chemin) {
+            DB::transaction(function () use ($request, $donnees, $chemin, $photoContenu, $photoMime) {
                 // Même ordre de verrous que la gestion des comptes : compte, puis profil.
                 $compte = Compte::lockForUpdate()->findOrFail($request->user()->idcompte);
                 abort_unless($compte->peutAcceder('benevole'), 403);
@@ -96,6 +112,8 @@ class ProfilBenevoleController extends Controller
                 ];
                 if ($chemin !== null || $request->boolean('supprimer_photo')) {
                     $champs['photo'] = $chemin;
+                    $champs['photo_contenu'] = $photoContenu;
+                    $champs['photo_mime'] = $photoMime;
                 }
                 $benevole->update($champs);
                 $benevole->domaines()->sync(array_values(array_unique($donnees['domaines'] ?? [])));

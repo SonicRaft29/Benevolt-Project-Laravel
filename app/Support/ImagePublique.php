@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Benevole;
 use App\Models\MediaAssociation;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -32,15 +33,19 @@ class ImagePublique
         return route('medias.image', ['chemin' => $chemin]);
     }
 
-    /** Le média existe s'il est sur le disque public ou stocké en base (media_association.contenu). */
+    /** Le média existe s'il est sur le disque public ou stocké en base (logo ou photo). */
     private static function existe(string $chemin): bool
     {
         if (Storage::disk('public')->exists($chemin)
             && in_array(Storage::disk('public')->mimeType($chemin), self::MIMES, true)) {
             return true;
         }
+        if (Schema::hasColumn('media_association', 'contenu')
+            && MediaAssociation::where('ressource', $chemin)->whereNotNull('contenu')->exists()) {
+            return true;
+        }
 
-        return Schema::hasColumn('media_association', 'contenu')
-            && MediaAssociation::where('ressource', $chemin)->whereNotNull('contenu')->exists();
+        return Schema::hasColumn('benevole', 'photo_contenu')
+            && Benevole::where('photo', $chemin)->whereNotNull('photo_contenu')->exists();
     }
 }

@@ -210,3 +210,9 @@ Contraintes réelles de la base partagée (dump `pg_constraint` du schéma `s325
 - **Corrigé dans le code** : `dossier_controle.type` passe de `MODERATION_ANNONCE` à `ANNONCE` (vocabulaire et cohérence cible de la base) ; à la transmission d'une candidature sensible, `date_premier_echange` est remis à null s'il précède `date_transmise` (règle `ck_candidature_dates`).
 - **OK vérifiés** : `compte.statut` (000001), `association.statutverification`, `media_association.type` LOGO (000003), `evenement_engagement.type`, `inscription`, `participation`, `creneau`, `offre_mission.capacite`, `conversation`, `message`, cohérences de dates mission/lieu, `administrateur.service` et `validation_compte.statut` (sans CHECK), `parametre_plateforme` (id=1), tables `rappel_*`.
 - **À noter** : `adhesion_membre.role` n'autorise pas `PROPRIETAIRE` en base (l'app ne l'écrit jamais, seulement lu) — les scripts QA doivent utiliser `ADMINISTRATEUR`.
+
+### Complément upload photo du 10 décembre 2026
+
+- `benevole.photo_contenu`/`photo_mime` (migration `000013`) : les photos de bénévoles sont écrites en base comme les logos et servies d'abord depuis la base (reproductible sur un clone via la base partagée) ; `benevolt:medias-demo` recopie aussi ces octets.
+- Plafond d'upload 5 Mo (labels + `max:5120`) ; `scripts/start.mjs` : `upload_max_filesize=10M`/`post_max_size=12M`.
+- Un upload rejeté par PHP (fichier invalide) produit désormais une **erreur de validation visible** (photo et logo) au lieu d'être ignoré silencieusement.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Benevole;
 use App\Models\MediaAssociation;
 use App\Support\ImagePublique;
 use Illuminate\Support\Facades\Schema;
@@ -22,6 +23,20 @@ class ImagePubliqueController extends Controller
 
                 return response($contenu, 200, [
                     'Content-Type' => $media->contenu_mime,
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Cache-Control' => 'public, max-age=86400',
+                ]);
+            }
+        }
+
+        // Photos de bénévoles en base (benevole.photo_contenu).
+        if (Schema::hasColumn('benevole', 'photo_contenu')) {
+            $benevole = Benevole::where('photo', $chemin)->whereNotNull('photo_contenu')->first();
+            if ($benevole && in_array($benevole->photo_mime, ImagePublique::MIMES, true)) {
+                $contenu = is_resource($benevole->photo_contenu) ? stream_get_contents($benevole->photo_contenu) : $benevole->photo_contenu;
+
+                return response($contenu, 200, [
+                    'Content-Type' => $benevole->photo_mime,
                     'X-Content-Type-Options' => 'nosniff',
                     'Cache-Control' => 'public, max-age=86400',
                 ]);

@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class LogoAssociationController extends Controller
@@ -20,8 +21,12 @@ class LogoAssociationController extends Controller
         if ($association->statutverification !== 'VERIFIEE') {
             return redirect()->route('association.attente');
         }
-        $request->validate(['logo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048']]);
+        // Upload refusé par PHP (taille) : on signale une erreur claire au lieu d'échouer en 500.
         $fichier = $request->file('logo');
+        if ($fichier !== null && ! $fichier->isValid()) {
+            throw ValidationException::withMessages(['logo' => 'Le logo n’a pas pu être envoyé ('.$fichier->getErrorMessage().'). Choisissez une image plus légère.']);
+        }
+        $request->validate(['logo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:5120']]);
         // Les octets sont aussi écrits en base (media_association.contenu) : la base partagée
         // suffit alors à servir le logo sur tous les postes, sans le dossier storage (gitignored).
         $contenu = file_get_contents($fichier->getRealPath());

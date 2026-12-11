@@ -18,6 +18,7 @@ class Benevole extends Model
 
     protected $fillable = [
         'idcompte', 'idlieu', 'telephone', 'photo',
+        'photo_contenu', 'photo_mime',
         'presentation', 'motivation', 'diponible',
     ];
 

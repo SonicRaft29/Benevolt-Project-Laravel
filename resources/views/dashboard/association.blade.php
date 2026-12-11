@@ -51,7 +51,7 @@
                             <summary>Modifier le logo</summary>
                             <form method="POST" action="{{ route('association.logo.update', $association) }}" enctype="multipart/form-data">
                                 @csrf @method('PUT')
-                                <label for="logo-{{ $association->idassociation }}">Logo (JPEG, PNG ou WebP, 2 Mo maximum)</label>
+                                <label for="logo-{{ $association->idassociation }}">Logo (JPEG, PNG ou WebP, 5 Mo maximum)</label>
                                 <input id="logo-{{ $association->idassociation }}" name="logo" type="file" accept="image/jpeg,image/png,image/webp" required>
                                 @error('logo')<p class="field-error">{{ $message }}</p>@enderror
                                 <button class="btn btn-outline">Enregistrer le logo</button>
