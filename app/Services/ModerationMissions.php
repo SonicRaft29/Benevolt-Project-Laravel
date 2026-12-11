@@ -17,7 +17,7 @@ class ModerationMissions
     public function ouvrir(Mission $mission): void
     {
         DossierControle::create([
-            'idmission' => $mission->idmission, 'type' => 'MODERATION_ANNONCE',
+            'idmission' => $mission->idmission, 'type' => 'ANNONCE',
             'statut' => 'EN_COURS', 'ouvertle' => now(),
             'datelimitetraitement' => $mission->sensible ? now()->addDays(5) : $this->delaiDiffusion(),
         ]);
@@ -25,7 +25,7 @@ class ModerationMissions
 
     public function dossier(Mission $mission): ?DossierControle
     {
-        return DossierControle::where('idmission', $mission->idmission)->where('type', 'MODERATION_ANNONCE')
+        return DossierControle::where('idmission', $mission->idmission)->where('type', 'ANNONCE')
             ->orderByDesc('iddossiercontrole')->first();
     }
 

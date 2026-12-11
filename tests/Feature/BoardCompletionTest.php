@@ -281,7 +281,7 @@ class BoardCompletionTest extends TestCase
         $association = $this->association($membre);
         $mission = $this->mission($association, ['sensible' => true, 'statut' => 'EN_ATTENTE_JURIDIQUE']);
         DB::table('dossier_controle')->insert([
-            'idmission' => $mission->idmission, 'type' => 'MODERATION_ANNONCE', 'statut' => 'EN_COURS',
+            'idmission' => $mission->idmission, 'type' => 'ANNONCE', 'statut' => 'EN_COURS',
             'ouvertle' => now()->subDays(6), 'datelimitetraitement' => null, 'datederniererelance' => null,
         ]);
 
@@ -299,7 +299,7 @@ class BoardCompletionTest extends TestCase
         $association = $this->association($membre);
         $mission = $this->mission($association, ['statut' => 'MODIFICATIONS_DEMANDEES']);
         DB::table('dossier_controle')->insert([
-            'idmission' => $mission->idmission, 'type' => 'MODERATION_ANNONCE', 'statut' => 'MODIFICATIONS_DEMANDEES',
+            'idmission' => $mission->idmission, 'type' => 'ANNONCE', 'statut' => 'MODIFICATIONS_DEMANDEES',
             'ouvertle' => now()->subDays(8), 'datelimitetraitement' => now()->subDay(), 'datederniererelance' => null,
         ]);
 

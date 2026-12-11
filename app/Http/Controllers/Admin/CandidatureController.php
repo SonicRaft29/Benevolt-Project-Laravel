@@ -69,7 +69,15 @@ class CandidatureController extends Controller
                 if ($candidature->avis_juridique !== 'FAVORABLE') {
                     throw ValidationException::withMessages(['decision' => 'L’avis juridique favorable est obligatoire avant transmission (mission sensible).']);
                 }
-                $candidature->update(['etat_instruction' => 'TRAITEE', 'date_transmise' => now()]);
+                $candidature->update([
+                    'etat_instruction' => 'TRAITEE',
+                    'date_transmise' => now(),
+                    // ck_candidature_dates : le premier échange ne peut pas précéder la transmission
+                    // (un message du bénévole avant instruction est antérieur à date_transmise).
+                    'date_premier_echange' => $candidature->date_premier_echange !== null && $candidature->date_premier_echange->lt(now())
+                        ? null
+                        : $candidature->date_premier_echange,
+                ]);
                 JournalAdministration::noter($request->user(), 'CANDIDATURE_TRANSMISE', 'candidature', $candidature->idengagement,
                     'Candidature retenue et transmise à « '.$mission->association->nom.' » pour « '.$mission->titre.' ».'.($motif ? ' '.$motif : ''));
                 // Transmission à l’association : visible en messagerie + notification (canal log hors SMTP).

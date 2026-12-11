@@ -355,6 +355,29 @@ class CycleVieEngagementTest extends TestCase
         Notification::assertSentTo($benevole, AlerteEngagement::class);
     }
 
+    public function test_transmission_remet_a_null_un_premier_echange_anterieur_a_la_transmission(): void
+    {
+        // ck_candidature_dates (base partagée) : date_premier_echange >= date_transmise.
+        $assoMembre = $this->compte();
+        $association = $this->association($assoMembre);
+        $mission = $this->mission($association, 'PUBLIEE', true);
+        [, $engagement] = $this->candidature($association, $mission, ['date_transmise' => null]);
+        // Le bénévole écrit avant la transmission : premier échange antérieur à date_transmise.
+        DB::table('candidature')->where('idengagement', $engagement)->update(['date_premier_echange' => now()->subDays(2)]);
+
+        $this->actingAs($this->personnel('Juridique'))->post(route('admin.candidatures.instruction', $engagement), [
+            'decision' => 'AVIS_FAVORABLE',
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($this->personnel('Engagement'))->post(route('admin.candidatures.instruction', $engagement), [
+            'decision' => 'RETENIR_TRANSMETTRE',
+        ])->assertSessionHasNoErrors();
+
+        $c = DB::table('candidature')->where('idengagement', $engagement)->first();
+        $this->assertSame('TRAITEE', $c->etat_instruction);
+        $this->assertNotNull($c->date_transmise);
+        $this->assertNull($c->date_premier_echange);
+    }
+
     public function test_us37_referent_confirme_la_participation_a_tout_moment(): void
     {
         Carbon::setTestNow('2026-12-10 12:00:00');

@@ -53,7 +53,7 @@ class TraiterEcheances extends Command
     private function relancesModeration($maintenant): void
     {
         // 1. Relance juridique : 5 jours sans avis sur une annonce sensible.
-        $dossiers = DossierControle::where('type', 'MODERATION_ANNONCE')->where('statut', 'EN_COURS')
+        $dossiers = DossierControle::where('type', 'ANNONCE')->where('statut', 'EN_COURS')
             ->whereNull('datederniererelance')
             ->where('ouvertle', '<=', $maintenant->copy()->subDays(5))
             ->whereHas('mission', fn ($q) => $q->where('statut', 'EN_ATTENTE_JURIDIQUE'))
@@ -71,7 +71,7 @@ class TraiterEcheances extends Command
 
         // 2. Retour en brouillon : 7 jours sans correction après une demande de modification.
         $modifications = Mission::where('statut', 'MODIFICATIONS_DEMANDEES')
-            ->whereHas('dossiersControle', fn ($q) => $q->where('type', 'MODERATION_ANNONCE')
+            ->whereHas('dossiersControle', fn ($q) => $q->where('type', 'ANNONCE')
                 ->where('statut', 'MODIFICATIONS_DEMANDEES')->whereNotNull('datelimitetraitement')
                 ->where('datelimitetraitement', '<=', $maintenant))
             ->whereDoesntHave('rappelsAnnonce', fn ($q) => $q->where('type', 'RETOUR_BROUILLON'))

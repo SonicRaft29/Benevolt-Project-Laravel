@@ -36,10 +36,13 @@ try {
     DB::statement('CREATE SCHEMA '.$schema);
     // Schéma proche de la base partagée : contraintes d'origine qui refusent les nouveaux statuts.
     DB::unprepared("CREATE TABLE engagement (idengagement SERIAL PRIMARY KEY, idbenevole INT, idoffremission INT, date_creation TIMESTAMP);
-        CREATE TABLE mission (idmission SERIAL PRIMARY KEY, statut TEXT CHECK (statut IN ('BROUILLON','EN_ATTENTE_MODERATION','PUBLIEE','REFUSEE','ARCHIVEE')), titre TEXT);
+        CREATE TABLE mission (idmission SERIAL PRIMARY KEY, statut TEXT CHECK (statut IN ('BROUILLON','SOUMISE','PUBLIEE','SUSPENDUE','ARCHIVEE','REFUSEE')), titre TEXT);
         CREATE TABLE candidature (idengagement INT PRIMARY KEY REFERENCES engagement(idengagement), statut TEXT CHECK (statut IN ('EN_COURS','ACCEPTEE','REFUSEE','ARCHIVEE')), motif_archivage TEXT, CHECK (statut <> 'ARCHIVEE' OR motif_archivage IS NOT NULL));
-        CREATE TABLE dossier_controle (iddossiercontrole SERIAL PRIMARY KEY, statut TEXT CHECK (statut IN ('EN_COURS','ACCEPTE','REFUSE')), ouvertle TIMESTAMP);
-        CREATE TABLE etape_controle (idetapecontrole SERIAL PRIMARY KEY, decision TEXT CHECK (decision IN ('PUBLIEE','REFUSEE')), date TIMESTAMP);");
+        CREATE TABLE dossier_controle (iddossiercontrole SERIAL PRIMARY KEY, idmission INT, statut TEXT CHECK (statut IN ('OUVERT','EN_COURS','EN_ATTENTE_COMPLEMENT','CLOS')), type TEXT CHECK (type IN ('ANNONCE','CANDIDATURE','RECOMMANDATION','SIGNALEMENT')), ouvertle TIMESTAMP,
+            CHECK (((type = 'ANNONCE') = (idmission IS NOT NULL))));
+        CREATE TABLE etape_controle (idetapecontrole SERIAL PRIMARY KEY, decision TEXT CHECK (decision IN ('EXAMEN','DEMANDE_COMPLEMENT','VALIDATION','REFUS','CLOTURE')), date TIMESTAMP);
+        CREATE TABLE abonnement (idabonnement SERIAL PRIMARY KEY, statut TEXT CHECK (statut IN ('EN_ATTENTE','ACTIF','SUSPENDU','RESILIE','EXPIRE')));
+        CREATE TABLE disponibilite (iddisponibilite SERIAL PRIMARY KEY, periode TEXT CHECK (periode IN ('Matin','Apres-midi','Journee','Soiree')), jours TEXT CHECK (jours IN ('Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche')));");
     DB::table('engagement')->insert(['idbenevole' => 1, 'idoffremission' => 1, 'date_creation' => now()]);
     DB::table('candidature')->insert(['idengagement' => 1, 'statut' => 'ACCEPTEE']);
     DB::table('mission')->insert(['statut' => 'PUBLIEE', 'titre' => 'Mission existante']);
@@ -59,8 +62,9 @@ try {
     $verifier($rejete(fn () => DB::table('mission')->where('idmission', 1)->update(['statut' => 'EN_ATTENTE_JURIDIQUE'])),
         'Avant migration, EN_ATTENTE_JURIDIQUE est refusé (reproduction du bug de publication d\'annonce).');
 
-    // Application de la migration 000010.
+    // Application des migrations 000010 et 000012.
     (require __DIR__.'/../../database/migrations/2026_12_10_000010_relax_statut_constraints.php')->up();
+    (require __DIR__.'/../../database/migrations/2026_12_10_000012_relax_abonnement_disponibilite_constraints.php')->up();
 
     DB::table('candidature')->where('idengagement', 1)->update(['statut' => 'PARTICIPATION_VALIDEE']);
     $verifier(DB::table('candidature')->value('statut') === 'PARTICIPATION_VALIDEE', 'Après migration, la validation de participation (PARTICIPATION_VALIDEE) est enregistrée.');
@@ -68,10 +72,16 @@ try {
     $verifier(DB::table('mission')->value('statut') === 'EN_ATTENTE_JURIDIQUE', 'Après migration, la soumission d\'une annonce sensible (EN_ATTENTE_JURIDIQUE) est enregistrée.');
     DB::table('mission')->where('idmission', 1)->update(['statut' => 'MODIFICATIONS_DEMANDEES']);
     $verifier(DB::table('mission')->value('statut') === 'MODIFICATIONS_DEMANDEES', 'MODIFICATIONS_DEMANDEES est accepté.');
-    DB::table('dossier_controle')->insert(['statut' => 'MODIFICATIONS_DEMANDEES', 'ouvertle' => now()]);
-    $verifier(true, 'dossier_controle accepte MODIFICATIONS_DEMANDEES.');
+    DB::table('dossier_controle')->insert(['statut' => 'MODIFICATIONS_DEMANDEES', 'type' => 'ANNONCE', 'idmission' => 1, 'ouvertle' => now()]);
+    $verifier(true, 'dossier_controle accepte MODIFICATIONS_DEMANDEES avec type ANNONCE + cible mission (cohérence type_cible).');
+    $verifier($rejete(fn () => DB::table('dossier_controle')->insert(['statut' => 'EN_COURS', 'type' => 'MODERATION_ANNONCE', 'idmission' => 1, 'ouvertle' => now()])),
+        'Le type MODERATION_ANNONCE reste refusé : le code doit utiliser ANNONCE.');
     DB::table('etape_controle')->insert(['decision' => 'AVIS_FAVORABLE', 'date' => now()]);
     $verifier(true, 'etape_controle accepte AVIS_FAVORABLE.');
+    DB::table('abonnement')->insert(['statut' => 'REMPLACE']);
+    $verifier(true, 'abonnement accepte REMPLACE (migration 000012).');
+    DB::table('disponibilite')->insert(['periode' => 'JOURNEE', 'jours' => 'SEMAINE']);
+    $verifier(true, 'disponibilite accepte JOURNEE/SEMAINE (migration 000012).');
 
     // La règle métier d'archivage avec motif est conservée.
     $verifier($rejete(fn () => DB::table('candidature')->where('idengagement', 1)->update(['statut' => 'ARCHIVEE', 'motif_archivage' => null])),

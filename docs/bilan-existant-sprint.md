@@ -201,3 +201,12 @@ Restent notamment non faits : demande de complément au candidat (8 jours) pour 
 
 - **Images des associations en base** : migration `000010` (contraintes de statuts assouplies sur PostgreSQL : `PARTICIPATION_VALIDEE`, `EN_ATTENTE_JURIDIQUE`, `MODIFICATIONS_DEMANDEES`… — corrige les erreurs 500 à la validation de participation et à la soumission d'annonce) et migration `000011` (`media_association.contenu`/`contenu_mime` : les logos sont écrits en base et servis d'abord depuis la base, le fichier disque n'étant qu'un repli ; `benevolt:medias-demo` recopie aussi les octets en base).
 - **Serveur de dev** : `scripts/start.mjs` lance PHP avec `upload_max_filesize=10M` / `post_max_size=12M` pour ne plus perdre silencieusement les uploads > 2 Mo.
+
+### Audit code × base partagée du 10 décembre 2026 (commit suivant fc3d530)
+
+Contraintes réelles de la base partagée (dump `pg_constraint` du schéma `s325_benevolt`) croisées avec toutes les valeurs écrites par le code :
+
+- **Corrigé par les migrations 000010 / 000012 (à appliquer sur la base partagée via `artisan migrate`)** : `mission.statut` (EN_ATTENTE_MODERATION/EN_ATTENTE_JURIDIQUE/MODIFICATIONS_DEMANDEES), `candidature.statut` (PARTICIPATION_VALIDEE/ENVOYEE), `dossier_controle.statut` (ACCEPTE/REFUSE/MODIFICATIONS_DEMANDEES), `etape_controle.decision` (PUBLIEE/REFUSEE/AVIS_*/RETENIR_TRANSMETTRE/REFUSER), `abonnement.statut` (+REMPLACE), `disponibilite.periode/jours` (+JOURNEE/SOIREE/SEMAINE/WEEKEND/VACANCES).
+- **Corrigé dans le code** : `dossier_controle.type` passe de `MODERATION_ANNONCE` à `ANNONCE` (vocabulaire et cohérence cible de la base) ; à la transmission d'une candidature sensible, `date_premier_echange` est remis à null s'il précède `date_transmise` (règle `ck_candidature_dates`).
+- **OK vérifiés** : `compte.statut` (000001), `association.statutverification`, `media_association.type` LOGO (000003), `evenement_engagement.type`, `inscription`, `participation`, `creneau`, `offre_mission.capacite`, `conversation`, `message`, cohérences de dates mission/lieu, `administrateur.service` et `validation_compte.statut` (sans CHECK), `parametre_plateforme` (id=1), tables `rappel_*`.
+- **À noter** : `adhesion_membre.role` n'autorise pas `PROPRIETAIRE` en base (l'app ne l'écrit jamais, seulement lu) — les scripts QA doivent utiliser `ADMINISTRATEUR`.
