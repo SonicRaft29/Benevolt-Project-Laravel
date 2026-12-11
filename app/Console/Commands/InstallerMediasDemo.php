@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Binaire;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -39,7 +40,8 @@ class InstallerMediasDemo extends Command
                 if ((str_starts_with($relatif, 'logos/') || str_starts_with($relatif, 'photos/'))
                     && Storage::disk('public')->exists($relatif)) {
                     $media->update([
-                        'contenu' => Storage::disk('public')->get($relatif),
+                        // Colonne bytea : encodage hex requis sur PostgreSQL.
+                        'contenu' => Binaire::pourColonneBinaire(Storage::disk('public')->get($relatif)),
                         'contenu_mime' => Storage::disk('public')->mimeType($relatif),
                     ]);
                     $m++;
@@ -56,7 +58,8 @@ class InstallerMediasDemo extends Command
                 $relatif = preg_replace('~^/?storage/~', '', (string) $benevole->photo);
                 if (str_starts_with($relatif, 'photos/') && Storage::disk('public')->exists($relatif)) {
                     $benevole->update([
-                        'photo_contenu' => Storage::disk('public')->get($relatif),
+                        // Colonne bytea : encodage hex requis sur PostgreSQL.
+                        'photo_contenu' => Binaire::pourColonneBinaire(Storage::disk('public')->get($relatif)),
                         'photo_mime' => Storage::disk('public')->mimeType($relatif),
                     ]);
                     $p++;

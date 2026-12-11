@@ -6,6 +6,7 @@ use App\Models\Benevole;
 use App\Models\Compte;
 use App\Models\Disponibilite;
 use App\Services\CompletionProfil;
+use App\Support\Binaire;
 use App\Support\ImagePublique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -112,7 +113,8 @@ class ProfilBenevoleController extends Controller
                 ];
                 if ($chemin !== null || $request->boolean('supprimer_photo')) {
                     $champs['photo'] = $chemin;
-                    $champs['photo_contenu'] = $photoContenu;
+                    // Colonne bytea : les octets bruts doivent être encodés en hex sur PostgreSQL.
+                    $champs['photo_contenu'] = Binaire::pourColonneBinaire($photoContenu);
                     $champs['photo_mime'] = $photoMime;
                 }
                 $benevole->update($champs);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AdhesionMembre;
 use App\Models\Association;
+use App\Support\Binaire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -41,11 +42,13 @@ class LogoAssociationController extends Controller
                     ->where('actif', true)->whereIn('role', ['PROPRIETAIRE', 'ADMINISTRATEUR'])->lockForUpdate()->first(), 403);
                 $logo = $association->logo()->first();
                 $ancien = $logo?->ressource;
+                // Colonne bytea : les octets bruts doivent être encodés en hex sur PostgreSQL.
+                $contenuBinaire = Binaire::pourColonneBinaire($contenu);
                 if ($logo) {
-                    $logo->update(['ressource' => $chemin, 'contenu' => $contenu, 'contenu_mime' => $mime]);
+                    $logo->update(['ressource' => $chemin, 'contenu' => $contenuBinaire, 'contenu_mime' => $mime]);
                 } else {
                     $association->logo()->create(['type' => 'LOGO', 'ressource' => $chemin, 'accordgalerie' => false,
-                        'contenu' => $contenu, 'contenu_mime' => $mime]);
+                        'contenu' => $contenuBinaire, 'contenu_mime' => $mime]);
                 }
 
                 return $ancien;
