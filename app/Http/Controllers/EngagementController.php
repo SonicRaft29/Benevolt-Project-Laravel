@@ -2,17 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdhesionMembre;
 use App\Models\Benevole;
 use App\Models\Candidature;
+use App\Models\Compte;
 use App\Models\Conversation;
 use App\Models\Engagement;
 use App\Models\Inscription;
 use App\Models\Message;
 use App\Models\Mission;
 use App\Models\OffreMission;
+use App\Notifications\CandidatureRecue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 class EngagementController extends Controller
 {
@@ -28,6 +34,7 @@ class EngagementController extends Controller
     {
         $donnees = $request->validate([
             'offre' => ['required', 'integer'],
+            'lieu' => ['nullable', 'integer', 'min:1'],
         ], [
             'offre.required' => 'Veuillez choisir un créneau.',
             'offre.integer' => 'Créneau invalide.',
@@ -35,6 +42,7 @@ class EngagementController extends Controller
 
         $benevole = $this->benevoleActif($request);
         abort_unless($mission->statut === 'PUBLIEE' && $mission->association?->statutverification === 'VERIFIEE', 404);
+        abort_unless(Schema::hasColumn('conversation', 'idengagement'), 503, 'La messagerie des engagements est en cours de mise à jour. Réessayez après la migration.');
 
         if (! $mission->inscriptiondirecte) {
             return $this->retour($mission, $request)->withErrors([
@@ -42,20 +50,27 @@ class EngagementController extends Controller
             ]);
         }
 
-        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole) {
+        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $request) {
             // Verrou sur l'offre : deux inscriptions simultanées ne peuvent pas dépasser la capacité.
             $offre = OffreMission::with('creneau')
                 ->where('idoffremission', $donnees['offre'])
-                ->where('idmission', $mission->idmission)
+                ->duCalendrier($mission)
                 ->lockForUpdate()
                 ->first();
 
             if (! $offre || ! $offre->creneau) {
                 return 'Ce créneau n’existe pas pour cette mission.';
             }
+            if ($mission->modalitepresence === 'PRESENTIEL' && isset($donnees['lieu']) && (int) $donnees['lieu'] !== (int) $offre->idlieu) {
+                return 'Ce créneau ne correspond pas au lieu sélectionné.';
+            }
+            $request->merge(['lieu' => $mission->modalitepresence === 'PRESENTIEL' ? $offre->idlieu : null]);
 
             if ($offre->creneau->fin_creneau->isPast()) {
                 return 'Ce créneau est terminé.';
+            }
+            if (! $offre->creneau->debut_creneau->isFuture()) {
+                return 'Ce créneau a déjà commencé. Les inscriptions sont closes.';
             }
 
             $actifs = Engagement::where('idoffremission', $offre->idoffremission)
@@ -63,6 +78,9 @@ class EngagementController extends Controller
 
             if ((clone $actifs)->where('idbenevole', $benevole->idbenevole)->exists()) {
                 return 'Vous êtes déjà inscrit(e) sur ce créneau.';
+            }
+            if ($offre->capacite === null) {
+                return 'Le nombre de places de ce créneau n’est pas encore précisé par l’association.';
             }
 
             if ($offre->capacite !== null && (clone $actifs)->count() >= $offre->capacite) {
@@ -79,6 +97,16 @@ class EngagementController extends Controller
                 'idengagement' => $engagement->idengagement,
                 'statut' => self::STATUT_INSCRIPTION_ACTIVE,
                 'date_confirmation' => now(),
+            ]);
+
+            // L’inscription directe ouvre aussi une conversation avec l’association.
+            Conversation::create([
+                'adh_idadhesionmembre' => $mission->idadhesionmembre,
+                'idbenevole' => $benevole->idbenevole,
+                'idassociation' => $mission->idassociation,
+                'idengagement' => $engagement->idengagement,
+                'date_ouverture' => now(),
+                'archivee' => false,
             ]);
 
             return null;
@@ -99,6 +127,8 @@ class EngagementController extends Controller
     {
         $donnees = $request->validate([
             'message' => ['required', 'string', 'max:2000'],
+            'lieu' => ['nullable', 'integer', 'min:1'],
+            'offre' => ['nullable', 'integer', 'min:1'],
         ], [
             'message.required' => 'Écrivez un message à l’association pour proposer votre aide.',
             'message.max' => 'Votre message ne doit pas dépasser 2000 caractères.',
@@ -115,23 +145,32 @@ class EngagementController extends Controller
 
         $compte = $request->user();
 
-        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $compte) {
-            $offre = OffreMission::where('idmission', $mission->idmission)
-                ->orderBy('idoffremission')
-                ->lockForUpdate()
-                ->first();
+        $idConversation = null;
+        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $compte, $request, &$idConversation) {
+            $offres = OffreMission::duCalendrier($mission)->with('creneau')
+                ->when(isset($donnees['offre']), fn ($q) => $q->whereKey($donnees['offre']))
+                ->when($mission->modalitepresence === 'PRESENTIEL' && isset($donnees['lieu']), fn ($q) => $q->where('idlieu', $donnees['lieu']))
+                ->orderBy('idoffremission')->limit(2)->lockForUpdate()->get();
 
-            if (! $offre) {
-                return 'Cette mission n’accepte pas encore de candidatures.';
+            if ($offres->isEmpty()) {
+                return 'Aucune offre ne correspond à ce lieu et à ce créneau pour cette mission.';
             }
+            if ($offres->count() !== 1) {
+                return 'Choisissez un lieu et, pour une mission ponctuelle, un créneau avant de proposer votre aide.';
+            }
+            $offre = $offres->first();
+            if ($offre->creneau?->fin_creneau->isPast()) {
+                return 'Ce créneau est terminé.';
+            }
+            $request->merge(['lieu' => $mission->modalitepresence === 'PRESENTIEL' ? $offre->idlieu : null]);
 
             $dejaCandidat = Engagement::where('idbenevole', $benevole->idbenevole)
-                ->whereHas('offre', fn ($q) => $q->where('idmission', $mission->idmission))
+                ->where('idoffremission', $offre->idoffremission)
                 ->whereHas('candidature', fn ($q) => $q->whereNotIn('statut', self::STATUTS_CANDIDATURE_CLOS))
                 ->exists();
 
             if ($dejaCandidat) {
-                return 'Vous avez déjà proposé votre aide pour cette mission.';
+                return 'Vous avez déjà proposé votre aide pour cette offre.';
             }
 
             $conversation = Conversation::create([
@@ -140,7 +179,6 @@ class EngagementController extends Controller
                 'idassociation' => $mission->idassociation,
                 'date_ouverture' => now(),
                 'archivee' => false,
-                'archivee2' => false,
             ]);
 
             $engagement = Engagement::create([
@@ -154,7 +192,8 @@ class EngagementController extends Controller
                 'idconversation' => $conversation->idconversation,
                 'statut' => 'EN_COURS',
                 'etat_instruction' => 'A_VERIFIER',
-                'date_transmise' => now(),
+                // Mission sensible : pas de transmission à l’association avant instruction (sujet III.2).
+                'date_transmise' => $mission->sensible ? null : now(),
                 'message_initial' => $donnees['message'],
             ]);
 
@@ -165,6 +204,8 @@ class EngagementController extends Controller
                 'date_envoye' => now(),
             ]);
 
+            $idConversation = $conversation->idconversation;
+
             return null;
         });
 
@@ -172,7 +213,37 @@ class EngagementController extends Controller
             return $this->retour($mission, $request)->withErrors(['engagement' => $erreur])->withInput();
         }
 
+        // Mission non sensible : transmise directement à l’association (messagerie + mail).
+        // Une candidature sensible en instruction ne notifie pas l’association.
+        if (! $mission->sensible) {
+            DB::afterCommit(fn () => $this->notifierCandidature($mission, $benevole, $idConversation, $donnees['message']));
+        }
+
         return $this->retour($mission, $request)->with('status', 'Votre message a été transmis à l’association. Elle vous répondra bientôt.');
+    }
+
+    private function notifierCandidature(Mission $mission, Benevole $benevole, ?int $idConversation, string $message): void
+    {
+        if (! $idConversation) {
+            return;
+        }
+        try {
+            $ids = AdhesionMembre::where('idassociation', $mission->idassociation)->where('actif', true)
+                ->where(fn ($q) => $q->whereIn('role', ['PROPRIETAIRE', 'ADMINISTRATEUR'])
+                    ->orWhere(fn ($q) => $q->where('role', 'REFERENT')->where('idadhesionmembre', $mission->idadhesionmembre)))
+                ->pluck('idcompte');
+            $nomBenevole = trim(($benevole->compte?->prenom ?? '').' '.($benevole->compte?->nom ?? '')) ?: 'Un bénévole';
+            $extrait = \Illuminate\Support\Str::limit($message, 200);
+            foreach (Compte::whereIn('idcompte', $ids)->where('statut', 'ACTIF')->get() as $destinataire) {
+                try {
+                    $destinataire->notify(new CandidatureRecue($mission->idassociation, $idConversation, $mission->titre, $nomBenevole, $extrait));
+                } catch (Throwable $e) {
+                    Log::warning('Notification de candidature non envoyée ; la messagerie reste disponible.', ['conversation' => $idConversation, 'compte' => $destinataire->idcompte]);
+                }
+            }
+        } catch (Throwable $e) {
+            Log::warning('Notification de candidature indisponible ; la candidature reste en messagerie.', ['mission' => $mission->idmission]);
+        }
     }
 
     private function benevoleActif(Request $request): Benevole
@@ -187,7 +258,10 @@ class EngagementController extends Controller
     {
         $parametres = ['mission' => $mission->idmission];
         if ($request->filled('lieu')) {
-            $parametres['lieu'] = $request->integer('lieu');
+            $lieu = $request->integer('lieu');
+            if ($mission->modalitepresence === 'PRESENTIEL' && $mission->offres()->where('idlieu', $lieu)->exists()) {
+                $parametres['lieu'] = $lieu;
+            }
         }
 
         return redirect(route('missions.show', $parametres).'#engagement');

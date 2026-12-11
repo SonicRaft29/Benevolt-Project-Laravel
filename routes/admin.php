@@ -29,6 +29,11 @@ Route::middleware(['auth', VerifierAccesAdministration::class])->prefix('adminis
             Route::post('/{mission}/decision', [Admin\MissionController::class, 'decision'])->name('decision');
         });
     }
+    // Le contrôle du droit se fait par décision dans le contrôleur (candidatures pour Engagement, juridique pour l'avis).
+    Route::prefix('candidatures')->name('candidatures.')->group(function () {
+        Route::get('/', [Admin\CandidatureController::class, 'index'])->name('index');
+        Route::post('/{candidature}/instruction', [Admin\CandidatureController::class, 'instruction'])->name('instruction');
+    });
     Route::middleware(VerifierAccesAdministration::class.':abonnements')->group(function () {
         Route::get('/abonnements', [Admin\AbonnementController::class, 'index'])->name('abonnements.index');
         Route::get('/abonnements/{association}', [Admin\AbonnementController::class, 'show'])->name('abonnements.show');

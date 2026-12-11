@@ -97,6 +97,19 @@
             </div>
         </div>
 
+        <details id="autres-lieux-wrapper" class="mission-autres-lieux">
+            <summary>Ajouter d’autres lieux (facultatif)</summary>
+            <p class="muted">Pour une mission ponctuelle, le calendrier s’appliquera à chaque lieu choisi, avec un nombre de places indépendant pour chaque couple lieu–créneau. La formule Découverte permet uniquement le siège.</p>
+            <div class="mission-autres-lieux-choix">
+                @foreach ($lieux as $lieu)
+                    <label>
+                        <input type="checkbox" name="lieux_supplementaires[]" value="{{ $lieu->idlieu }}" @checked(in_array($lieu->idlieu, (array) old('lieux_supplementaires', [])))>
+                        <span>{{ $lieu->ville }} ({{ $lieu->codepostal }}) — {{ $lieu->rue }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </details>
+
         {{-- Inscription directe (affiché uniquement si PONCTUELLE) --}}
         <div id="inscription-directe-wrapper" class="field" style="margin-bottom: 1rem; display: none;">
             <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
@@ -264,10 +277,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const isPonctuelle = natureSelect.value === 'PONCTUELLE';
         inscriptionWrapper.style.display = isPonctuelle ? '' : 'none';
 
-        const showCreneaux = isPonctuelle && inscriptionCheckbox.checked;
+        const showCreneaux = isPonctuelle;
         creneauxSection.style.display = showCreneaux ? '' : 'none';
         creneauxSection.querySelectorAll('input').forEach(input => {
-            input.required = showCreneaux;
+            input.required = showCreneaux && (!input.name.endsWith('[capacite]') || inscriptionCheckbox.checked);
             input.disabled = !showCreneaux;
         });
 
@@ -275,6 +288,9 @@ document.addEventListener('DOMContentLoaded', function () {
         lieuWrapper.style.display = isPresentiel ? '' : 'none';
         lieuSelect.required = isPresentiel;
         lieuSelect.disabled = !isPresentiel;
+        const autresLieux = document.getElementById('autres-lieux-wrapper');
+        autresLieux.hidden = !isPresentiel;
+        autresLieux.querySelectorAll('input').forEach(input => { input.disabled = !isPresentiel; });
 
         const isSensible = sensibleCheckbox.checked;
         justificatifsWrapper.style.display = isSensible ? '' : 'none';
@@ -305,6 +321,7 @@ document.addEventListener('DOMContentLoaded', function () {
         `;
         creneauxList.appendChild(row);
         creneauIndex++;
+        refreshVisibility();
     });
 
     creneauxList.addEventListener('click', function (e) {

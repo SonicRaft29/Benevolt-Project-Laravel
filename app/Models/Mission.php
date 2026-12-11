@@ -137,4 +137,9 @@ class Mission extends Model
     {
         return $this->belongsToMany(Benevole::class, 'favoriser_mission', 'idmission', 'idbenevole');
     }
+
+    public function rappelsAnnonce(): HasMany
+    {
+        return $this->hasMany(RappelAnnonce::class, 'idmission', 'idmission');
+    }
 }

@@ -12,5 +12,5 @@ class MediaAssociation extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['idassociation', 'idrapportmission', 'type', 'ressource', 'accordgalerie'];
+    protected $fillable = ['idassociation', 'idrapportmission', 'type', 'ressource', 'accordgalerie', 'contenu', 'contenu_mime'];
 }

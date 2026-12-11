@@ -171,7 +171,7 @@ class AdministrationTest extends TestCase
         Benevole::create(['idcompte' => $compte->idcompte]);
         app(ValidationInscriptions::class)->enregistrer($compte, 'benevole');
         $this->actingAs($this->personnel())->put('/administration/parametres', [
-            'validation_benevoles' => '0', 'validation_associations' => '1', 'motif' => 'Essai du parcours automatique bénévole.',
+            'validation_benevoles' => '0', 'validation_associations' => '1', 'moderation_annonces' => '1', 'motif' => 'Essai du parcours automatique bénévole.',
         ])->assertSessionHasNoErrors();
         $this->assertSame('EN_ATTENTE', $compte->fresh()->validation->statut);
         $this->assertTrue(ParametrePlateforme::exigeValidation('association'));
@@ -437,7 +437,7 @@ class AdministrationTest extends TestCase
         Benevole::create(['idcompte' => $benevole->idcompte]);
         app(ValidationInscriptions::class)->enregistrer($benevole, 'benevole');
         $this->actingAs($this->personnel('Comptabilite'))->post('/administration/benevoles/'.$benevole->idcompte.'/validation', ['decision' => 'APPROUVEE'])->assertForbidden();
-        $this->actingAs($this->personnel('Diffusion'))->put('/administration/parametres', ['validation_benevoles' => 0, 'validation_associations' => 0, 'motif' => 'test'])->assertForbidden();
+        $this->actingAs($this->personnel('Diffusion'))->put('/administration/parametres', ['validation_benevoles' => 0, 'validation_associations' => 0, 'moderation_annonces' => 1, 'motif' => 'test'])->assertForbidden();
         $this->assertSame('EN_ATTENTE', $benevole->fresh()->validation->statut);
         $this->assertTrue(ParametrePlateforme::exigeValidation('benevole'));
     }

@@ -14,6 +14,7 @@
                 'benevoles' => ['admin.benevoles.index', 'Bénévoles'],
                 'associations' => ['admin.associations.index', 'Associations'],
                 'missions' => ['admin.missions.index', 'Modération des annonces'],
+                'candidatures' => ['admin.candidatures.index', 'Candidatures sensibles'],
                 'juridique' => ['admin.juridique.index', 'Avis juridiques'],
                 'abonnements' => ['admin.abonnements.index', 'Abonnements'],
                 'parametres' => ['admin.parametres.edit', 'Validation des inscriptions'],

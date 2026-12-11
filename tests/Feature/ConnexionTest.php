@@ -32,7 +32,25 @@ class ConnexionTest extends TestCase
         Schema::create('benevole', function (Blueprint $table) {
             $table->increments('idbenevole');
             $table->unsignedInteger('idcompte');
+            $table->integer('idlieu')->nullable();
+            $table->boolean('diponible')->nullable();
+            foreach (['telephone', 'photo', 'presentation', 'motivation'] as $champ) {
+                $table->text($champ)->nullable();
+            }
         });
+        Schema::create('lieu', function (Blueprint $table) {
+            $table->increments('idlieu');
+            foreach (['ville', 'codepostal', 'rue'] as $champ) {
+                $table->string($champ)->nullable();
+            }
+        });
+        foreach (['domaine' => 'codedomaine', 'type_activite' => 'codeactivite'] as $table => $code) {
+            Schema::create($table, function (Blueprint $table) use ($code) {
+                $table->string($code)->primary();
+                $table->string('libelle');
+            });
+        }
+        \Tests\Support\SchemaProfil::creer();
         Schema::create('administrateur', function (Blueprint $table) {
             $table->increments('idadministrateur');
             $table->unsignedInteger('idcompte');

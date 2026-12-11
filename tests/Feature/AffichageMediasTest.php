@@ -9,10 +9,8 @@ use App\Models\MediaAssociation;
 use App\Models\Mission;
 use App\Models\OffreMission;
 use App\Support\ImagePublique;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\Support\SchemaAdministration;
@@ -28,14 +26,6 @@ class AffichageMediasTest extends TestCase
         SchemaAdministration::creer();
         Storage::fake('public');
         Notification::fake();
-        foreach (['disponibilite', 'preferer_domaine', 'preferer_activite'] as $table) {
-            Schema::create($table, function (Blueprint $t) {
-                $t->integer('idbenevole');
-                foreach (['periode', 'jours', 'codedomaine', 'codeactivite'] as $champ) {
-                    $t->string($champ)->nullable();
-                }
-            });
-        }
     }
 
     private function compte(): Compte
@@ -96,6 +86,61 @@ class AffichageMediasTest extends TestCase
         $this->get('/espace-benevole')->assertOk()->assertSee($benevole->fresh()->photo_url);
     }
 
+    public function test_commande_medias_demo_reinstalle_les_fichiers_suivis_dans_git(): void
+    {
+        // Après un git clone, storage/app/public est vide (gitignored) : la base partagée
+        // référence pourtant logos/iejHisopzuUgCqBqzbAwZyUWVstDFng4KBMdNfby.jpg (logo « kirby »).
+        Storage::disk('public')->assertMissing('logos/iejHisopzuUgCqBqzbAwZyUWVstDFng4KBMdNfby.jpg');
+
+        $this->artisan('benevolt:medias-demo')->assertSuccessful();
+
+        Storage::disk('public')->assertExists('logos/iejHisopzuUgCqBqzbAwZyUWVstDFng4KBMdNfby.jpg');
+    }
+
+    public function test_logo_stocke_aussi_en_base_et_sert_depuis_la_base_sans_fichier(): void
+    {
+        $compte = $this->compte();
+        $association = $this->association($compte);
+        $this->actingAs($compte)->put(route('association.logo.update', $association), ['logo' => $this->image()])
+            ->assertRedirect('/espace-asso')->assertSessionHasNoErrors();
+
+        $logo = $association->logo()->firstOrFail();
+        $this->assertNotNull($logo->contenu);
+        $this->assertSame('image/png', $logo->contenu_mime);
+        $url = route('medias.image', ['chemin' => $logo->ressource]);
+        $this->assertSame($url, $association->fresh()->logo_url);
+
+        // Cas d'un clone (fichier absent du disque) : c'est la base qui sert l'image.
+        Storage::disk('public')->delete($logo->ressource);
+        $this->assertSame($url, $association->fresh()->logo_url);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_commande_medias_demo_recopie_aussi_les_octets_en_base(): void
+    {
+        $compte = $this->compte();
+        $association = $this->association($compte);
+        $association->logo()->create(['type' => 'LOGO', 'ressource' => 'logos/iejHisopzuUgCqBqzbAwZyUWVstDFng4KBMdNfby.jpg', 'accordgalerie' => false]);
+
+        $this->artisan('benevolt:medias-demo')->assertSuccessful();
+
+        $logo = $association->logo()->firstOrFail();
+        $this->assertNotNull($logo->contenu);
+        $this->assertNotEmpty($logo->contenu_mime);
+        // Le logo kirby est servi par la base même sans fichier sur le disque.
+        Storage::disk('public')->delete($logo->ressource);
+        $this->get(route('medias.image', ['chemin' => $logo->ressource]))->assertOk();
+    }
+
+    public function test_upload_logo_refuse_par_php_est_signale_au_lieu_dechouer_en_500(): void
+    {
+        $compte = $this->compte();
+        $association = $this->association($compte);
+        $fichier = new UploadedFile(sys_get_temp_dir().'/inexistant.png', 'logo.png', 'image/png', UPLOAD_ERR_INI_SIZE, true);
+        $this->actingAs($compte)->put(route('association.logo.update', $association), ['logo' => $fichier])
+            ->assertSessionHasErrors('logo');
+    }
+
     public function test_logo_televerse_et_affiche_sur_association_et_missions(): void
     {
         $compte = $this->compte();
@@ -141,7 +186,7 @@ class AffichageMediasTest extends TestCase
             $this->actingAs($autre)->put($url, ['logo' => $this->image()])->assertForbidden();
         }
         $this->actingAs($compte)->put($url, ['logo' => UploadedFile::fake()->createWithContent('logo.svg', '<svg></svg>')])->assertSessionHasErrors('logo');
-        $this->put($url, ['logo' => $this->image()->size(3000)])->assertSessionHasErrors('logo');
+        $this->put($url, ['logo' => $this->image()->size(6000)])->assertSessionHasErrors('logo');
         $association->update(['statutverification' => 'EN_ATTENTE']);
         $this->put($url, ['logo' => $this->image()])->assertRedirect('/association/en-attente');
         $this->assertDatabaseCount('media_association', 0);

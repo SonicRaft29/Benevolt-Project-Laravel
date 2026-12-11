@@ -20,4 +20,9 @@ class DossierControle extends Model
     {
         return $this->hasMany(EtapeControle::class, 'iddossiercontrole', 'iddossiercontrole');
     }
+
+    public function mission()
+    {
+        return $this->belongsTo(Mission::class, 'idmission', 'idmission');
+    }
 }
