@@ -82,6 +82,13 @@ class InscriptionBenevoleController extends Controller
 
         $compte->sendEmailVerificationNotification();
 
+        // E-mail de bienvenue (désactivable ensuite dans les paramètres du compte).
+        try {
+            $compte->notify(new \App\Notifications\BienvenueInscription($compte->prenom, 'bénévole'));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notification de bienvenue non envoyée.', ['compte' => $compte->idcompte]);
+        }
+
         return redirect()->route('inscription.envoyee')
             ->with('email', $compte->emailconnexion);
     }

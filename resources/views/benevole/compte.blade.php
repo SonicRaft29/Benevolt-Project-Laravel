@@ -53,6 +53,8 @@
             </article>
         </div>
 
+        @include('partials.preferences-notifications', ['compte' => $compte])
+
         <a class="btn btn-outline" href="{{ route('benevole.dashboard') }}">← Retour à mon espace</a>
     </section>
 @endsection

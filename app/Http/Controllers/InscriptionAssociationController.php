@@ -22,6 +22,13 @@ class InscriptionAssociationController extends Controller
     {
         $compte = $inscrire->handle($request->validated());
 
+        // E-mail de bienvenue (désactivable ensuite dans les paramètres du compte).
+        try {
+            $compte->notify(new \App\Notifications\BienvenueInscription($compte->prenom, 'association'));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notification de bienvenue non envoyée.', ['compte' => $compte->idcompte]);
+        }
+
         Auth::login($compte);
         $request->session()->regenerate();
         $request->session()->put('espace', 'association');

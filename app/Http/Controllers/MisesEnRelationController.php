@@ -162,12 +162,12 @@ class MisesEnRelationController extends Controller
             || ($engagement->inscription?->statut === 'CONFIRMEE' && $engagement->offre?->creneau?->fin_creneau?->isPast());
     }
 
-    private function notifierBenevole($engagement, string $sujet, string $texte, ?string $url = null): void
+    private function notifierBenevole($engagement, string $sujet, string $texte, ?string $url = null, string $type = 'engagement'): void
     {
         try {
             $compte = \App\Models\Compte::whereHas('benevole', fn ($q) => $q->where('idbenevole', $engagement->idbenevole))
                 ->where('statut', 'ACTIF')->first();
-            $compte?->notify(new \App\Notifications\AlerteEngagement($sujet, $texte, $url ?? route('benevole.engagements')));
+            $compte?->notify(new \App\Notifications\AlerteEngagement($sujet, $texte, $url ?? route('benevole.engagements'), $type));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Notification de participation indisponible.', ['engagement' => $engagement->idengagement]);
         }
@@ -179,7 +179,7 @@ class MisesEnRelationController extends Controller
             $comptes = \App\Models\Compte::where('statut', 'ACTIF')
                 ->whereHas('administrateur', fn ($q) => $q->where('service', $service))->get();
             foreach ($comptes as $compte) {
-                $compte->notify(new \App\Notifications\AlerteEngagement($sujet, $texte, route('admin.accueil')));
+                $compte->notify(new \App\Notifications\AlerteEngagement($sujet, $texte, route('admin.accueil'), 'decision'));
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Notification au service '.$service.' indisponible.');
@@ -248,7 +248,7 @@ class MisesEnRelationController extends Controller
         $mission = $engagement->offre?->mission;
         $this->notifierBenevole($engagement, 'Mission accomplie — Benevolt',
             'L’association a déclaré accomplie la mission « '.$mission?->titre.' ». Votre attestation de participation est disponible.',
-            route('benevole.engagements.attestation', $engagement->idengagement));
+            route('benevole.engagements.attestation', $engagement->idengagement), 'accomplie');
 
         return redirect()->route('association.mises-en-relation.show', [$association, $conversation])
             ->with('status', 'Mission déclarée accomplie. Le bénévole peut imprimer son attestation.');

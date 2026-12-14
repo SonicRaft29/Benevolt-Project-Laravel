@@ -15,5 +15,7 @@
             <p>{{ $compte->emailconnexion }}</p>
             <p>Service : {{ $administrateur->service ?: 'Non renseigné' }}</p>
         </div>
+
+        @include('partials.preferences-notifications', ['compte' => $compte])
     </section>
 @endsection

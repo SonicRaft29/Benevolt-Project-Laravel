@@ -61,5 +61,7 @@
                 </article>
             @endforeach
         </div>
+
+        @include('partials.preferences-notifications', ['compte' => $compte])
     </section>
 @endsection

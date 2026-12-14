@@ -99,13 +99,16 @@ class ProfilBenevoleController extends Controller
             $chemin = $fichierPhoto->store('photos', 'public');
             abort_if($chemin === false, 500, 'La photo n’a pas pu être enregistrée.');
         }
+        $telephoneModifie = false;
+        $photoModifiee = false;
         try {
-            DB::transaction(function () use ($request, $donnees, $chemin, $photoContenu, $photoMime) {
+            DB::transaction(function () use ($request, $donnees, $chemin, $photoContenu, $photoMime, &$telephoneModifie, &$photoModifiee) {
                 // Même ordre de verrous que la gestion des comptes : compte, puis profil.
                 $compte = Compte::lockForUpdate()->findOrFail($request->user()->idcompte);
                 abort_unless($compte->peutAcceder('benevole'), 403);
                 $benevole = $compte->benevole()->lockForUpdate()->firstOrFail();
                 $anciennePhoto = $benevole->photo;
+                $telephoneModifie = ($benevole->telephone ?? null) !== ($donnees['telephone'] ?? null);
                 $champs = [
                     'telephone' => $donnees['telephone'] ?? null, 'presentation' => $donnees['presentation'] ?? null,
                     'motivation' => $donnees['motivation'] ?? null, 'diponible' => $request->boolean('disponible'),
@@ -125,8 +128,11 @@ class ProfilBenevoleController extends Controller
                     [$periode, $jours] = explode('_', $choix);
                     DB::table('disponibilite')->insert(['idbenevole' => $benevole->idbenevole, 'periode' => $periode, 'jours' => $jours]);
                 }
-                if (array_key_exists('photo', $champs) && $anciennePhoto !== $chemin) {
-                    DB::afterCommit(fn () => $this->nettoyerPhoto($anciennePhoto));
+                if (array_key_exists('photo', $champs)) {
+                    $photoModifiee = $anciennePhoto !== $chemin;
+                    if ($photoModifiee) {
+                        DB::afterCommit(fn () => $this->nettoyerPhoto($anciennePhoto));
+                    }
                 }
             });
         } catch (Throwable $erreur) {
@@ -134,6 +140,20 @@ class ProfilBenevoleController extends Controller
                 $this->nettoyerPhoto($chemin);
             }
             throw $erreur;
+        }
+
+        // E-mail informatif de modification de profil (désactivable dans les paramètres du compte).
+        $champModifies = [];
+        if ($telephoneModifie) {
+            $champModifies[] = 'téléphone';
+        }
+        if ($photoModifiee) {
+            $champModifies[] = 'photo';
+        }
+        try {
+            $request->user()->notify(new \App\Notifications\ProfilModifie($request->user()->prenom, $champModifies));
+        } catch (Throwable $e) {
+            Log::warning('Notification de modification de profil non envoyée.', ['compte' => $request->user()->idcompte]);
         }
 
         return redirect()->route('benevole.profil')->with('status', 'Votre profil a été enregistré.');

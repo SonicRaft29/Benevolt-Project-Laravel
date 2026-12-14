@@ -3,15 +3,14 @@
 namespace App\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class DecisionAdministrative extends Notification
+class DecisionAdministrative extends NotificationAvecPreference
 {
     public function __construct(public string $objet, public string $texte) {}
 
-    public function via(object $notifiable): array
+    public function typePreference(): string
     {
-        return ['mail'];
+        return 'decision';
     }
 
     public function toMail(object $notifiable): MailMessage

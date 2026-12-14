@@ -66,6 +66,18 @@ class ConnexionController extends Controller
         }
 
         RateLimiter::clear($key);
+
+        // E-mail informatif de connexion (désactivable dans les paramètres du compte).
+        try {
+            Auth::user()->notify(new \App\Notifications\ConnexionEffectuee(
+                now()->format('d/m/Y à H:i'),
+                (string) $request->ip(),
+                Str::limit((string) $request->userAgent(), 200),
+            ));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notification de connexion non envoyée.', ['compte' => Auth::id()]);
+        }
+
         $request->session()->regenerate();
         $request->session()->put('espace', $data['espace']);
         $request->session()->forget('url.intended');

@@ -3,9 +3,8 @@
 namespace App\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class NouveauMessage extends Notification
+class NouveauMessage extends NotificationAvecPreference
 {
     public function __construct(
         public string $mission,
@@ -14,9 +13,9 @@ class NouveauMessage extends Notification
         public string $urlConversation,
     ) {}
 
-    public function via(object $notifiable): array
+    public function typePreference(): string
     {
-        return ['mail'];
+        return 'message';
     }
 
     public function toMail(object $notifiable): MailMessage

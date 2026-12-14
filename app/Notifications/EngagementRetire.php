@@ -3,15 +3,14 @@
 namespace App\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class EngagementRetire extends Notification
+class EngagementRetire extends NotificationAvecPreference
 {
     public function __construct(public int $association, public string $mission, public string $texte) {}
 
-    public function via(object $notifiable): array
+    public function typePreference(): string
     {
-        return ['mail'];
+        return 'retrait';
     }
 
     public function toMail(object $notifiable): MailMessage

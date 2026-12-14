@@ -3,9 +3,8 @@
 namespace App\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class CandidatureRecue extends Notification
+class CandidatureRecue extends NotificationAvecPreference
 {
     public function __construct(
         public int $association,
@@ -15,9 +14,9 @@ class CandidatureRecue extends Notification
         public string $extrait,
     ) {}
 
-    public function via(object $notifiable): array
+    public function typePreference(): string
     {
-        return ['mail'];
+        return 'candidature';
     }
 
     public function toMail(object $notifiable): MailMessage

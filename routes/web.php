@@ -63,6 +63,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/mon-compte', MonCompteController::class)
         ->middleware(VerifierAccesEspace::class.':benevole')->name('benevole.compte');
+    // Préférences d'e-mails informatifs, communes à tous les espaces.
+    Route::put('/mon-compte/notifications', [\App\Http\Controllers\PreferenceNotificationController::class, 'update'])
+        ->middleware('throttle:10,1')->name('compte.notifications.update');
     Route::post('/missions/{mission}/inscription', [EngagementController::class, 'inscrire'])
         ->middleware('throttle:20,1')->name('missions.inscrire');
     Route::post('/missions/{mission}/candidature', [EngagementController::class, 'candidater'])

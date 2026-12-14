@@ -3,20 +3,19 @@
 namespace App\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class AlerteEngagement extends Notification
+class AlerteEngagement extends NotificationAvecPreference
 {
     public function __construct(
         public string $sujet,
         public string $texte,
         public ?string $url = null,
+        public string $type = 'engagement',
     ) {}
 
-    public function via(object $notifiable): array
+    public function typePreference(): string
     {
-        // Canal mail : en local, MAIL_MAILER=log (aucun envoi réel sans SMTP configuré).
-        return ['mail'];
+        return $this->type;
     }
 
     public function toMail(object $notifiable): MailMessage

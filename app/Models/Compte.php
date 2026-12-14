@@ -6,6 +6,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -87,6 +88,38 @@ class Compte extends Authenticatable implements MustVerifyEmail
     public function validation(): HasOne
     {
         return $this->hasOne(ValidationCompte::class, 'idcompte', 'idcompte');
+    }
+
+    public function preferencesNotifications(): HasMany
+    {
+        return $this->hasMany(PreferenceNotification::class, 'idcompte', 'idcompte');
+    }
+
+    /** @var array<string, bool>|null Cache des préférences lues pendant la requête. */
+    protected ?array $cachePreferences = null;
+
+    // Préférence d'envoi des e-mails informatifs : par défaut tout est accepté (opt-out).
+    // Si la table n'existe pas encore (migration non appliquée), on laisse passer.
+    public function accepteNotification(string $type): bool
+    {
+        if ($this->cachePreferences === null) {
+            $this->cachePreferences = [];
+            try {
+                if (Schema::hasTable('preference_notification')) {
+                    $this->cachePreferences = $this->preferencesNotifications()
+                        ->pluck('actif', 'type')->map(fn ($v) => (bool) $v)->all();
+                }
+            } catch (\Throwable $e) {
+                $this->cachePreferences = [];
+            }
+        }
+
+        return $this->cachePreferences[$type] ?? true;
+    }
+
+    public function reinitialiserCachePreferences(): void
+    {
+        $this->cachePreferences = null;
     }
 
     public function peutAdministrer(string $fonction): bool

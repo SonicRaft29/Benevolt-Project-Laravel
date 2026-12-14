@@ -116,7 +116,7 @@ class TraiterEcheances extends Command
             $comptes = Compte::where('statut', 'ACTIF')
                 ->whereHas('administrateur', fn ($q) => $q->where('service', $service))->get();
             foreach ($comptes as $compte) {
-                $compte->notify(new AlerteEngagement($sujet, $texte, $url));
+                $compte->notify(new AlerteEngagement($sujet, $texte, $url, 'decision'));
             }
         } catch (Throwable $e) {
             Log::warning('Notification au service '.$service.' indisponible.');
@@ -131,7 +131,7 @@ class TraiterEcheances extends Command
                     ->orWhere(fn ($q) => $q->where('role', 'REFERENT')->where('idadhesionmembre', $mission->idadhesionmembre)))
                 ->pluck('idcompte');
             foreach (Compte::whereIn('idcompte', $ids)->where('statut', 'ACTIF')->get() as $destinataire) {
-                $destinataire->notify(new AlerteEngagement($sujet, $texte, $url ?? route('missions.mes-missions')));
+                $destinataire->notify(new AlerteEngagement($sujet, $texte, $url ?? route('missions.mes-missions'), 'rappel'));
             }
         } catch (Throwable $e) {
             Log::warning('Notification à l’association indisponible.', ['mission' => $mission->idmission]);
@@ -203,7 +203,7 @@ class TraiterEcheances extends Command
                         RappelEngagement::create(['idengagement' => $inscription->idengagement, 'type' => $type, 'creele' => $maintenant]);
                         $this->notifier($inscription->idbenevole, 'Rappel de mission — Benevolt',
                             'Votre créneau du '.$debut->format('d/m/Y à H:i').' ('.$debut->format('H:i').'–'.\Carbon\Carbon::parse($inscription->fin_creneau)->format('H:i').') approche '.($jours === 3 ? 'dans 3 jours' : 'demain').'.',
-                            route('benevole.engagements'));
+                            route('benevole.engagements'), 'rappel');
                     }
                 }
             }
@@ -252,7 +252,8 @@ class TraiterEcheances extends Command
                 try {
                     $destinataire->notify(new AlerteEngagement('Validation de participation — Benevolt',
                         'Cela fait 15 jours depuis le premier échange pour « '.$mission->titre.' ». Le bénévole a-t-il rejoint la structure ?',
-                        $candidature->idconversation ? route('association.mises-en-relation.show', [$mission->idassociation, $candidature->idconversation]) : route('association.mises-en-relation', $mission->idassociation)));
+                        $candidature->idconversation ? route('association.mises-en-relation.show', [$mission->idassociation, $candidature->idconversation]) : route('association.mises-en-relation', $mission->idassociation),
+                        'rappel'));
                 } catch (Throwable $e) {
                     Log::warning('Rappel J+15 non notifié.', ['engagement' => $candidature->idengagement]);
                 }
@@ -260,11 +261,11 @@ class TraiterEcheances extends Command
         }
     }
 
-    private function notifier(int $idBenevole, string $sujet, string $texte, ?string $url): void
+    private function notifier(int $idBenevole, string $sujet, string $texte, ?string $url, string $type = 'engagement'): void
     {
         try {
             $compte = Compte::whereHas('benevole', fn ($q) => $q->where('idbenevole', $idBenevole))->where('statut', 'ACTIF')->first();
-            $compte?->notify(new AlerteEngagement($sujet, $texte, $url));
+            $compte?->notify(new AlerteEngagement($sujet, $texte, $url, $type));
         } catch (Throwable $e) {
             Log::warning('Notification d’échéance indisponible.', ['benevole' => $idBenevole]);
         }
