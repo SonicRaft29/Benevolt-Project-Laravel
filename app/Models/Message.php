@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Message extends Model
 {
     protected $table = 'message';
+
     protected $primaryKey = 'idmessage';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -25,5 +27,10 @@ class Message extends Model
     public function conversation(): BelongsTo
     {
         return $this->belongsTo(Conversation::class, 'idconversation', 'idconversation');
+    }
+
+    public function auteur(): BelongsTo
+    {
+        return $this->belongsTo(Compte::class, 'idcompte', 'idcompte');
     }
 }

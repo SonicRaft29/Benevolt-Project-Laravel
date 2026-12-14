@@ -40,7 +40,10 @@ try {
     }
     console.log('Configuration chiffrée chargée et vérifiée, sans connexion à la base.');
     if (!settings.check) {
-        const child = spawn(php, ['-S', `127.0.0.1:${settings.port}`, '-t', 'public'], {
+        // Limites d'upload relevées au-dessus du plafond applicatif (2 Mo) : un fichier
+        // trop gros pour PHP arrive ainsi jusqu'à la validation Laravel, qui affiche une
+        // erreur claire au lieu d'abandonner silencieusement le fichier.
+        const child = spawn(php, ['-d', 'upload_max_filesize=10M', '-d', 'post_max_size=12M', '-S', `127.0.0.1:${settings.port}`, '-t', 'public'], {
             cwd: root, env, stdio: 'inherit', windowsHide: true,
         });
         console.log(`Benevolt : http://127.0.0.1:${settings.port} — développement uniquement.`);

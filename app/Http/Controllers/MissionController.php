@@ -18,14 +18,15 @@ use App\Services\ModerationMissions;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class MissionController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth')->only(['mesMissions', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre']);
-        $this->middleware(VerifierAccesEspace::class.':association')->only(['mesMissions', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre']);
+        $this->middleware('auth')->only(['mesMissions', 'creneaux', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre', 'confirmerActualite']);
+        $this->middleware(VerifierAccesEspace::class.':association')->only(['mesMissions', 'creneaux', 'create', 'store', 'edit', 'update', 'destroy', 'archiver', 'soumettre', 'confirmerActualite']);
     }
 
     public function index(Request $request)
@@ -64,7 +65,7 @@ class MissionController extends Controller
 
             if ($rayon !== null) {
                 // Recherche les coordonnées GPS de la ville de référence dans la table lieu
-                $lieuReference = Lieu::whereNotNull('latitude')
+                $lieuReference = Lieu::publics()->whereNotNull('latitude')
                     ->whereNotNull('longitude')
                     ->where(function ($q) use ($villeNorm, $villeBrute) {
                         $q->whereRaw(
@@ -153,7 +154,7 @@ class MissionController extends Controller
 
         $domaines = Domaine::orderBy('libelle')->get();
         $typesActivite = TypeActivite::orderBy('libelle')->get();
-        $villes = Lieu::whereNotNull('ville')
+        $villes = Lieu::publics()->whereNotNull('ville')
             ->distinct()
             ->orderBy('ville')
             ->pluck('ville');
@@ -198,7 +199,7 @@ class MissionController extends Controller
             ?? $adhesions->first()->association;
 
         $typesActivite = TypeActivite::orderBy('libelle')->get();
-        $lieux = Lieu::orderBy('ville')->orderBy('rue')->get();
+        $lieux = Lieu::publics()->orderBy('ville')->orderBy('rue')->get();
         $droitsParAssociation = $adhesions->mapWithKeys(fn ($a) => [
             $a->idassociation => app(DroitsPublication::class)->situation($a->association),
         ]);
@@ -239,7 +240,9 @@ class MissionController extends Controller
             'videopresentation' => ['nullable', 'string', 'max:2048', new LienYoutube],
             'nature' => ['required', Rule::in(['REGULIERE', 'PONCTUELLE'])],
             'modalitepresence' => ['required', Rule::in(['PRESENTIEL', 'DISTANCE'])],
-            'idlieu' => ['nullable', 'integer', 'exists:lieu,idlieu', 'required_if:modalitepresence,PRESENTIEL'],
+            'idlieu' => ['nullable', 'integer', Rule::exists('lieu', 'idlieu')->where(fn ($q) => $q->where('adresse_benevole_privee', false)), 'required_if:modalitepresence,PRESENTIEL'],
+            'lieux_supplementaires' => ['nullable', 'array', 'max:50'],
+            'lieux_supplementaires.*' => ['integer', Rule::exists('lieu', 'idlieu')->where(fn ($q) => $q->where('adresse_benevole_privee', false))],
             'sensible' => ['nullable', 'boolean'],
             'justificatifsexiges' => ['nullable', 'string', 'required_if:sensible,1,true'],
             'competencessouhaitees' => ['nullable', 'string'],
@@ -252,15 +255,15 @@ class MissionController extends Controller
             'activites' => ['nullable', 'array'],
             'activites.*' => ['string', 'exists:type_activite,codeactivite'],
 
-            // Créneaux requis si mission ponctuelle avec inscription directe
-            'creneaux' => [$inscriptionDirecte ? 'required' : 'nullable', 'array', $inscriptionDirecte ? 'min:1' : 'min:0'],
-            'creneaux.*.debut_creneau' => [$inscriptionDirecte ? 'required' : 'nullable', 'date'],
-            'creneaux.*.fin_creneau' => [$inscriptionDirecte ? 'required' : 'nullable', 'date', 'after:creneaux.*.debut_creneau'],
+            // Toute mission ponctuelle précise son calendrier, même sans inscription directe.
+            'creneaux' => [$estPonctuelle ? 'required' : 'nullable', 'array', $estPonctuelle ? 'min:1' : 'min:0'],
+            'creneaux.*.debut_creneau' => [$estPonctuelle ? 'required' : 'nullable', 'date'],
+            'creneaux.*.fin_creneau' => [$estPonctuelle ? 'required' : 'nullable', 'date', 'after:creneaux.*.debut_creneau'],
             'creneaux.*.capacite' => [$inscriptionDirecte ? 'required' : 'nullable', 'integer', 'min:1'],
         ], [
             'idlieu.required_if' => 'Veuillez choisir un lieu pour une mission en présentiel.',
             'justificatifsexiges.required_if' => 'Les justificatifs exigés sont obligatoires pour une mission sensible.',
-            'creneaux.required' => 'Ajoutez au moins un créneau pour une mission ponctuelle avec inscription directe.',
+            'creneaux.required' => 'Ajoutez au moins un créneau pour une mission ponctuelle.',
             'creneaux.*.fin_creneau.after' => 'La fin du créneau doit être postérieure au début.',
             'creneaux.*.capacite.min' => 'Le nombre de places doit être supérieur ou égal à 1.',
         ]);
@@ -269,6 +272,7 @@ class MissionController extends Controller
         $estSoumise = $validated['statut'] === 'EN_ATTENTE_MODERATION';
         $estSensible = $request->boolean('sensible');
         $idLieu = $validated['modalitepresence'] === 'PRESENTIEL' ? (int) $validated['idlieu'] : null;
+        $idsLieux = $idLieu === null ? [null] : array_values(array_unique(array_merge([$idLieu], array_map('intval', $validated['lieux_supplementaires'] ?? []))));
 
         $mission = DB::transaction(function () use (
             $adhesion,
@@ -276,13 +280,16 @@ class MissionController extends Controller
             $inscriptionDirecte,
             $estSensible,
             $estSoumise,
-            $idLieu,
+            $idsLieux,
+            $estPonctuelle,
             $now
         ) {
             $association = Association::lockForUpdate()->findOrFail($adhesion->idassociation);
             abort_unless($association->statutverification === 'VERIFIEE', 403, 'Votre association doit être vérifiée avant de créer une mission, même en brouillon.');
             if ($estSoumise) {
-                app(DroitsPublication::class)->verifier($association, null, $idLieu, $validated['modalitepresence']);
+                foreach ($idsLieux as $idLieu) {
+                    app(DroitsPublication::class)->verifier($association, null, $idLieu, $validated['modalitepresence']);
+                }
             }
             // 1. Insertion dans MISSION
             $mission = Mission::create([
@@ -302,9 +309,9 @@ class MissionController extends Controller
                 'duree' => $validated['duree'] ?? null,
                 'frequence' => $validated['frequence'] ?? null,
                 'inscriptiondirecte' => $inscriptionDirecte,
-                'statut' => $estSoumise ? ($estSensible ? 'EN_ATTENTE_JURIDIQUE' : 'EN_ATTENTE_MODERATION') : 'BROUILLON',
+                'statut' => 'BROUILLON',
                 'creele' => $now,
-                'soumisele' => $estSoumise ? $now : null,
+                'soumisele' => null,
             ]);
 
             // 2. Activités liées (table MOBILISER_ACTIVITE)
@@ -313,7 +320,7 @@ class MissionController extends Controller
             }
 
             // 3. Création des créneaux et offres associées
-            if ($inscriptionDirecte && ! empty($validated['creneaux'])) {
+            if ($estPonctuelle && ! empty($validated['creneaux'])) {
                 foreach ($validated['creneaux'] as $creneauData) {
                     $creneau = Creneau::create([
                         'idmission' => $mission->idmission,
@@ -321,92 +328,103 @@ class MissionController extends Controller
                         'fin_creneau' => $creneauData['fin_creneau'],
                     ]);
 
-                    OffreMission::create([
-                        'idmission' => $mission->idmission,
-                        'idcreneau' => $creneau->idcreneau,
-                        'idlieu' => $idLieu,
-                        'capacite' => (int) $creneauData['capacite'],
-                    ]);
+                    foreach ($idsLieux as $idLieu) {
+                        OffreMission::create([
+                            'idmission' => $mission->idmission,
+                            'idcreneau' => $creneau->idcreneau,
+                            'idlieu' => $idLieu,
+                            'capacite' => isset($creneauData['capacite']) ? (int) $creneauData['capacite'] : null,
+                        ]);
+                    }
                 }
             } else {
-                // Mission régulière (ou ponctuelle sans inscription directe) :
-                // 1 offre sans créneau ni capacité, identique aux missions 1, 3, 52..55 de backup.sql
-                OffreMission::create([
-                    'idmission' => $mission->idmission,
-                    'idcreneau' => null,
-                    'idlieu' => $idLieu,
-                    'capacite' => null,
-                ]);
+                foreach ($idsLieux as $idLieu) {
+                    OffreMission::create([
+                        'idmission' => $mission->idmission, 'idcreneau' => null,
+                        'idlieu' => $idLieu, 'capacite' => null,
+                    ]);
+                }
             }
 
             if ($estSoumise) {
-                app(ModerationMissions::class)->ouvrir($mission);
+                app(ModerationMissions::class)->appliquerSoumission($mission);
             }
 
             return $mission;
         });
 
+        $publieeDirectement = $estSoumise && ! $estSensible && ! \App\Models\ParametrePlateforme::exigeModerationAnnonces();
+
         return redirect()
             ->route('missions.mes-missions')
-            ->with('status', $estSoumise ? 'Mission transmise à Benevolt. Elle sera visible après modération.' : 'Brouillon enregistré.');
+            ->with('status', ! $estSoumise ? 'Brouillon enregistré.' : ($publieeDirectement ? 'Mission publiée : la vérification préalable des annonces est désactivée.' : 'Mission transmise à Benevolt. Elle sera visible après modération.'));
     }
 
     public function show(Request $request, Mission $mission)
     {
-        // DJIBRIL
         abort_unless($mission->statut === 'PUBLIEE' && $mission->association?->statutverification === 'VERIFIEE', 404);
+        $request->validate(['lieu' => ['nullable', 'integer', 'min:1']]);
 
         $mission->load([
             'association.domaine',
             'association.logo',
             'association.videoPresentation',
             'activites',
-            'offres' => function ($query) {
-                $query->withCount(['engagements as inscrits' => function ($q) {
-                    $q->whereHas('inscription', function ($i) {
-                        $i->where('statut', 'CONFIRMEE');
-                    });
-                }]);
-            },
+            'offres' => fn ($query) => $query->lieuxProposes($mission)->avecInscritsConfirmes(),
             'offres.lieu',
             'offres.creneau',
         ]);
 
-        $localites = $mission->offres->pluck('lieu')->filter()->unique('idlieu')->values();
+        $localites = $mission->modalitepresence === 'DISTANCE' ? collect() : $mission->offres->pluck('lieu')->filter()->unique('idlieu')
+            ->sortBy(fn ($lieu) => mb_strtolower($lieu->ville.' '.$lieu->rue))->values();
 
-        $lieuChoisi = $request->integer('lieu');
-        if (! $localites->contains('idlieu', $lieuChoisi)) {
-            $lieuChoisi = $localites->count() === 1 ? $localites->first()->idlieu : null;
+        $lieuChoisi = null;
+        if ($mission->modalitepresence !== 'DISTANCE') {
+            if ($request->filled('lieu')) {
+                $lieuChoisi = $request->integer('lieu');
+                abort_unless($localites->contains('idlieu', $lieuChoisi), 404, 'Ce lieu n’est pas proposé pour cette mission.');
+            } elseif ($localites->count() === 1) {
+                $lieuChoisi = $localites->first()->idlieu;
+            }
         }
+        $lieuSelectionne = $localites->firstWhere('idlieu', $lieuChoisi);
 
+        $idsOffresCalendrier = OffreMission::duCalendrier($mission)->pluck('idoffremission')->flip();
         $offresChoisies = $mission->offres
-            ->filter(function ($offre) use ($mission, $lieuChoisi) {
-                return $mission->modalitepresence === 'DISTANCE'
-                    || (int) $offre->idlieu === (int) $lieuChoisi;
+            ->filter(function ($offre) use ($mission, $lieuChoisi, $idsOffresCalendrier) {
+                return $idsOffresCalendrier->has($offre->idoffremission)
+                    && ($mission->modalitepresence === 'DISTANCE' || (int) $offre->idlieu === (int) $lieuChoisi);
             })
             ->sortBy(fn ($offre) => $offre->creneau?->debut_creneau);
 
         // Engagements du bénévole connecté sur cette mission (créneaux déjà réservés, candidature en cours)
-        $benevole = $request->user()?->benevole;
+        $benevole = $request->user()?->peutAcceder('benevole') ? $request->user()->benevole : null;
         $offresInscrit = [];
+        $offresCandidate = [];
+        $engagementsInscrits = collect();
+        $engagementsCandidats = collect();
         $dejaCandidat = false;
 
         if ($benevole) {
             $engagements = Engagement::where('idbenevole', $benevole->idbenevole)
-                ->whereIn('idoffremission', $mission->offres->pluck('idoffremission'));
+                ->whereIn('idoffremission', $mission->offres->pluck('idoffremission'))
+                ->with('inscription', 'candidature.conversation', 'participation', 'offre.creneau')
+                ->when(Schema::hasColumn('conversation', 'idengagement'), fn ($q) => $q->with('conversation'))
+                ->get();
 
-            $offresInscrit = (clone $engagements)
-                ->whereHas('inscription', fn ($q) => $q->where('statut', 'CONFIRMEE'))
-                ->pluck('idoffremission')
-                ->all();
+            $engagementsInscrits = $engagements->filter(fn ($e) => $e->inscription?->statut === 'CONFIRMEE')->keyBy('idoffremission');
+            $offresInscrit = $engagementsInscrits->keys()->all();
 
-            $dejaCandidat = (clone $engagements)
-                ->whereHas('candidature', fn ($q) => $q->whereNotIn('statut', ['ARCHIVEE', 'REFUSEE', 'ANNULEE']))
-                ->exists();
+            $engagementsCandidats = $engagements->filter(fn ($e) => $e->candidature !== null && ! in_array($e->candidature->statut, ['ARCHIVEE', 'REFUSEE', 'ANNULEE'], true))->keyBy('idoffremission');
+            $offresCandidate = $engagementsCandidats->keys()->all();
+            $dejaCandidat = $offresChoisies->isNotEmpty() && $offresChoisies->every(fn ($o) => in_array($o->idoffremission, $offresCandidate));
         }
 
+        $estFavori = $benevole && Schema::hasTable('favoriser_mission')
+            && DB::table('favoriser_mission')->where('idmission', $mission->idmission)->where('idbenevole', $benevole->idbenevole)->exists();
+
         return view('mission-detail', compact(
-            'mission', 'localites', 'lieuChoisi', 'offresChoisies', 'benevole', 'offresInscrit', 'dejaCandidat'
+            'mission', 'localites', 'lieuChoisi', 'lieuSelectionne', 'offresChoisies', 'benevole', 'offresInscrit', 'offresCandidate', 'dejaCandidat', 'engagementsInscrits', 'engagementsCandidats', 'estFavori'
         ));
     }
 
@@ -441,18 +459,21 @@ class MissionController extends Controller
                 $this->verifierSoumission($mission, $association);
             }
             $mission->fill($validated);
-            $mission->statut = $soumettre ? ($mission->sensible ? 'EN_ATTENTE_JURIDIQUE' : 'EN_ATTENTE_MODERATION') : 'BROUILLON';
-            $mission->soumisele = $soumettre ? now() : null;
-            $mission->publieele = null;
-            $mission->save();
             if ($soumettre) {
-                app(ModerationMissions::class)->ouvrir($mission);
+                app(ModerationMissions::class)->appliquerSoumission($mission);
+            } else {
+                $mission->statut = 'BROUILLON';
+                $mission->soumisele = null;
+                $mission->publieele = null;
+                $mission->save();
             }
         });
 
         return redirect()
             ->route('missions.mes-missions')
-            ->with('status', 'Mission enregistrée. Toute nouvelle soumission est contrôlée par Benevolt.');
+            ->with('status', 'Mission enregistrée. '.(($validated['statut'] ?? null) === 'EN_ATTENTE_MODERATION'
+                ? (\App\Models\ParametrePlateforme::exigeModerationAnnonces() || $mission->sensible ? 'Elle sera visible après vérification par Benevolt.' : 'Elle est publiée, la vérification préalable étant désactivée.')
+                : 'Enregistrée en brouillon.'));
     }
 
     public function mesMissions(Request $request)
@@ -478,6 +499,7 @@ class MissionController extends Controller
         }
 
         $query = Mission::with(['association.domaine', 'offres.lieu', 'offres.creneau', 'dossiersControle.etapes'])
+            ->when(Schema::hasTable('rappel_annonce'), fn ($q) => $q->with('rappelsAnnonce'))
             ->whereIn('idassociation', $associationIds);
 
         if ($filtreAssociation && $associationIds->contains($filtreAssociation)) {
@@ -561,14 +583,75 @@ class MissionController extends Controller
             $mission = Mission::lockForUpdate()->findOrFail($mission->idmission);
             abort_unless(in_array($mission->statut, ['BROUILLON', 'ARCHIVEE'], true), 422, 'Cette annonce ne peut pas être soumise dans son état actuel.');
             $this->verifierSoumission($mission, $association);
-            $mission->update([
-                'statut' => $mission->sensible ? 'EN_ATTENTE_JURIDIQUE' : 'EN_ATTENTE_MODERATION',
-                'soumisele' => now(), 'publieele' => null,
-            ]);
-            app(ModerationMissions::class)->ouvrir($mission);
+            app(ModerationMissions::class)->appliquerSoumission($mission);
         });
 
-        return back()->with('status', 'Annonce soumise à la modération Benevolt.');
+        $publiee = $mission->fresh()->statut === 'PUBLIEE';
+
+        return back()->with('status', $publiee ? 'Annonce publiée : la vérification préalable est désactivée.' : 'Annonce soumise à la vérification Benevolt.');
+    }
+
+    /** Onglet « Créneaux » de l’annonce (sujet p. 23) : places et inscrits par créneau. */
+    public function creneaux(Request $request, Mission $mission)
+    {
+        $this->autoriserGestion($request, $mission);
+        $offres = $mission->offres()
+            ->with(['creneau', 'lieu', 'engagements.benevole.compte:idcompte,prenom,nom', 'engagements.inscription'])
+            ->avecInscritsConfirmes()
+            ->orderBy('idcreneau')->orderBy('idlieu')->orderBy('idoffremission')
+            ->get()
+            ->filter(fn ($offre) => $offre->creneau !== null || $offre->idcreneau !== null);
+
+        return view('missions.creneaux', compact('mission', 'offres'));
+    }
+
+    /** Sujet p. 23 : le référent confirme que l’annonce est toujours d’actualité (tous les 3 mois). */
+    public function confirmerActualite(Request $request, Mission $mission)
+    {
+        $this->autoriserGestion($request, $mission);
+        abort_unless($mission->statut === 'PUBLIEE', 422, 'Seule une annonce publiée peut être confirmée.');
+        abort_unless(Schema::hasTable('rappel_annonce'), 503, 'Les rappels d’annonces sont en cours de mise à jour.');
+        DB::transaction(function () use ($mission) {
+            $mission->derniereconfirmation = now();
+            $mission->save();
+            DB::table('rappel_annonce')->where('idmission', $mission->idmission)
+                ->where('type', 'CONFIRMATION_TRIMESTRIELLE')->delete();
+        });
+
+        return redirect()->route('missions.mes-missions')
+            ->with('status', 'Annonce confirmée comme toujours d’actualité.');
+    }
+
+    /** US16 : ajouter / retirer une mission de ses favoris (sujet p. 8, figure 10). */
+    public function favori(Request $request, Mission $mission)
+    {
+        $benevole = $request->user()?->benevole;
+        abort_unless($benevole, 403, 'Seuls les bénévoles connectés disposent de favoris.');
+        $existe = DB::table('favoriser_mission')
+            ->where('idmission', $mission->idmission)->where('idbenevole', $benevole->idbenevole)->exists();
+        if ($existe) {
+            DB::table('favoriser_mission')
+                ->where('idmission', $mission->idmission)->where('idbenevole', $benevole->idbenevole)->delete();
+            $message = 'Mission retirée de vos favoris.';
+        } else {
+            DB::table('favoriser_mission')->insert(['idmission' => $mission->idmission, 'idbenevole' => $benevole->idbenevole]);
+            $message = 'Mission ajoutée à vos favoris.';
+        }
+
+        return back()->with('status', $message);
+    }
+
+    /** US16 : la rubrique « Mes favoris » du bénévole. */
+    public function favoris(Request $request)
+    {
+        $benevole = $request->user()?->benevole;
+        abort_unless($benevole, 403, 'Seuls les bénévoles connectés disposent de favoris.');
+        $missions = Mission::whereHas('benevolesFavoris', fn ($q) => $q->where('benevole.idbenevole', $benevole->idbenevole))
+            ->with('association', 'offres.lieu', 'offres.creneau')
+            ->orderByDesc('publieele')->orderByDesc('idmission')
+            ->paginate(12)->withQueryString();
+
+        return view('benevole.favoris', compact('missions'));
     }
 
     private function autoriserGestion(Request $request, Mission $mission): void

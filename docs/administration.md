@@ -98,6 +98,8 @@ Les photos, logos et vidéos sont décrits dans [le guide des médias](medias.md
 
 Référence : sujet, pages 15 et 17, puis III.1 page 22.
 
+**Interrupteur de modération** : le réglage `moderation_annonces` de `parametre_plateforme` (migration `2026_12_10_000007`) pilote la soumission des annonces. Espace admin → `/administration/parametres` (droit `parametres`), section « Modération des annonces », interrupteur « Valider les nouvelles annonces avant publication » : activé, chaque nouvelle soumission passe en `EN_ATTENTE_MODERATION` (ou `EN_ATTENTE_JURIDIQUE` si la mission est sensible) et ouvre un dossier de contrôle ; désactivé, une annonce non sensible soumise est publiée immédiatement (`PUBLIEE`). Une mission **sensible reste toujours** soumise à l’avis juridique, même interrupteur désactivé. Le réglage ne s’applique qu’aux futures soumissions ; les annonces déjà en attente restent à traiter. Tant que la migration n’est pas appliquée, la modération reste active par défaut (sûr). Chaque changement est journalisé avec son motif.
+
 | Formule applicable | Quota simultané | Missions en présentiel |
 | --- | ---: | --- |
 | Découverte | 3 | Au siège de l’association. |

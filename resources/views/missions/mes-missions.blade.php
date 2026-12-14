@@ -83,12 +83,21 @@
                     @endphp
                     @if($decision?->motif)<p style="width:100%"><strong>Retour de Benevolt :</strong> {{ $decision->motif }}</p>@endif
                     @if($mission->statut === 'MODIFICATIONS_DEMANDEES' && $dossier?->datelimitetraitement)<p style="width:100%" class="muted">À corriger avant le {{ $dossier->datelimitetraitement->format('d/m/Y') }}.</p>@endif
+                    @php($rappelConfirmation = $mission->relationLoaded('rappelsAnnonce') ? $mission->rappelsAnnonce->firstWhere('type', 'CONFIRMATION_TRIMESTRIELLE') : null)
+                    @if($mission->statut === 'PUBLIEE' && $rappelConfirmation)
+                        <form method="POST" action="{{ route('missions.confirmer', $mission) }}">@csrf<button class="btn btn-primary">Confirmer que l’annonce est toujours d’actualité</button></form>
+                        <p style="width:100%" class="muted">Sans confirmation sous 15 jours, l’annonce sera archivée (sujet, p. 23).</p>
+                    @endif
+                    @if($nbCreneaux > 0)
+                        <a href="{{ route('missions.creneaux', $mission) }}" class="btn btn-outline">Créneaux ({{ $nbCreneaux }})</a>
+                    @endif
                     @if($mission->statut === 'PUBLIEE')
                     <a href="{{ route('missions.show', $mission->idmission) }}" class="btn btn-outline">
                         Voir
                     </a>
                     @endif
                     <a href="{{ route('missions.edit', $mission) }}" class="btn btn-outline">Modifier</a>
+                    <a href="{{ route('association.benevoles.index', ['association' => $mission->idassociation, 'mission' => $mission->idmission]) }}" class="btn btn-outline">Bénévoles suggérés</a>
                     @if(in_array($mission->statut,['BROUILLON','ARCHIVEE']))
                         <form method="POST" action="{{ route('missions.soumettre',$mission) }}">@csrf<button class="btn btn-outline">{{ $mission->statut === 'ARCHIVEE' ? 'Réactiver et soumettre' : 'Soumettre' }}</button></form>
                     @elseif(in_array($mission->statut,\App\Models\Mission::STATUTS_ACTIFS))

@@ -1,0 +1,23 @@
+.mission-lieux { scroll-margin-top: 100px; }
+.mission-lieux-choix { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; }
+.mission-lieu { display: grid; gap: .25rem; text-align: left; white-space: normal; max-width: 100%; }
+.mission-lieu span { font-size: .85rem; font-weight: 400; overflow-wrap: anywhere; }
+.mission-lieu-selectionne { margin-block: 1.25rem; padding: 1rem; border-left: 4px solid #e74249; background: #fff5f5; }
+.mission-lieu-selectionne h4, .mission-lieu-selectionne p { margin: 0; }
+.mission-lieu-selectionne p { margin-top: .4rem; overflow-wrap: anywhere; }
+.mission-creneaux { display: grid; gap: .75rem; margin: 1rem 0; padding: 0; list-style: none; }
+.mission-creneau { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border: 1px solid #e5e7eb; border-radius: 12px; }
+.mission-creneau > div { min-width: 0; overflow-wrap: anywhere; }
+.mission-creneau-date { display: block; }
+.mission-places { margin: .5rem 0 0; font-weight: 700; color: #17653f; }
+.mission-places--complet { color: #a92330; }
+.mission-places--termine { color: #666; font-weight: 400; }
+.mission-creneau-actions { flex-shrink: 0; max-width: 100%; }
+.mission-creneau-actions p { max-width: 240px; }
+.mission-creneau-actions .btn { white-space: normal; }
+.mission-candidature-choix { margin-bottom: 1rem; }
+@media (max-width: 640px) {
+    .mission-lieux { scroll-margin-top: 200px; }
+    .mission-lieux-choix, .mission-creneau { flex-direction: column; align-items: stretch; }
+    .mission-creneau-actions { flex-shrink: 1; }
+}

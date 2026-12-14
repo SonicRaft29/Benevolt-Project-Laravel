@@ -5,11 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Conversation extends Model
 {
     protected $table = 'conversation';
+
     protected $primaryKey = 'idconversation';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -17,7 +20,11 @@ class Conversation extends Model
         'adh_idadhesionmembre',
         'idbenevole',
         'idassociation',
+        'idengagement',
         'date_ouverture',
+        'date_fermeture',
+        'motif_fermeture',
+        'motifarchivage',
         'archivee',
         'archivee2',
     ];
@@ -42,5 +49,15 @@ class Conversation extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class, 'idconversation', 'idconversation');
+    }
+
+    public function candidature(): HasOne
+    {
+        return $this->hasOne(Candidature::class, 'idconversation', 'idconversation');
+    }
+
+    public function engagement(): BelongsTo
+    {
+        return $this->belongsTo(Engagement::class, 'idengagement', 'idengagement');
     }
 }

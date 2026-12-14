@@ -12,7 +12,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Échéances des engagements : fermeture sans réponse, rappels J-3/J-1 et J+15, archivage auto.
+        $schedule->command('benevolt:echeances')->hourly();
     }
 
     /**

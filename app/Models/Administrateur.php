@@ -32,7 +32,7 @@ class Administrateur extends Model
 
         return match ($service) {
             'ADMINISTRATION' => in_array($fonction, ['benevoles', 'associations', 'missions', 'juridique', 'abonnements', 'parametres', 'personnel', 'journal'], true),
-            'ENGAGEMENT' => $fonction === 'benevoles',
+            'ENGAGEMENT' => in_array($fonction, ['benevoles', 'candidatures'], true),
             'DIFFUSION' => in_array($fonction, ['associations', 'missions'], true),
             'JURIDIQUE' => $fonction === 'juridique',
             'COMPTABILITE' => $fonction === 'abonnements',

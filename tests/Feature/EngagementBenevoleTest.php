@@ -41,6 +41,7 @@ class EngagementBenevoleTest extends TestCase
             $table->string('motdepassehache')->nullable();
         });
         Schema::create('lieu', function (Blueprint $table) {
+            $table->boolean('adresse_benevole_privee')->default(false);
             $table->increments('idlieu');
             $table->string('ville');
             $table->string('codepostal')->nullable();
@@ -125,6 +126,7 @@ class EngagementBenevoleTest extends TestCase
             $table->unsignedInteger('adh_idadhesionmembre')->nullable();
             $table->unsignedInteger('idbenevole');
             $table->unsignedInteger('idassociation');
+            $table->unsignedInteger('idengagement')->nullable();
             $table->timestamp('date_ouverture')->nullable();
             $table->timestamp('date_fermeture')->nullable();
             $table->boolean('archivee')->nullable();
@@ -147,6 +149,11 @@ class EngagementBenevoleTest extends TestCase
             $table->timestamp('date_envoye');
         });
 
+        Schema::create('participation', function (Blueprint $t) {
+            $t->increments('idparticipation');
+            $t->integer('idengagement');
+            $t->timestamp('date_accomplie')->nullable();
+        });
         DB::table('domaine')->insert(['codedomaine' => 'ENVIRONNEMENT', 'libelle' => 'Environnement']);
         DB::table('association')->insert(['idassociation' => 1, 'codedomaine' => 'ENVIRONNEMENT', 'nom' => 'Nature et lac']);
         DB::table('lieu')->insert(['idlieu' => 1, 'ville' => 'Annecy', 'codepostal' => '74000']);

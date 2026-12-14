@@ -8,6 +8,7 @@
         <title>@yield('title', 'Benevolt')</title>
         <link rel="stylesheet" type="text/css" href="{{ asset('css/app.css') }}"/>
         <link rel="stylesheet" href="{{ asset('css/medias.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/profil.css') }}">
         <script src="{{ asset('js/medias.js') }}" defer></script>
         @yield('styles')
     </head>

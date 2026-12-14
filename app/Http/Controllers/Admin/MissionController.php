@@ -30,7 +30,7 @@ class MissionController extends Controller
         abort_if($juridique && (! $mission->sensible || $mission->statut !== 'EN_ATTENTE_JURIDIQUE'), 404);
         $mission->load('association', 'activites', 'offres.lieu', 'offres.creneau');
         $dossier = $service->dossier($mission);
-        $dossiers = DossierControle::where('idmission', $mission->idmission)->where('type', 'MODERATION_ANNONCE')
+        $dossiers = DossierControle::where('idmission', $mission->idmission)->where('type', 'ANNONCE')
             ->with('etapes.auteur.compte')->orderByDesc('iddossiercontrole')->get();
 
         return view('admin.missions.show', compact('mission', 'juridique', 'dossier', 'dossiers'));
