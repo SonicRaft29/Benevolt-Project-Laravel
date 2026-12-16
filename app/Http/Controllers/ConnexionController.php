@@ -56,13 +56,12 @@ class ConnexionController extends Controller
                 ->whereNotNull('motdepassehache')->where('motdepassehache', '<>', ''),
         ];
 
-        $erreur = 'Connexion impossible. Vérifiez vos identifiants et l’espace choisi, ou contactez le responsable de votre compte.';
+        $request->session()->forget('suivi_benevole');
+        $enAttente = null;
         // Laravel appelle cette fonction uniquement après vérification du mot de passe.
-        if (! Auth::attemptWhen($credentials, function (Compte $compte) use ($data, &$erreur) {
+        if (! Auth::attemptWhen($credentials, function (Compte $compte) use ($data, &$enAttente) {
             if ($data['espace'] === 'benevole' && $compte->statut === 'EN_ATTENTE' && $compte->benevole()->exists()) {
-                $erreur = $compte->hasVerifiedEmail()
-                    ? 'Votre adresse e-mail est confirmée. L’équipe Benevolt doit encore valider votre inscription.'
-                    : 'Confirmez votre adresse e-mail avec le dernier lien reçu. Vous pouvez demander un nouveau lien ci-dessous.';
+                $enAttente = $compte;
 
                 return false;
             }
@@ -70,10 +69,15 @@ class ConnexionController extends Controller
             return $compte->peutAcceder($data['espace'])
                 || ($data['espace'] === 'association' && $compte->peutConsulterAttenteAssociation());
         })) {
+            if ($enAttente) {
+                RateLimiter::clear($key);
+
+                return InscriptionBenevoleController::ouvrirSuivi($request, $enAttente);
+            }
             RateLimiter::hit($key, 60);
 
             throw ValidationException::withMessages([
-                'email' => $erreur,
+                'email' => 'Connexion impossible. Vérifiez vos identifiants et l’espace choisi, ou contactez le responsable de votre compte.',
             ]);
         }
 

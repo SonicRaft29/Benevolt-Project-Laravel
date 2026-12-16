@@ -27,7 +27,7 @@
                     @endif
                     <p class="muted">Votre rôle : {{ ucfirst(mb_strtolower($role)) }}</p>
 
-                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem;">
+                    <div class="dashboard-actions">
                         @if ($peutCreerMission)
                             <a class="btn btn-outline" href="{{ route('association.engagements', $association) }}">Suivi des engagements</a>
                             <a class="btn btn-outline" href="{{ route('association.mises-en-relation', $association) }}">Mises en relation</a>

@@ -129,8 +129,41 @@ class InscriptionBenevoleController extends Controller
         return $retour->with('confirmation', $etat);
     }
 
+    // Ce suivi ne donne pas accès à l’espace bénévole.
+    public static function ouvrirSuivi(Request $request, Compte $compte): RedirectResponse
+    {
+        $request->session()->regenerate();
+        $request->session()->put('suivi_benevole', [
+            'id' => $compte->idcompte, 'expiration' => now()->addMinutes(30)->timestamp,
+        ]);
+
+        return redirect()->route('inscription.attente');
+    }
+
+    public function attente(Request $request): RedirectResponse|\Illuminate\Http\Response
+    {
+        $suivi = $request->session()->get('suivi_benevole');
+        $compte = $suivi && $suivi['expiration'] > now()->timestamp
+            ? Compte::whereHas('benevole')->find($suivi['id']) : null;
+        if (! $compte || ! in_array($compte->statut, ['ACTIF', 'EN_ATTENTE'], true)) {
+            $request->session()->forget('suivi_benevole');
+
+            return redirect()->route('login')->with('status', 'Connectez-vous pour vérifier l’état de votre inscription.');
+        }
+
+        $etat = match (true) {
+            $compte->statut === 'ACTIF' => 'actif',
+            ! $compte->hasVerifiedEmail() => 'email',
+            $compte->validation?->statut === 'EN_ATTENTE' => 'validation',
+            default => 'indisponible',
+        };
+
+        return response()->view('auth.attente', compact('etat', 'compte'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     // Clic sur le lien du mail
-    public function verifier(string $id, string $hash): View
+    public function verifier(Request $request, string $id, string $hash): View|RedirectResponse
     {
         $compte = Compte::findOrFail($id);
         abort_if($compte->estSupprime(), 404);
@@ -141,11 +174,15 @@ class InscriptionBenevoleController extends Controller
             $compte->markEmailAsVerified();
         }
 
+        if ($compte->statut === 'EN_ATTENTE' && $compte->benevole()->exists() && ! $request->user()) {
+            return self::ouvrirSuivi($request, $compte);
+        }
+
         return view('auth.message', [
             'titre' => 'Adresse e-mail confirmée',
             'texte' => $compte->statut === 'ACTIF'
                 ? 'Merci '.$compte->prenom.', votre compte bénévole est maintenant actif. Vous pouvez vous connecter.'
-                : 'Votre adresse e-mail est confirmée. Votre compte reste soumis à la décision de l’équipe Benevolt ; cette confirmation ne l’active pas à elle seule.',
+                : 'Votre adresse e-mail est confirmée. Votre compte reste inaccessible. Contactez l’équipe Benevolt pour connaître son statut.',
             'connexion' => $compte->statut === 'ACTIF',
         ]);
     }

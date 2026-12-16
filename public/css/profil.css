@@ -10,7 +10,19 @@
 .profil-page .field label:has(input[type="checkbox"]) { display: flex; align-items: flex-start; gap: .5rem; }
 .profil-page .field input[type="checkbox"], .profil-choix input[type="checkbox"], .profil-dispos input[type="checkbox"] { width: auto; flex: 0 0 auto; margin: .2rem 0 0; }
 .communaute-page > .btn { margin-top: 1rem; }
-.profil-dispos { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+.profil-dispos-cadre { overflow-x: auto; margin-bottom: 1rem; border: 1px solid var(--color-border); border-radius: 12px; }
+.profil-dispos { width: 100%; border-collapse: collapse; }
+.profil-dispos thead { background: #f7f7fa; }
+.profil-dispos tbody tr:hover { background: #fff7f7; }
+.profil-dispos :is(th, td) { min-width: 48px; height: 48px; }
+.profil-dispos tbody th { position: sticky; left: 0; background: white; }
+.profil-dispos tr:last-child > * { border-bottom: 0; }
+.profil-choix label { display: flex; align-items: flex-start; gap: .6rem; padding: 10px; border-radius: 8px; cursor: pointer; }
+.profil-choix label:has(input:checked) { background: #fff1f2; color: #962332; }
+.profil-page :is(.profil-dispos, .profil-choix) input[type="checkbox"] {
+    width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--color-accent-strong);
+}
+.profil-page .profil-dispos input[type="checkbox"] { margin: 0; vertical-align: middle; }
 .profil-dispos th, .profil-dispos td { padding: .6rem; text-align: center; border-bottom: 1px solid #ececea; }
 .profil-dispos tbody th { text-align: left; }
 .profil-suggestions { list-style: none; margin: .25rem 0 0; padding: 0; border: 1px solid #d9d9d6; border-radius: 8px; background: #fff; }
@@ -31,12 +43,28 @@
 .pagination-site-controle { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: .5rem .85rem; border: 1px solid #d9d9d6; border-radius: 8px; background: #fff; color: #333; font-size: .9rem; line-height: 1.2; text-decoration: none; }
 .pagination-site-controle[href]:hover { background: #fff0f1; border-color: #ef404c; color: #a92330; }
 .pagination-site-controle:focus-visible { outline: 2px solid #a92330; outline-offset: 3px; }
-.pagination-site-controle[aria-current="page"] { background: #ef404c; border-color: #ef404c; color: #fff; font-weight: 700; }
+.pagination-site-controle[aria-current="page"] { background: var(--color-accent-strong); border-color: var(--color-accent-strong); color: #fff; font-weight: 700; }
+.missions-page > .pagination-site { margin: 0; justify-items: center; }
+.missions-page .pagination-site-liens { justify-content: center; }
 .pagination-site-controle[aria-disabled="true"] { background: #f5f5f3; color: #6b6b68; }
 .pagination-site-ellipse { padding-inline: .25rem; }
 .engagements-liste { display: grid; gap: 1.25rem; margin-block: 1.5rem; }
 .engagements-liste article { min-width: 0; overflow-wrap: anywhere; }
 .engagement-liens { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.engagements-page > form.panel + form.panel { margin-top: 16px; }
+.engagements-page > h1 { margin-bottom: 6px; }
+.engagements-page > h1 + h2 { margin-top: 0; font-size: 1.15rem; font-weight: 600; color: #55535c; }
+.fil-messages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-block: 24px; }
+.fil-message { justify-self: start; max-width: min(85%, 68ch); padding: 16px 20px; background: white; border: 1px solid #e1e2e7; border-radius: 16px 16px 16px 4px; }
+.fil-message--moi { justify-self: end; background: #fff1f2; border-color: #f6d2d6; border-radius: 16px 16px 4px 16px; }
+.fil-message header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; font-size: .9rem; overflow-wrap: anywhere; }
+.fil-message time { font-size: .8rem; color: #615e66; }
+.fil-message p { margin: 6px 0 0; line-height: 1.6; }
+@media (max-width: 640px) {
+    .fil-message { max-width: 94%; padding: 12px 14px; }
+    .engagement-liens > :is(form, details) { width: 100%; }
+    .profil-photo .field { flex-basis: 100%; }
+}
 .retrait-confirmation { margin-block: .75rem; max-width: 560px; }
 .retrait-confirmation summary { cursor: pointer; list-style: none; }
 .retrait-confirmation summary::-webkit-details-marker { display: none; }

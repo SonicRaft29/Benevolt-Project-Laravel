@@ -137,17 +137,25 @@ class AdministrationTest extends TestCase
         $identifiants = ['email' => $compte->emailconnexion, 'password' => 'Benevole!2026', 'espace' => 'benevole'];
         $this->post('/connexion', ['password' => 'incorrect'] + $identifiants)
             ->assertSessionHasErrors(['email' => 'Connexion impossible. Vérifiez vos identifiants et l’espace choisi, ou contactez le responsable de votre compte.']);
-        $this->post('/connexion', $identifiants)
-            ->assertSessionHasErrors(['email' => 'Confirmez votre adresse e-mail avec le dernier lien reçu. Vous pouvez demander un nouveau lien ci-dessous.']);
+        $this->get('/inscription/attente')->assertRedirect('/connexion');
+        $this->post('/connexion', $identifiants)->assertRedirect('/inscription/attente');
+        $this->get('/inscription/attente')->assertOk()->assertSee('Confirmez votre adresse e-mail')
+            ->assertSee('Renvoyer le lien de confirmation')->assertDontSee('Le service Engagement');
         $this->assertGuest();
         $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $compte->idcompte, 'hash' => sha1($compte->emailconnexion)]);
-        $this->get($url)->assertOk()->assertSee('reste soumis');
+        $this->get($url)->assertRedirect('/inscription/attente');
+        $this->get('/inscription/attente')->assertOk()->assertSee('Adresse e-mail confirmée')
+            ->assertSee('Le service Engagement')->assertDontSee('Renvoyer le lien de confirmation');
         $this->assertSame('EN_ATTENTE', $compte->fresh()->statut);
-        $this->post('/connexion', $identifiants)
-            ->assertSessionHasErrors(['email' => 'Votre adresse e-mail est confirmée. L’équipe Benevolt doit encore valider votre inscription.']);
+        $this->post('/connexion', $identifiants)->assertRedirect('/inscription/attente');
+        $this->get('/inscription/attente')->assertOk()->assertSee('Inscription en attente de validation');
         $this->assertGuest();
         $this->actingAs($this->personnel('Engagement'))->post("/administration/benevoles/{$compte->idcompte}/validation", ['decision' => 'APPROUVEE'])->assertSessionHasNoErrors();
         $this->assertSame('ACTIF', $compte->fresh()->statut);
+        $this->app['auth']->forgetGuards();
+        $this->get('/inscription/attente')->assertOk()->assertSee('Votre compte est actif')->assertSee('Me connecter');
+        $this->travel(31)->minutes();
+        $this->get('/inscription/attente')->assertRedirect('/connexion');
         $this->assertDatabaseCount('administrateur', 1);
         $this->assertDatabaseHas('journal_administration', ['action' => 'INSCRIPTION_APPROUVEE', 'idobjet' => $compte->idcompte]);
     }

@@ -36,7 +36,7 @@
 
     {{-- Filtre par association si le compte en gère plusieurs --}}
     @if ($adhesions->count() > 1)
-        <form method="GET" action="{{ route('missions.mes-missions') }}" class="panel" style="margin-bottom: 1rem; display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap;">
+        <form method="GET" action="{{ route('missions.mes-missions') }}" class="panel missions-association-filter">
             <div class="field">
                 <label for="association">Association</label>
                 <select id="association" name="association">
@@ -126,8 +126,6 @@
         @endforelse
     </div>
 
-    <div class="missions-pagination">
-        {{ $missions->links() }}
-    </div>
+    {{ $missions->onEachSide(1)->links('partials.pagination') }}
 </section>
 @endsection

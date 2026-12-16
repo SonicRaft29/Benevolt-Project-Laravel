@@ -195,7 +195,11 @@ class AssociationAttenteTest extends TestCase
         }
         $benevole = $this->compte('EN_ATTENTE');
         Benevole::create(['idcompte' => $benevole->idcompte]);
-        foreach (['association', 'benevole', 'personnel'] as $espace) {
+        $this->post('/connexion', ['email' => $benevole->emailconnexion, 'password' => 'CompteTest!2026', 'espace' => 'benevole'])
+            ->assertRedirect('/inscription/attente');
+        $this->assertGuest();
+        $this->get('/espace-benevole')->assertRedirect('/connexion');
+        foreach (['association', 'personnel'] as $espace) {
             $this->post('/connexion', ['email' => $benevole->emailconnexion, 'password' => 'CompteTest!2026', 'espace' => $espace])
                 ->assertSessionHasErrors('email');
             $this->assertGuest();

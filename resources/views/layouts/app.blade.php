@@ -18,8 +18,8 @@
                 <a href="{{ url('/') }}" class="brand" aria-label="Benevolt accueil">benevolt</a>
 
                 <nav class="nav" aria-label="Navigation principale">
-                    <a href="{{ url('/') }}">Accueil</a>
-                    <a href="{{ url('/missions') }}">Missions</a>
+                    <a href="{{ url('/') }}" @if(request()->is('/')) aria-current="page" @endif>Accueil</a>
+                    <a href="{{ url('/missions') }}" @if(request()->routeIs('missions.index')) aria-current="page" @endif>Missions</a>
 
                     @hasSection('nav-actions')
                         @yield('nav-actions')

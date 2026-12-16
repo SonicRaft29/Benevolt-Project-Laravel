@@ -9,6 +9,6 @@
     @foreach(['duree'=>'Durée','frequence'=>'Fréquence'] as $champ=>$libelle)<div class="field"><label for="{{ $champ }}">{{ $libelle }}</label><input id="{{ $champ }}" name="{{ $champ }}" value="{{ old($champ,$mission->$champ) }}" maxlength="255"></div>@endforeach
     <div class="field"><label for="videopresentation">Vidéo de présentation (YouTube, facultatif)</label><input id="videopresentation" name="videopresentation" type="url" maxlength="2048" value="{{ old('videopresentation',$mission->videopresentation) }}"></div>
     <div class="field"><label for="statut">Enregistrement</label><select id="statut" name="statut"><option value="BROUILLON">Conserver en brouillon</option><option value="EN_ATTENTE_MODERATION" @selected(old('statut')==='EN_ATTENTE_MODERATION')>Soumettre à la modération</option></select></div>
-    <div class="admin-actions" style="margin-top:20px"><button class="btn btn-primary">Enregistrer</button><a href="{{ route('missions.mes-missions') }}" class="btn btn-outline">Retour à mes missions</a></div>
+    <div class="mission-edit-actions"><button class="btn btn-primary">Enregistrer</button><a href="{{ route('missions.mes-missions') }}" class="btn btn-outline">Retour à mes missions</a></div>
 </form></section>
 @endsection

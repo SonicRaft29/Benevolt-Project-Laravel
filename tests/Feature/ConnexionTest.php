@@ -245,7 +245,10 @@ class ConnexionTest extends TestCase
     public function test_les_comptes_inactifs_sont_refuses(): void
     {
         $compte = $this->compte();
-        foreach (['EN_ATTENTE', 'SUSPENDU', 'DESACTIVE', null] as $statut) {
+        $compte->update(['statut' => 'EN_ATTENTE']);
+        $this->connexion()->assertRedirect('/inscription/attente');
+        $this->assertGuest();
+        foreach (['SUSPENDU', 'DESACTIVE', null] as $statut) {
             $compte->statut = $statut;
             $compte->save();
             $this->connexion()->assertSessionHasErrors('email');

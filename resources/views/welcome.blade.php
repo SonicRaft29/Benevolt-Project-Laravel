@@ -21,7 +21,7 @@
     <style>
         :root {
             color-scheme: light;
-            --bv-red: #d93640;
+            --bv-red: #c52c39;
             --bv-red-dark: #bb2630;
             --bv-ink: #233c34;
             --bv-muted: #606d65;
@@ -485,9 +485,6 @@
                 gap: 25px;
             }
 
-            .bv-account .bv-login {
-                display: none;
-            }
         }
 
         @media (max-width: 760px) {
@@ -503,6 +500,9 @@
                 font-size: 31px;
             }
 
+        }
+
+        @media (max-width: 1120px) {
             .bv-navigation, .bv-account {
                 display: none;
             }
@@ -526,7 +526,9 @@
                 top: calc(100% + 12px);
                 right: 0;
                 display: grid;
-                width: 250px;
+                width: min(290px, calc(100vw - 40px));
+                max-height: calc(100dvh - 100px);
+                overflow-y: auto;
                 gap: 5px;
                 padding: 14px;
                 border: 1px solid var(--bv-line);
@@ -545,7 +547,9 @@
             .bv-mobile-menu a:hover {
                 background: #f0f1e9;
             }
+        }
 
+        @media (max-width: 760px) {
             .bv-hero {
                 grid-template-columns: 1fr;
                 gap: 32px;

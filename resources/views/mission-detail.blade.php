@@ -24,9 +24,9 @@
             - {{ $mission->modalitepresence === 'DISTANCE' ? 'À distance' : 'En présentiel' }}
         </p>
 
-        <h2 class="intro-title">{{ $mission->titre }}</h2>
+        <h1 class="intro-title">{{ $mission->titre }}</h1>
 
-<div class="identite-ligne">
+        <div class="identite-ligne">
             <x-image-identite :src="$mission->association->logo_url" :nom="$mission->association->nom" :alt="'Logo de '.$mission->association->nom" type="logo" taille="grande" />
             <div><p class="intro-text">{{ $mission->association->nom }}</p>
                 @if($mission->association->domaine)<span class="mission-tag">{{ $mission->association->domaine->libelle }}</span>@endif

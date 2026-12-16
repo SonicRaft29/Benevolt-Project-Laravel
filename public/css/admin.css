@@ -6,3 +6,17 @@
 .admin-switch input[role=switch]::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;transition:transform .15s}
 .admin-switch input[role=switch]:checked{background:var(--color-accent)}
 .admin-switch input[role=switch]:checked::before{transform:translateX(18px)}
+
+@media (min-width: 901px) {
+    .admin-sidebar { max-height: calc(100dvh - 124px); overflow-y: auto; }
+}
+.admin-table tbody tr:hover, .admin-table tbody tr:focus-within { background: #fff8f8; }
+.admin-table td { overflow-wrap: anywhere; }
+.admin-table .btn { min-width: max-content; }
+.admin-form .admin-switch { margin: 0; gap: 16px; }
+.admin-switch input[role=switch] { background: #717680; }
+.admin-switch input[role=switch]:checked { background: var(--color-accent-strong); }
+@media (forced-colors: active) {
+    .admin-switch input[role=switch] { appearance: auto; }
+    .admin-switch input[role=switch]::before { display: none; }
+}

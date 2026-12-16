@@ -20,12 +20,7 @@
         @endphp
         <p class="profil-visibilite">Conversation archivée{{ $motifArchivage }}. Les messages sont conservés.</p>
     @endif
-    <div class="engagements-liste">
-        @forelse ($messages as $message)
-            <article class="panel"><p><strong>{{ $message->auteur?->prenom }} {{ $message->auteur?->nom }}</strong> · {{ $message->date_envoye?->format('d/m/Y à H:i') }}</p><p class="profil-texte">{{ $message->contenue }}</p></article>
-        @empty<p>Aucun message dans cette conversation.</p>@endforelse
-    </div>
-    {{ $messages->onEachSide(1)->links('partials.pagination') }}
+    @include('partials.fil-messages')
     @if ($confirmationRejointe && ! $validationParticipation)
         <form method="POST" action="{{ route('association.mises-en-relation.participation', [$association, $conversation]) }}" class="panel">
             @csrf

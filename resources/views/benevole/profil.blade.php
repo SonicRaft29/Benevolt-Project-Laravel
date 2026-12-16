@@ -135,6 +135,7 @@
             <div class="panel profil-bloc" id="disponibilites">
                 <h2>Mes disponibilités</h2>
 
+                <div class="profil-dispos-cadre" tabindex="0" role="region" aria-label="Disponibilités par période et par jour">
                 <table class="profil-dispos">
                     <thead>
                         <tr>
@@ -160,6 +161,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
 
                 <div class="field">
                     <input type="hidden" name="disponible" value="0">

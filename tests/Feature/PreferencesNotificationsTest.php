@@ -114,6 +114,15 @@ class PreferencesNotificationsTest extends TestCase
         $compte = $compte->fresh();
         $this->assertTrue($compte->accepteNotification('message'));
         $this->assertFalse($compte->accepteNotification('connexion'));
+
+        $html = view('partials.preferences-notifications', compact('compte'))->render();
+        $this->assertSame(count(PreferenceNotification::TYPES), substr_count($html, 'role="switch"'));
+        foreach (PreferenceNotification::TYPES as $type => $libelle) {
+            $this->assertSame(1, substr_count($html, 'value="'.$type.'"'));
+            $this->assertStringContainsString(e($libelle), $html);
+            $this->assertSame(in_array($type, ['message', 'rappel'], true),
+                str_contains($html, 'value="'.$type.'" checked'));
+        }
     }
 
     public function test_la_route_rejette_un_type_inconnu(): void

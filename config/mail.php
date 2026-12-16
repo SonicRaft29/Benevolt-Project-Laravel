@@ -125,7 +125,7 @@ return [
     */
 
     'markdown' => [
-        'theme' => 'default',
+        'theme' => 'benevolt',
 
         'paths' => [
             resource_path('views/vendor/mail'),

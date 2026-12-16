@@ -1,0 +1,70 @@
+.bv-body {
+    margin: 0;
+    padding: 0;
+    background-color: #f6f6f8;
+    -webkit-text-size-adjust: 100%;
+}
+.bv-body td, .bv-body p, .bv-body h1, .bv-body a {
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+.bv-page { padding: 32px 16px; }
+.bv-wrap { max-width: 580px; table-layout: fixed; }
+.bv-brand {
+    color: #d6333e;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    padding-bottom: 20px;
+}
+.bv-card {
+    padding: 36px 40px;
+    border: 1px solid #e6e5e9;
+    border-top: 4px solid #e74249;
+    border-radius: 16px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    word-wrap: break-word;
+}
+.bv-title {
+    color: #201e27;
+    margin: 0 0 24px;
+    font-size: 28px;
+    line-height: 35px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+}
+.bv-card p { margin: 0 0 16px; font-size: 16px; line-height: 25px; color: #413f49; }
+.bv-card .bv-greeting { font-weight: 600; margin-bottom: 8px; }
+.bv-card .bv-excerpt {
+    background-color: #fff3f3;
+    border-left: 3px solid #e74249;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    word-break: break-word;
+}
+.bv-action { padding: 10px 0 24px; }
+.bv-button {
+    display: inline-block;
+    background-color: #c92d39;
+    color: #ffffff;
+    border-radius: 28px;
+    padding: 14px 26px;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+    text-decoration: none;
+    mso-padding-alt: 14px 26px;
+}
+.bv-card .bv-note { color: #5d5965; text-align: center; font-size: 14px; }
+.bv-card .bv-signature { color: #201e27; font-weight: 600; margin: 8px 0 0; }
+.bv-card .bv-help {
+    border-top: 1px solid #e6e5e9;
+    margin: 24px 0 0;
+    padding-top: 18px;
+    color: #625e69;
+    font-size: 13px;
+    line-height: 20px;
+}
+.bv-link { color: #ad2330; text-decoration: underline; word-break: break-all; }
+.bv-footer { padding-top: 20px; font-size: 13px; color: #66636d; }

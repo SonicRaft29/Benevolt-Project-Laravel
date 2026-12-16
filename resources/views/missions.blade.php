@@ -15,7 +15,7 @@
 <div class="missions-page section">
     <div class="missions-toolbar panel">
         <div>
-            <h2 class="intro-title">Les missions bénévoles</h2>
+            <h1 class="intro-title">Les missions bénévoles</h1>
             <p class="intro-text">Trouvez une mission qui vous correspond et engagez-vous près de chez vous.</p>
         </div>
 
@@ -196,9 +196,7 @@
         @endforelse
     </div>
 
-    <div class="missions-pagination">
-        {{ $missions->links() }}
-    </div>
+    {{ $missions->onEachSide(1)->links('partials.pagination') }}
 </div>
 
 <script>
