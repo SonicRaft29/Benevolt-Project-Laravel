@@ -31,6 +31,9 @@
                     <input id="email" name="email" type="email" value="{{ old('email') }}" maxlength="254" autocomplete="email" placeholder="prenom.nom@mail.com" required
                         @error('email') aria-invalid="true" aria-describedby="email-erreur" @enderror>
                     @error('email')<p id="email-erreur" class="field-error" role="alert">{{ $message }}</p>@enderror
+                    @if ($errors->has('email'))
+                        <a href="{{ route('inscription.envoyee') }}">Demander un nouveau lien de confirmation</a>
+                    @endif
                 </div>
 
                 <div class="field">
@@ -70,6 +73,9 @@
             </form>
 
             <p class="muted">Déjà inscrit ? <a href="{{ route('login') }}">Se connecter</a></p>
+            @unless ($errors->has('email'))
+                <p><a href="{{ route('inscription.envoyee') }}">Je n’ai pas reçu le lien de confirmation</a></p>
+            @endunless
         </div>
     </section>
 @endsection

@@ -134,10 +134,18 @@ class AdministrationTest extends TestCase
         $compte = Compte::where('emailconnexion', 'lina@example.test')->firstOrFail();
         $this->assertSame('EN_ATTENTE', $compte->validation->statut);
         $this->assertGuest();
+        $identifiants = ['email' => $compte->emailconnexion, 'password' => 'Benevole!2026', 'espace' => 'benevole'];
+        $this->post('/connexion', ['password' => 'incorrect'] + $identifiants)
+            ->assertSessionHasErrors(['email' => 'Connexion impossible. Vérifiez vos identifiants et l’espace choisi, ou contactez le responsable de votre compte.']);
+        $this->post('/connexion', $identifiants)
+            ->assertSessionHasErrors(['email' => 'Confirmez votre adresse e-mail avec le dernier lien reçu. Vous pouvez demander un nouveau lien ci-dessous.']);
+        $this->assertGuest();
         $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $compte->idcompte, 'hash' => sha1($compte->emailconnexion)]);
         $this->get($url)->assertOk()->assertSee('reste soumis');
         $this->assertSame('EN_ATTENTE', $compte->fresh()->statut);
-        $this->post('/connexion', ['email' => $compte->emailconnexion, 'password' => 'Benevole!2026', 'espace' => 'benevole'])->assertSessionHasErrors('email');
+        $this->post('/connexion', $identifiants)
+            ->assertSessionHasErrors(['email' => 'Votre adresse e-mail est confirmée. L’équipe Benevolt doit encore valider votre inscription.']);
+        $this->assertGuest();
         $this->actingAs($this->personnel('Engagement'))->post("/administration/benevoles/{$compte->idcompte}/validation", ['decision' => 'APPROUVEE'])->assertSessionHasNoErrors();
         $this->assertSame('ACTIF', $compte->fresh()->statut);
         $this->assertDatabaseCount('administrateur', 1);

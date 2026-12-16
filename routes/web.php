@@ -44,6 +44,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/inscription', [InscriptionBenevoleController::class, 'store'])
         ->middleware('throttle:6,1')->name('inscription.store');
     Route::get('/inscription/envoyee', [InscriptionBenevoleController::class, 'envoyee'])->name('inscription.envoyee');
+    Route::post('/inscription/renvoyer', [InscriptionBenevoleController::class, 'renvoyer'])
+        ->middleware('throttle:5,1,renvoi-benevole')->name('inscription.renvoyer');
 
     Route::get('/connexion', [ConnexionController::class, 'create'])->name('login');
     Route::post('/connexion', [ConnexionController::class, 'store'])->name('login.store');

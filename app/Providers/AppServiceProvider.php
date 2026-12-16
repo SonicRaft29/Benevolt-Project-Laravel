@@ -39,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
         VerifyEmail::toMailUsing(function ($compte, string $url) {
             return (new MailMessage)
                 ->subject('Confirmez votre adresse e-mail - Benevolt')
+                ->mailer(config('mail.mailers.confirmation_locale.to.address') === $compte->getEmailForVerification()
+                    ? 'confirmation_locale' : null)
                 ->greeting('Bonjour '.$compte->prenom.' !')
                 ->line('Merci pour votre inscription sur Benevolt.')
                 ->line('Cliquez sur le bouton ci-dessous pour confirmer votre adresse e-mail.')

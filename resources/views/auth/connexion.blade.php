@@ -40,6 +40,7 @@
 
                 <button class="btn btn-primary auth-submit" type="submit">Me connecter</button>
             </form>
+            <p><a href="{{ route('inscription.envoyee') }}">Compte bénévole : je n’ai pas reçu le lien de confirmation</a></p>
         </div>
         <section class="panel auth-registration" aria-labelledby="inscription-titre">
             <h2 id="inscription-titre">Pas encore de compte ?</h2>

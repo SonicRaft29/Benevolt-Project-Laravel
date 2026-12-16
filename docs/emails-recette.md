@@ -14,7 +14,22 @@ droits ne sont pas modifiés par le changement d’adresse. Les comptes de
 démonstration étant déjà validés, utiliser une nouvelle variante, par exemple
 `+inscription1`, pour tester le parcours complet d’une nouvelle inscription.
 
-## Activer l’envoi réel
+## Tester uniquement la confirmation bénévole sous Windows
+
+Quand le transport est `log` et qu’aucun destinataire de recette global n’est
+défini, un profil local facultatif permet de tester une seule adresse. Les
+identifiants sont chiffrés par Windows pour l’utilisateur courant. Le fichier
+`%LOCALAPPDATA%\Benevolt\confirmation.json` contient aussi l’adresse autorisée
+en clair. Ne pas le partager. Supprimer ce fichier pour désactiver le profil
+et révoquer le mot de passe d’application chez Google si besoin.
+
+Seul le lien de confirmation pour cette adresse emprunte Gmail en TLS sur le
+port 465. Les autres messages restent dans le journal. Le mode de recette
+global décrit ci-dessous reste prioritaire. Ouvrir le lien sur le PC qui fait
+tourner Benevolt dans l’heure qui suit. La page de connexion permet de demander
+un nouveau lien sans réinscription, au maximum une fois par minute par adresse.
+
+## Activer l’envoi réel pour la boîte de recette du groupe
 
 Sans paramètres SMTP chiffrés, `npm start` conserve le transport `log` : les
 messages sont écrits localement et ne sont pas envoyés à Gmail. L’existence
