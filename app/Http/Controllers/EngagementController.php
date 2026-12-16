@@ -12,6 +12,7 @@ use App\Models\Inscription;
 use App\Models\Message;
 use App\Models\Mission;
 use App\Models\OffreMission;
+use App\Notifications\CandidatureEnregistree;
 use App\Notifications\CandidatureRecue;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -206,6 +207,20 @@ class EngagementController extends Controller
 
             $idConversation = $conversation->idconversation;
 
+            DB::afterCommit(function () use ($compte, $engagement, $mission, $donnees) {
+                try {
+                    $compte->notify(new CandidatureEnregistree(
+                        $engagement->idengagement,
+                        $mission->titre,
+                        $mission->association->nom,
+                        \Illuminate\Support\Str::limit($donnees['message'], 200),
+                        (bool) $mission->sensible,
+                    ));
+                } catch (Throwable $e) {
+                    Log::warning('Confirmation de candidature non envoyée.', ['engagement' => $engagement->idengagement]);
+                }
+            });
+
             return null;
         });
 
@@ -219,7 +234,9 @@ class EngagementController extends Controller
             DB::afterCommit(fn () => $this->notifierCandidature($mission, $benevole, $idConversation, $donnees['message']));
         }
 
-        return $this->retour($mission, $request)->with('status', 'Votre message a été transmis à l’association. Elle vous répondra bientôt.');
+        return $this->retour($mission, $request)->with('status', $mission->sensible
+            ? 'Votre candidature est enregistrée. Elle doit être examinée avant sa transmission à l’association.'
+            : 'Votre message a été transmis à l’association. Elle vous répondra bientôt.');
     }
 
     private function notifierCandidature(Mission $mission, Benevole $benevole, ?int $idConversation, string $message): void

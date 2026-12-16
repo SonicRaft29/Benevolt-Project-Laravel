@@ -21,7 +21,7 @@ class PreferenceNotification extends Model
         'connexion' => 'Connexion à mon compte',
         'profil' => 'Modification de mon profil ou de mes coordonnées',
         'candidature' => 'Candidature reçue sur une de mes annonces',
-        'engagement' => 'Mises en relation, participations validées ou archivées',
+        'engagement' => 'Confirmations de candidature, mises en relation et suivi des participations',
         'accomplie' => 'Mission accomplie et attestation disponible',
         'message' => 'Nouveau message dans la messagerie',
         'retrait' => 'Retrait de candidature, désinscription ou archivage',

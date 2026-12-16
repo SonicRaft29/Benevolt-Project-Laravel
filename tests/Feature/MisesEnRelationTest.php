@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Compte;
+use App\Notifications\CandidatureEnregistree;
 use App\Notifications\CandidatureRecue;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -305,6 +306,42 @@ class MisesEnRelationTest extends TestCase
         $this->assertSame(1, DB::table('message')->count());
     }
 
+    public function test_le_benevole_recoit_une_seule_confirmation_avec_le_lien_de_sa_conversation(): void
+    {
+        Notification::fake();
+        $url = route('missions.candidater', $this->missionReferent);
+        $donnees = ['offre' => $this->offreReferent, 'lieu' => 1, 'message' => 'Je peux animer un atelier.'];
+        $this->actingAs($this->benevole)->post($url, ['message' => ''])->assertSessionHasErrors('message');
+        Notification::assertNothingSent();
+        $this->post($url, $donnees)->assertSessionHasNoErrors();
+        $this->post($url, $donnees)->assertSessionHasErrors('engagement');
+
+        Notification::assertSentToTimes($this->benevole, CandidatureEnregistree::class, 1);
+        $notification = Notification::sent($this->benevole, CandidatureEnregistree::class)->first();
+        $mail = $notification->toMail($this->benevole);
+        $texte = implode(' ', $mail->introLines);
+        $this->assertStringContainsString('Nature et lac', $texte);
+        $this->assertStringContainsString('Animation d’ateliers zéro déchet - Annecy', $texte);
+        $this->assertStringContainsString($donnees['message'], $texte);
+        $this->assertStringContainsString('transmis à l’association', $texte);
+        $this->assertSame(route('benevole.engagements.conversation', DB::table('engagement')->value('idengagement')), $mail->actionUrl);
+    }
+
+    public function test_le_benevole_peut_desactiver_la_confirmation_sans_affecter_le_referent(): void
+    {
+        Notification::fake();
+        (require database_path('migrations/2026_12_11_000014_create_preference_notification_table.php'))->up();
+        DB::table('preference_notification')->insert([
+            'idcompte' => $this->benevole->idcompte, 'type' => 'engagement', 'actif' => false,
+        ]);
+        $this->actingAs($this->benevole)->post(route('missions.candidater', $this->missionReferent), [
+            'offre' => $this->offreReferent, 'lieu' => 1, 'message' => 'Bonjour.',
+        ])->assertSessionHasNoErrors();
+
+        Notification::assertNotSentTo($this->benevole, CandidatureEnregistree::class);
+        Notification::assertSentTo($this->referent, CandidatureRecue::class);
+    }
+
     public function test_une_candidature_sensible_ne_notifie_pas_lassociation_tant_que_linstruction_nest_pas_traitee(): void
     {
         Notification::fake();
@@ -316,5 +353,10 @@ class MisesEnRelationTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         Notification::assertNotSentTo($this->proprietaire, CandidatureRecue::class);
+        Notification::assertSentTo($this->benevole, CandidatureEnregistree::class, function ($notification) {
+            $texte = implode(' ', $notification->toMail($this->benevole)->introLines);
+
+            return str_contains($texte, 'doit être examinée') && ! str_contains($texte, 'a été transmis');
+        });
     }
 }

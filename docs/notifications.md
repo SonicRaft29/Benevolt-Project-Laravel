@@ -23,7 +23,7 @@ l'Espace Asso et l'espace personnel).
 | `connexion` | Connexion réussie (date, IP, navigateur) — `ConnexionEffectuee` |
 | `profil` | Modification du profil / téléphone / photo — `ProfilModifie` |
 | `candidature` | Nouvelle candidature reçue (espace asso) — `CandidatureRecue` |
-| `engagement` | Mise en relation, participation validée/archivée — `AlerteEngagement` |
+| `engagement` | Confirmation au bénévole après enregistrement de sa candidature (`CandidatureEnregistree`), mise en relation et suivi des participations (`AlerteEngagement`) |
 | `accomplie` | Mission déclarée accomplie, attestation disponible — `AlerteEngagement` |
 | `message` | Nouveau message dans la messagerie — `NouveauMessage` |
 | `retrait` | Retrait de candidature, désinscription, archivage — `EngagementRetire` |
