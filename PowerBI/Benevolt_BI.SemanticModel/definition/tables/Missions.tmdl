@@ -1,0 +1,102 @@
+table Missions
+
+	column Mission
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Mission
+
+	column Domaine
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Domaine
+
+	column Activite
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Activite
+
+	measure 'Missions publiées' = DISTINCTCOUNT(Missions[Mission])
+		formatString: #,0
+
+	measure 'Domaines sans mission' = COALESCE(COUNTROWS(FILTER(VALUES(Domaine[Code]), ISBLANK([Missions publiées]))), 0)
+		formatString: #,0
+
+	partition Missions = m
+		mode: import
+		source =
+			#table(type table [Mission = Int64.Type, Domaine = text, Activite = text], {
+				{1, "ANIMAUX", "COLLECTE"},
+				{2, "CULTURE", "ACCUEIL"},
+				{3, "EDUCATION", "ANIMATION"},
+				{4, "EMPLOI", "COMMUNICATION"},
+				{5, "ENVIRONNEMENT", "COLLECTE"},
+				{5, "ENVIRONNEMENT", "LOGISTIQUE"},
+				{6, "HUMANITAIRE", "LOGISTIQUE"},
+				{7, "SANTE", "JARDINAGE"},
+				{8, "SOLIDARITE", "INFORMATIQUE"},
+				{9, "SPORT", "COLLECTE"},
+				{10, "VIVRE_ENSEMBLE", "ACCUEIL"},
+				{10, "VIVRE_ENSEMBLE", "ANIMATION"},
+				{11, "ANIMAUX", "ANIMATION"},
+				{12, "CULTURE", "COMMUNICATION"},
+				{13, "EDUCATION", "SOUTIEN_SCOLAIRE"},
+				{14, "EMPLOI", "LOGISTIQUE"},
+				{15, "ENVIRONNEMENT", "JARDINAGE"},
+				{16, "ANIMAUX", "INFORMATIQUE"},
+				{17, "CULTURE", "COLLECTE"},
+				{18, "EDUCATION", "ACCUEIL"},
+				{19, "EMPLOI", "ANIMATION"},
+				{20, "ENVIRONNEMENT", "COMMUNICATION"},
+				{21, "HUMANITAIRE", "LOGISTIQUE"},
+				{22, "SANTE", "LOGISTIQUE"},
+				{23, "SOLIDARITE", "JARDINAGE"},
+				{24, "SPORT", "INFORMATIQUE"},
+				{25, "VIVRE_ENSEMBLE", "ACCUEIL"},
+				{25, "VIVRE_ENSEMBLE", "COLLECTE"},
+				{26, "ANIMAUX", "ACCUEIL"},
+				{27, "CULTURE", "ANIMATION"},
+				{28, "EDUCATION", "COMMUNICATION"},
+				{29, "EMPLOI", "ANIMATION"},
+				{29, "EMPLOI", "INFORMATIQUE"},
+				{30, "ENVIRONNEMENT", "JARDINAGE"},
+				{30, "ENVIRONNEMENT", "LOGISTIQUE"},
+				{31, "ANIMAUX", "JARDINAGE"},
+				{32, "CULTURE", "INFORMATIQUE"},
+				{33, "EDUCATION", "COLLECTE"},
+				{34, "EMPLOI", "ACCUEIL"},
+				{35, "ENVIRONNEMENT", "ANIMATION"},
+				{35, "ENVIRONNEMENT", "COMMUNICATION"},
+				{36, "HUMANITAIRE", "COMMUNICATION"},
+				{37, "SANTE", "ACCUEIL"},
+				{38, "SOLIDARITE", "LOGISTIQUE"},
+				{39, "SPORT", "JARDINAGE"},
+				{40, "VIVRE_ENSEMBLE", "COLLECTE"},
+				{40, "VIVRE_ENSEMBLE", "INFORMATIQUE"},
+				{41, "ANIMAUX", "COLLECTE"},
+				{42, "CULTURE", "ACCUEIL"},
+				{43, "EDUCATION", "ANIMATION"},
+				{44, "EMPLOI", "COMMUNICATION"},
+				{45, "ENVIRONNEMENT", "COLLECTE"},
+				{45, "ENVIRONNEMENT", "LOGISTIQUE"},
+				{46, "ANIMAUX", "LOGISTIQUE"},
+				{47, "CULTURE", "JARDINAGE"},
+				{48, "EDUCATION", "INFORMATIQUE"},
+				{49, "EMPLOI", "COLLECTE"},
+				{50, "ENVIRONNEMENT", "ACCUEIL"},
+				{50, "ENVIRONNEMENT", "ANIMATION"},
+				{51, "ENVIRONNEMENT", "-"},
+				{52, "ANIMAUX", "INFORMATIQUE"},
+				{53, "CULTURE", "COMMUNICATION"},
+				{54, "EDUCATION", "INFORMATIQUE"},
+				{55, "ENVIRONNEMENT", "COMMUNICATION"},
+				{56, "ENVIRONNEMENT", "COLLECTE"},
+				{57, "ANIMAUX", "ACCUEIL"},
+				{58, "ENVIRONNEMENT", "-"},
+				{59, "ENVIRONNEMENT", "-"},
+				{60, "ENVIRONNEMENT", "-"},
+				{61, "ENVIRONNEMENT", "ACCUEIL"},
+				{61, "ENVIRONNEMENT", "COLLECTE"},
+				{61, "ENVIRONNEMENT", "LOGISTIQUE"},
+				{62, "ENVIRONNEMENT", "ANIMATION"},
+				{62, "ENVIRONNEMENT", "INFORMATIQUE"}
+			})

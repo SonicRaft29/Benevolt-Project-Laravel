@@ -1,0 +1,18 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: fr-FR
+
+	annotation Instantane = 2026-12-28
+
+ref table Domaine
+ref table Activite
+ref table Formule
+ref table Periode
+ref table Territoire
+ref table Departement
+ref table Missions
+ref table Relations
+ref table Validations
+ref table Abonnements
+ref table Paiements

@@ -1,0 +1,49 @@
+table Abonnements
+
+	column Formule
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Formule
+
+	column Cle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Cle
+
+	column Nombre
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Nombre
+
+	column Montant
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: Montant
+
+	measure 'Abonnements actifs' = SUM(Abonnements[Nombre])
+		formatString: #,0
+
+	measure 'CA théorique' = SUM(Abonnements[Montant])
+		formatString: #,0.00 €
+
+	partition Abonnements = m
+		mode: import
+		source =
+			#table(type table [Formule = text, Cle = text, Nombre = Int64.Type, Montant = Currency.Type], {
+				{"BASIQUE", "21 | Dijon", 1, 39},
+				{"BASIQUE", "25 | Besançon", 1, 39},
+				{"BASIQUE", "31 | Toulouse", 1, 39},
+				{"BASIQUE", "44 | Nantes", 1, 39},
+				{"BASIQUE", "63 | Clermont-Ferrand", 1, 39},
+				{"BASIQUE", "74 | Annecy", 1, 39},
+				{"CONFORT", "26 | Valence", 1, 99},
+				{"CONFORT", "38 | Grenoble", 1, 99},
+				{"CONFORT", "69 | Lyon", 1, 99},
+				{"CONFORT", "73 | Chambéry", 1, 99},
+				{"CONFORT", "74 | Annecy", 1, 99},
+				{"DECOUVERTE", "26 | Valence", 1, 0},
+				{"DECOUVERTE", "38 | Grenoble", 1, 0},
+				{"DECOUVERTE", "69 | Lyon", 1, 0},
+				{"DECOUVERTE", "73 | Chambéry", 1, 0},
+				{"DECOUVERTE", "74 | Annecy", 1, 0}
+			})

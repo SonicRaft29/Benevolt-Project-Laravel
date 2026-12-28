@@ -1,0 +1,15 @@
+table Formule
+
+	column Formule
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Formule
+
+	partition Formule = m
+		mode: import
+		source =
+			#table(type table [Formule = text], {
+				{"BASIQUE"},
+				{"CONFORT"},
+				{"DECOUVERTE"}
+			})

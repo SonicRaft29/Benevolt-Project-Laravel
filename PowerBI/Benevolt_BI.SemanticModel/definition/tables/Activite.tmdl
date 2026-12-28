@@ -1,0 +1,26 @@
+table Activite
+
+	column Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code
+
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+
+	partition Activite = m
+		mode: import
+		source =
+			#table(type table [Code = text, Libelle = text], {
+				{"ACCUEIL", "Accueil de public"},
+				{"ANIMATION", "Animation"},
+				{"COLLECTE", "Collecte"},
+				{"COMMUNICATION", "Communication"},
+				{"INFORMATIQUE", "Informatique / Web"},
+				{"JARDINAGE", "Jardinage"},
+				{"LOGISTIQUE", "Logistique / Manutention"},
+				{"SOUTIEN_SCOLAIRE", "Soutien scolaire"},
+				{"-", "Non renseignée"}
+			})

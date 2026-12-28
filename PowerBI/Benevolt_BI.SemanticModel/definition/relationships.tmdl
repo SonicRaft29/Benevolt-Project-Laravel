@@ -1,0 +1,43 @@
+relationship Missions_Domaine
+	fromColumn: Missions.Domaine
+	toColumn: Domaine.Code
+
+relationship Relations_Domaine
+	fromColumn: Relations.Domaine
+	toColumn: Domaine.Code
+
+relationship Validations_Domaine
+	fromColumn: Validations.Domaine
+	toColumn: Domaine.Code
+
+relationship Missions_Activite
+	fromColumn: Missions.Activite
+	toColumn: Activite.Code
+
+relationship Abonnements_Formule
+	fromColumn: Abonnements.Formule
+	toColumn: Formule.Formule
+
+relationship Paiements_Formule
+	fromColumn: Paiements.Formule
+	toColumn: Formule.Formule
+
+relationship Relations_Mois
+	fromColumn: Relations.Mois
+	toColumn: Periode.Mois
+
+relationship Validations_Mois
+	fromColumn: Validations.Mois
+	toColumn: Periode.Mois
+
+relationship Abonnements_Cle
+	fromColumn: Abonnements.Cle
+	toColumn: Territoire.Cle
+
+relationship Paiements_Cle
+	fromColumn: Paiements.Cle
+	toColumn: Territoire.Cle
+
+relationship Validations_Departement
+	fromColumn: Validations.Departement
+	toColumn: Departement.Departement

@@ -1,0 +1,15 @@
+table Periode
+
+	column Mois
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Mois
+
+	partition Periode = m
+		mode: import
+		source =
+			#table(type table [Mois = text], {
+				{"2026-10"},
+				{"2026-11"},
+				{"2026-12"}
+			})

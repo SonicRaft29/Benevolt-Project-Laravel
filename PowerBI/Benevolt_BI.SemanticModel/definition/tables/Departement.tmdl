@@ -1,0 +1,23 @@
+table Departement
+
+	column Departement
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Departement
+
+	partition Departement = m
+		mode: import
+		source =
+			#table(type table [Departement = text], {
+				{"21"},
+				{"25"},
+				{"26"},
+				{"31"},
+				{"38"},
+				{"44"},
+				{"63"},
+				{"69"},
+				{"73"},
+				{"74"},
+				{"Inconnu"}
+			})

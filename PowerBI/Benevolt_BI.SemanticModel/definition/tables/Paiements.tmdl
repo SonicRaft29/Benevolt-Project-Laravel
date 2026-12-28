@@ -1,0 +1,35 @@
+table Paiements
+
+	column Formule
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Formule
+
+	column Cle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Cle
+
+	column Montant
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: Montant
+
+	measure 'CA encaissé' = SUM(Paiements[Montant])
+		formatString: #,0.00 €
+
+	partition Paiements = m
+		mode: import
+		source =
+			#table(type table [Formule = text, Cle = text, Montant = Currency.Type], {
+				{"BASIQUE", "21 | Dijon", 39},
+				{"BASIQUE", "25 | Besançon", 39},
+				{"BASIQUE", "31 | Toulouse", 39},
+				{"BASIQUE", "44 | Nantes", 39},
+				{"BASIQUE", "63 | Clermont-Ferrand", 39},
+				{"CONFORT", "26 | Valence", 99},
+				{"CONFORT", "38 | Grenoble", 99},
+				{"CONFORT", "69 | Lyon", 99},
+				{"CONFORT", "73 | Chambéry", 99},
+				{"CONFORT", "74 | Annecy", 99}
+			})

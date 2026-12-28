@@ -1,0 +1,27 @@
+table Domaine
+
+	column Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code
+
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+
+	partition Domaine = m
+		mode: import
+		source =
+			#table(type table [Code = text, Libelle = text], {
+				{"ANIMAUX", "Animaux"},
+				{"CULTURE", "Culture / Loisirs"},
+				{"EDUCATION", "Education"},
+				{"EMPLOI", "Emploi"},
+				{"ENVIRONNEMENT", "Environnement"},
+				{"HUMANITAIRE", "Humanitaire"},
+				{"SANTE", "Sante"},
+				{"SOLIDARITE", "Solidarite / Insertion"},
+				{"SPORT", "Sport"},
+				{"VIVRE_ENSEMBLE", "Vivre ensemble"}
+			})
