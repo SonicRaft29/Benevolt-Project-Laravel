@@ -18,7 +18,21 @@
 - La fenêtre de l'US 60 se termine à la date d'extraction. L'US 61 conserve aussi les mois plus anciens. Le département provient du lieu de l'offre, ou du siège quand l'offre n'a pas de lieu.
 - Pour les abonnements, le territoire est celui du siège. Le CA de 690 € additionne les paiements au statut `VALIDE`. Les 729 € correspondent aux tarifs annuels cumulés des contrats actifs. Les contrats et les paiements sont agrégés séparément.
 
-## Mettre à jour sans SSH
+## Statistiques dans le site
+
+Avec un compte actif du service Administration générale, ouvrir **Administration → Statistiques**. Les onglets [Missions](http://localhost:6210/administration/statistiques#missions), [Mises en relation](http://localhost:6210/administration/statistiques#relations), [Participations](http://localhost:6210/administration/statistiques#participations) et [Abonnements et CA](http://localhost:6210/administration/statistiques#abonnements) reprennent le rapport dans Laravel. La page et ses données exigent les mêmes droits. Aucun fichier PBIX ni identifiant SQL n'est envoyé au navigateur.
+
+Le site réutilise [la requête PostgreSQL du rapport](instantane.sql) et [la préparation des données](../public/js/statistiques-modele.js). La lecture est limitée à 30 secondes. Le cache Laravel partage chaque extraction pendant cinq minutes sur ce poste. Les filtres fonctionnent dans le navigateur. Un onglet masqué attend son retour à l'écran pour vérifier la fraîcheur des données. Si une lecture échoue, l'heure des derniers chiffres reste affichée et le site réessaie après une minute.
+
+## Actualisation automatique dans Desktop
+
+Sur ce PC, démarrer le site avec `npm start` et la phrase de passe habituelle, puis ouvrir directement `PowerBI/.local/Benevolt_Local.pbix`. Le site fonctionne aussi quand Desktop est fermé.
+
+Sur Windows, le lanceur détecte la copie locale à son démarrage et lance [le suivi](suivi.mjs) pour la durée de la session. Il cherche la fenêtre toutes les minutes. À l'ouverture du rapport puis à l'expiration du cache, il consulte les statistiques via la commande Laravel `benevolt:statistiques`. À la première lecture et lorsque les données changent, il renouvelle le JSON et [déclenche Actualiser](actualiser-desktop.ps1) dans le ruban de cette fenêtre. Il ne valide aucune boîte de dialogue et n'enregistre pas le PBIX. Le fichier autonome `Benevolt_BI.pbix` reste figé.
+
+Le [mode Import](https://learn.microsoft.com/fr-fr/power-bi/create-reports/desktop-automatic-page-refresh) nécessite ici une automatisation locale. Laisser le ruban Accueil accessible, vérifier les erreurs éventuelles dans Desktop et dans le terminal. En cas de changement du ruban ou de blocage PowerShell, utiliser la procédure manuelle ci-dessous. Sur un nouveau poste, créer la copie locale avant de relancer `npm start`.
+
+## Mise à jour manuelle de secours sans SSH
 
 **Sur le PC équipé**, double-cliquer sur [Actualiser.cmd](Actualiser.cmd), saisir la phrase de passe du projet, puis ouvrir `.local/Benevolt_Local.pbix` et cliquer sur **Accueil → Actualiser**. Enregistrer pour conserver les nouveaux chiffres. Le fichier autonome de diffusion reste inchangé.
 

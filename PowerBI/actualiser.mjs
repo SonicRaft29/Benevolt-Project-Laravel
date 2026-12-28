@@ -1,3 +1,4 @@
+import { preparer as preparerDonnees } from '../public/js/statistiques-modele.js';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, cpSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -85,44 +86,10 @@ const mesures = {
     Paiements: { 'CA encaissé': 'IF(COUNTROWS(Abonnements) > 0 || COUNTROWS(Paiements) > 0, COALESCE(SUM(Paiements[Montant]), 0))' },
 };
 
-const uniques = values => [...new Set(values)].sort();
-const somme = rows => rows.reduce((total, row) => total + row.at(-1), 0);
-const cle = (dep, ville) => dep + ' | ' + ville;
 const depts = JSON.parse(readFileSync('departements.json', 'utf8'));
-const nomDepartement = code => depts[code] ? code + ' · ' + depts[code] : code;
 
 export function preparer(data) {
-    for (const nom of Object.keys(schema)) data[nom] ??= [];
-    assert.deepEqual([
-        uniques(data.Missions.map(r => r[0])).length, somme(data.Relations), somme(data.Validations),
-        somme(data.Abonnements.map(r => r.slice(0, -1))), +somme(data.Paiements).toFixed(2),
-        somme(data.Abonnements.map(r => r.slice(0, -2))),
-    ], data.controle.map(v => v ?? 0), 'Totaux incompatibles avec PostgreSQL');
-    if (data.Missions.some(r => r[2] === '-')) data.Activite.push(['-', 'Non renseignée']);
-    assert.match(data.date, /^\d{4}-(0[1-9]|1[012])-\d{2}$/);
-    const [annee, mois] = data.date.split('-').map(Number);
-    const date = data.date.split('-').reverse().join('/');
-    const fenetre = Array.from({length: 12}, (_, i) =>
-        new Date(Date.UTC(annee, mois - 12 + i, 1)).toISOString().slice(0, 7));
-    const historique = [...data.Relations, ...data.Validations].map(r => r[0]);
-    const noms = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
-    data.Periode = uniques([...historique, ...fenetre]).map(m =>
-        [m, noms[Number(m.slice(5)) - 1] + ' ' + m.slice(0, 4), Number(fenetre.includes(m)), date]);
-    const libelles = { Sante: 'Santé', Education: 'Éducation', 'Culture / Loisirs': 'Culture et loisirs',
-        'Solidarite / Insertion': 'Solidarité et insertion' };
-    data.Domaine = data.Domaine.map(([code, nom]) => [code, libelles[nom] ?? nom]);
-    const formules = { DECOUVERTE: 'Découverte', BASIQUE: 'Basique', CONFORT: 'Confort' };
-    data.Formule = data.Formule.map(([code]) => [code, formules[code] ?? code]);
-    data.Departement = uniques(data.Validations.map(r => r[2])).map(d => [d, nomDepartement(d)]);
-    const lieux = new Map();
-    for (const nom of ['Abonnements', 'Paiements']) {
-        data[nom] = data[nom].map(([formule, dep, ville, ...reste]) => {
-            const id = cle(dep, ville);
-            lieux.set(id, [id, dep, ville, nomDepartement(dep)]);
-            return [formule, id, ...reste];
-        });
-    }
-    data.Territoire = [...lieux.values()];
+    preparerDonnees(data, depts);
     for (const [dimension, faits] of Object.entries(liens)) {
         const ids = data[dimension.split('.')[0]].map(r => r[0].toUpperCase());
         assert.equal(new Set(ids).size, ids.length, dimension);
@@ -166,7 +133,7 @@ ${rows.join(',\n')}
 `;
 }
 
-export function generer(data, local = false) {
+export function generer(data, local = false, silencieux = false) {
     preparer(data);
     const racine = local ? '.local' : '.';
     const dir = racine + '/Benevolt_BI.SemanticModel/definition';
@@ -179,7 +146,7 @@ export function generer(data, local = false) {
         writeFileSync(fichier + '.tmp', JSON.stringify(tables));
         renameSync(fichier + '.tmp', fichier);
         if (existsSync(racine + '/Benevolt_Local.pbip')) {
-            console.log('Fichier actualisé. Cliquer sur Actualiser dans le rapport local.');
+            if (!silencieux) console.log('Fichier actualisé. Cliquer sur Actualiser dans le rapport local.');
             return;
         }
         cpSync('Benevolt_BI.Report', racine + '/Benevolt_BI.Report', {

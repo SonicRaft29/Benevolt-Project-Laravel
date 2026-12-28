@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn, spawnSync } from 'node:child_process';
+import { fork, spawn, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { developmentEnvironment } from './secrets.mjs';
 import { loadPasswordSecrets } from './password-secrets.mjs';
 
@@ -47,6 +48,15 @@ try {
             cwd: root, env, stdio: 'inherit', windowsHide: true,
         });
         console.log(`Benevolt : http://127.0.0.1:${settings.port} — développement uniquement.`);
+        // Le suivi ne concerne que le poste Windows équipé du rapport actualisable.
+        if (process.platform === 'win32' && existsSync(resolve(root, 'PowerBI/.local/Benevolt_Local.pbix'))) {
+            const suivi = fork(resolve(root, 'PowerBI/suivi.mjs'), [], {
+                cwd: root, windowsHide: true,
+                env: {...env, DB_SSLMODE: ['verify-full', 'verify-ca'].includes(env.DB_SSLMODE) ? env.DB_SSLMODE : 'require'},
+            });
+            suivi.once('error', () => console.warn('Suivi Power BI indisponible.'));
+            child.once('close', () => suivi.kill());
+        }
         for (const signal of ['SIGINT', 'SIGTERM']) {
             process.once(signal, () => child.kill(signal));
         }

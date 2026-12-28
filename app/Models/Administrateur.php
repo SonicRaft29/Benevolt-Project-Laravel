@@ -31,7 +31,7 @@ class Administrateur extends Model
         $service = Str::upper(Str::ascii(trim((string) $this->service)));
 
         return match ($service) {
-            'ADMINISTRATION' => in_array($fonction, ['benevoles', 'associations', 'missions', 'juridique', 'abonnements', 'parametres', 'personnel', 'journal'], true),
+            'ADMINISTRATION' => in_array($fonction, ['statistiques', 'benevoles', 'associations', 'missions', 'juridique', 'abonnements', 'parametres', 'personnel', 'journal'], true),
             'ENGAGEMENT' => in_array($fonction, ['benevoles', 'candidatures'], true),
             'DIFFUSION' => in_array($fonction, ['associations', 'missions'], true),
             'JURIDIQUE' => $fonction === 'juridique',

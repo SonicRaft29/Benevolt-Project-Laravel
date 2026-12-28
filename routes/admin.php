@@ -7,6 +7,11 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', VerifierAccesAdministration::class])->prefix('administration')->name('admin.')->group(function () {
     Route::get('/', Admin\AccueilController::class)->name('accueil');
 
+    Route::middleware(VerifierAccesAdministration::class.':statistiques')->group(function () {
+        Route::get('/statistiques', [Admin\StatistiquesController::class, 'index'])->name('statistiques');
+        Route::get('/statistiques/donnees', [Admin\StatistiquesController::class, 'donnees'])->name('statistiques.donnees');
+    });
+
     Route::middleware(VerifierAccesAdministration::class.':benevoles')->group(function () {
         Route::get('/benevoles', [Admin\BenevoleController::class, 'index'])->name('benevoles.index');
         Route::get('/benevoles/{compte}', [Admin\BenevoleController::class, 'show'])->name('benevoles.show');

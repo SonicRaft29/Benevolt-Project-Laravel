@@ -11,6 +11,7 @@
         <nav class="admin-menu" aria-label="Rubriques de l’administration">
             <a href="{{ route('admin.accueil') }}" @class(['is-current' => request()->routeIs('admin.accueil')]) @if(request()->routeIs('admin.accueil')) aria-current="page" @endif>Vue d’ensemble</a>
             @foreach ([
+                'statistiques' => ['admin.statistiques', 'Statistiques'],
                 'benevoles' => ['admin.benevoles.index', 'Bénévoles'],
                 'associations' => ['admin.associations.index', 'Associations'],
                 'missions' => ['admin.missions.index', 'Modération des annonces'],

@@ -12,6 +12,7 @@ use App\Models\OffreMission;
 use App\Models\ParametrePlateforme;
 use App\Services\DroitsPublication;
 use App\Services\ModerationMissions;
+use App\Services\StatistiquesBenevolt;
 use App\Services\ValidationInscriptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -105,7 +106,7 @@ class AdministrationTest extends TestCase
     {
         $routes = ['benevoles' => '/administration/benevoles', 'associations' => '/administration/associations', 'missions' => '/administration/missions',
             'juridique' => '/administration/juridique', 'abonnements' => '/administration/abonnements', 'parametres' => '/administration/parametres',
-            'personnel' => '/administration/personnel', 'journal' => '/administration/journal'];
+            'personnel' => '/administration/personnel', 'journal' => '/administration/journal', 'statistiques' => '/administration/statistiques'];
         foreach (array_keys(Administrateur::SERVICES) as $service) {
             $compte = $this->personnel($service);
             foreach ($routes as $droit => $url) {
@@ -114,6 +115,42 @@ class AdministrationTest extends TestCase
             }
         }
         $this->actingAs($this->personnel('Service inconnu'))->get('/administration/parametres')->assertForbidden();
+    }
+
+    public function test_statistiques_privees_et_actualisation_partagee_avec_desktop(): void
+    {
+        $service = new class extends StatistiquesBenevolt
+        {
+            public int $lectures = 0;
+
+            protected function extraire(): array
+            {
+                return ['date' => '2026-12-28', 'controle' => [++$this->lectures, 0, 0, 0, null, 0]];
+            }
+        };
+        $this->app->instance(StatistiquesBenevolt::class, $service);
+        $url = '/administration/statistiques/donnees';
+        $this->getJson($url)->assertUnauthorized();
+        $this->actingAs($this->compte())->getJson($url)->assertForbidden();
+        foreach (['Engagement', 'Diffusion', 'Juridique', 'Comptabilite'] as $nom) {
+            $this->actingAs($this->personnel($nom))->getJson($url)->assertForbidden();
+            $this->get('/administration')->assertDontSee('/administration/statistiques');
+        }
+        $this->assertSame(0, $service->lectures);
+        $admin = $this->personnel();
+        $this->actingAs($admin)->get('/administration/statistiques')->assertOk()
+            ->assertSeeInOrder(['Statistiques', 'Missions', 'Mises en relation', 'Participations', 'Abonnements et CA'])
+            ->assertSee('statistiques.js')->assertSee('admin.css')->assertSee('statistiques.css');
+        $response = $this->getJson($url)->assertOk()->assertJsonPath('controle.0', 1);
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $this->travel(299)->seconds();
+        $this->getJson($url)->assertJsonPath('controle.0', 1)->assertJsonPath('prochaineLecture', 1);
+        $this->artisan('benevolt:statistiques')->assertSuccessful();
+        $this->assertSame(1, $service->lectures);
+        $this->travel(2)->seconds();
+        $this->getJson($url)->assertJsonPath('controle.0', 2);
+        $admin->update(['statut' => 'SUSPENDU']);
+        $this->getJson($url)->assertForbidden();
     }
 
     public function test_un_personnel_suspendu_perd_son_acces_meme_avec_une_session_ouverte(): void
