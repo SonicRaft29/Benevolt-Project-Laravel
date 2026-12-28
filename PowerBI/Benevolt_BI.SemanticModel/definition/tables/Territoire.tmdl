@@ -15,18 +15,23 @@ table Territoire
 		summarizeBy: none
 		sourceColumn: Ville
 
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+
 	partition Territoire = m
 		mode: import
 		source =
-			#table(type table [Cle = text, Departement = text, Ville = text], {
-				{"21 | Dijon", "21", "Dijon"},
-				{"25 | Besançon", "25", "Besançon"},
-				{"31 | Toulouse", "31", "Toulouse"},
-				{"44 | Nantes", "44", "Nantes"},
-				{"63 | Clermont-Ferrand", "63", "Clermont-Ferrand"},
-				{"74 | Annecy", "74", "Annecy"},
-				{"26 | Valence", "26", "Valence"},
-				{"38 | Grenoble", "38", "Grenoble"},
-				{"69 | Lyon", "69", "Lyon"},
-				{"73 | Chambéry", "73", "Chambéry"}
+			#table(type table [Cle = text, Departement = text, Ville = text, Libelle = text], {
+				{"21 | Dijon", "21", "Dijon", "21 · Côte-d'Or"},
+				{"25 | Besançon", "25", "Besançon", "25 · Doubs"},
+				{"31 | Toulouse", "31", "Toulouse", "31 · Haute-Garonne"},
+				{"44 | Nantes", "44", "Nantes", "44 · Loire-Atlantique"},
+				{"63 | Clermont-Ferrand", "63", "Clermont-Ferrand", "63 · Puy-de-Dôme"},
+				{"74 | Annecy", "74", "Annecy", "74 · Haute-Savoie"},
+				{"26 | Valence", "26", "Valence", "26 · Drôme"},
+				{"38 | Grenoble", "38", "Grenoble", "38 · Isère"},
+				{"69 | Lyon", "69", "Lyon", "69 · Rhône"},
+				{"73 | Chambéry", "73", "Chambéry", "73 · Savoie"}
 			})

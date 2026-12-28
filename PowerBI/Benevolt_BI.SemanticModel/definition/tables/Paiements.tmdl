@@ -15,7 +15,7 @@ table Paiements
 		summarizeBy: none
 		sourceColumn: Montant
 
-	measure 'CA encaissé' = SUM(Paiements[Montant])
+	measure 'CA encaissé' = IF(COUNTROWS(Abonnements) > 0 || COUNTROWS(Paiements) > 0, COALESCE(SUM(Paiements[Montant]), 0))
 		formatString: #,0.00 €
 
 	partition Paiements = m

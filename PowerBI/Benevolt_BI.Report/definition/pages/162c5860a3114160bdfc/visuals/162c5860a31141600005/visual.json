@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "73771a9a911140450001",
+  "name": "162c5860a31141600005",
   "position": {
-    "x": 24,
-    "y": 22,
-    "width": 1232,
-    "height": 142,
-    "z": 1,
-    "tabOrder": 1
+    "x": 28,
+    "y": 104,
+    "width": 450.6666666666667,
+    "height": 112,
+    "z": 5,
+    "tabOrder": 5
   },
   "visual": {
     "visualType": "card",
@@ -23,11 +23,12 @@
                       "Entity": "Relations"
                     }
                   },
-                  "Property": "Taux d’acceptation"
+                  "Property": "Relations sur 12 mois"
                 }
               },
-              "queryRef": "Relations.Taux d’acceptation",
-              "nativeQueryRef": "Taux d’acceptation"
+              "queryRef": "Relations.Relations sur 12 mois",
+              "nativeQueryRef": "Mises en relation",
+              "displayName": "Mises en relation"
             }
           ]
         }
@@ -47,7 +48,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Part des candidatures acceptées ou validées'"
+                  "Value": "'Mises en relation'"
                 }
               }
             },
@@ -56,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#143E51'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -65,7 +66,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "13"
+                  "Value": "12D"
                 }
               }
             },
@@ -101,7 +102,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#D73D50'"
                     }
                   }
                 }
@@ -110,7 +111,7 @@
             "transparency": {
               "expr": {
                 "Literal": {
-                  "Value": "0"
+                  "Value": "0D"
                 }
               }
             }
@@ -123,25 +124,20 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#D6E4E8'"
-                    }
-                  }
-                }
-              }
-            },
-            "radius": {
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "10"
+                  "Value": "false"
                 }
               }
             }
@@ -171,7 +167,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#00786D'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -180,7 +176,21 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "34"
+                  "Value": "29D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             }

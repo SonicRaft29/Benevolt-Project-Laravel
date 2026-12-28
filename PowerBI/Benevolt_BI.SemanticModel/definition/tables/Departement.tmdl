@@ -5,19 +5,24 @@ table Departement
 		summarizeBy: none
 		sourceColumn: Departement
 
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+
 	partition Departement = m
 		mode: import
 		source =
-			#table(type table [Departement = text], {
-				{"21"},
-				{"25"},
-				{"26"},
-				{"31"},
-				{"38"},
-				{"44"},
-				{"63"},
-				{"69"},
-				{"73"},
-				{"74"},
-				{"Inconnu"}
+			#table(type table [Departement = text, Libelle = text], {
+				{"21", "21 · Côte-d'Or"},
+				{"25", "25 · Doubs"},
+				{"26", "26 · Drôme"},
+				{"31", "31 · Haute-Garonne"},
+				{"38", "38 · Isère"},
+				{"44", "44 · Loire-Atlantique"},
+				{"63", "63 · Puy-de-Dôme"},
+				{"69", "69 · Rhône"},
+				{"73", "73 · Savoie"},
+				{"74", "74 · Haute-Savoie"},
+				{"Inconnu", "Inconnu"}
 			})

@@ -1,51 +1,34 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "73771a9a911140450003",
+  "name": "93fb4ae074704cdf0004",
   "position": {
-    "x": 592,
-    "y": 182,
-    "width": 664,
-    "height": 516,
-    "z": 3,
-    "tabOrder": 3
+    "x": 1280,
+    "y": 12,
+    "width": 135,
+    "height": 58,
+    "z": 4,
+    "tabOrder": 4
   },
   "visual": {
-    "visualType": "clusteredBarChart",
+    "visualType": "card",
     "query": {
       "queryState": {
-        "Category": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Domaine"
-                    }
-                  },
-                  "Property": "Libelle"
-                }
-              },
-              "queryRef": "Domaine.Libelle",
-              "nativeQueryRef": "Domaine"
-            }
-          ]
-        },
-        "Y": {
+        "Values": {
           "projections": [
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Relations"
+                      "Entity": "Periode"
                     }
                   },
-                  "Property": "Taux d’acceptation"
+                  "Property": "Date de référence"
                 }
               },
-              "queryRef": "Relations.Taux d’acceptation",
-              "nativeQueryRef": "Taux d’acceptation"
+              "queryRef": "Periode.Date de référence",
+              "nativeQueryRef": "Date de référence",
+              "displayName": "Date de référence"
             }
           ]
         }
@@ -58,14 +41,14 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             },
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Taux d’acceptation par domaine'"
+                  "Value": "''"
                 }
               }
             },
@@ -74,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#143E51'"
+                      "Value": "'#19384A'"
                     }
                   }
                 }
@@ -83,7 +66,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "13"
+                  "Value": "13D"
                 }
               }
             },
@@ -119,7 +102,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#152F41'"
                     }
                   }
                 }
@@ -128,7 +111,7 @@
             "transparency": {
               "expr": {
                 "Literal": {
-                  "Value": "0"
+                  "Value": "0D"
                 }
               }
             }
@@ -141,25 +124,66 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "labels": [
+        {
+          "properties": {
             "color": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D6E4E8'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
               }
             },
-            "radius": {
+            "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10"
+                  "Value": "15D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
                 }
               }
             }

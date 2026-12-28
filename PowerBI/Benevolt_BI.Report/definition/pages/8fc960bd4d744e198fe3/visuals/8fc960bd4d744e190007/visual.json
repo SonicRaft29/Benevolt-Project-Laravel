@@ -1,51 +1,34 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "73771a9a911140450002",
+  "name": "8fc960bd4d744e190007",
   "position": {
-    "x": 24,
-    "y": 182,
-    "width": 552,
-    "height": 516,
-    "z": 2,
-    "tabOrder": 2
+    "x": 961.3333333333334,
+    "y": 104,
+    "width": 450.6666666666667,
+    "height": 112,
+    "z": 7,
+    "tabOrder": 7
   },
   "visual": {
-    "visualType": "donutChart",
+    "visualType": "card",
     "query": {
       "queryState": {
-        "Category": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Relations"
-                    }
-                  },
-                  "Property": "Statut"
-                }
-              },
-              "queryRef": "Relations.Statut",
-              "nativeQueryRef": "Statut"
-            }
-          ]
-        },
-        "Y": {
+        "Values": {
           "projections": [
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Relations"
+                      "Entity": "Validations"
                     }
                   },
-                  "Property": "Candidatures"
+                  "Property": "Département inconnu"
                 }
               },
-              "queryRef": "Relations.Candidatures",
-              "nativeQueryRef": "Candidatures"
+              "queryRef": "Validations.Département inconnu",
+              "nativeQueryRef": "Département inconnu",
+              "displayName": "Département inconnu"
             }
           ]
         }
@@ -65,7 +48,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Candidatures par statut'"
+                  "Value": "'Département inconnu'"
                 }
               }
             },
@@ -74,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#143E51'"
+                      "Value": "'#506577'"
                     }
                   }
                 }
@@ -83,7 +66,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "13"
+                  "Value": "12D"
                 }
               }
             },
@@ -97,7 +80,7 @@
             "alignment": {
               "expr": {
                 "Literal": {
-                  "Value": "'left'"
+                  "Value": "'center'"
                 }
               }
             }
@@ -128,7 +111,7 @@
             "transparency": {
               "expr": {
                 "Literal": {
-                  "Value": "0"
+                  "Value": "0D"
                 }
               }
             }
@@ -141,25 +124,73 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "labels": [
+        {
+          "properties": {
             "color": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D6E4E8'"
+                      "Value": "'#152F41'"
                     }
                   }
                 }
               }
             },
-            "radius": {
+            "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10"
+                  "Value": "29D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             }

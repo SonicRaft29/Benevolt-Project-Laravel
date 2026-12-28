@@ -2,64 +2,33 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "162c5860a31141600004",
   "position": {
-    "x": 24,
-    "y": 182,
-    "width": 1232,
-    "height": 516,
+    "x": 1280,
+    "y": 12,
+    "width": 135,
+    "height": 58,
     "z": 4,
     "tabOrder": 4
   },
   "visual": {
-    "visualType": "clusteredColumnChart",
+    "visualType": "card",
     "query": {
       "queryState": {
-        "Category": {
+        "Values": {
           "projections": [
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
                       "Entity": "Periode"
                     }
                   },
-                  "Property": "Mois"
+                  "Property": "Date de référence"
                 }
               },
-              "queryRef": "Periode.Mois",
-              "nativeQueryRef": "Mois"
-            }
-          ]
-        },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Relations"
-                    }
-                  },
-                  "Property": "Mises en relation"
-                }
-              },
-              "queryRef": "Relations.Mises en relation",
-              "nativeQueryRef": "Mises en relation"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Validations"
-                    }
-                  },
-                  "Property": "Participations validées"
-                }
-              },
-              "queryRef": "Validations.Participations validées",
-              "nativeQueryRef": "Participations validées"
+              "queryRef": "Periode.Date de référence",
+              "nativeQueryRef": "Date de référence",
+              "displayName": "Date de référence"
             }
           ]
         }
@@ -72,14 +41,14 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             },
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Engagements et validations par mois'"
+                  "Value": "''"
                 }
               }
             },
@@ -88,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#143E51'"
+                      "Value": "'#19384A'"
                     }
                   }
                 }
@@ -97,7 +66,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "13"
+                  "Value": "13D"
                 }
               }
             },
@@ -133,7 +102,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#152F41'"
                     }
                   }
                 }
@@ -142,7 +111,7 @@
             "transparency": {
               "expr": {
                 "Literal": {
-                  "Value": "0"
+                  "Value": "0D"
                 }
               }
             }
@@ -155,25 +124,66 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "labels": [
+        {
+          "properties": {
             "color": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D6E4E8'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
               }
             },
-            "radius": {
+            "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10"
+                  "Value": "15D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
                 }
               }
             }

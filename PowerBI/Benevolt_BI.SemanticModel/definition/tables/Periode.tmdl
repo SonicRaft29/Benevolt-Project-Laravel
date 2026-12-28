@@ -5,11 +5,39 @@ table Periode
 		summarizeBy: none
 		sourceColumn: Mois
 
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+		sortByColumn: Mois
+
+	column Recent
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Recent
+
+	column Extraction
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Extraction
+
+	measure 'Date de référence' = SELECTEDVALUE(Periode[Extraction])
+		formatString: #,0
+
 	partition Periode = m
 		mode: import
 		source =
-			#table(type table [Mois = text], {
-				{"2026-10"},
-				{"2026-11"},
-				{"2026-12"}
+			#table(type table [Mois = text, Libelle = text, Recent = Int64.Type, Extraction = text], {
+				{"2026-01", "Janv. 2026", 1, "28/12/2026"},
+				{"2026-02", "Févr. 2026", 1, "28/12/2026"},
+				{"2026-03", "Mars 2026", 1, "28/12/2026"},
+				{"2026-04", "Avr. 2026", 1, "28/12/2026"},
+				{"2026-05", "Mai 2026", 1, "28/12/2026"},
+				{"2026-06", "Juin 2026", 1, "28/12/2026"},
+				{"2026-07", "Juil. 2026", 1, "28/12/2026"},
+				{"2026-08", "Août 2026", 1, "28/12/2026"},
+				{"2026-09", "Sept. 2026", 1, "28/12/2026"},
+				{"2026-10", "Oct. 2026", 1, "28/12/2026"},
+				{"2026-11", "Nov. 2026", 1, "28/12/2026"},
+				{"2026-12", "Déc. 2026", 1, "28/12/2026"}
 			})

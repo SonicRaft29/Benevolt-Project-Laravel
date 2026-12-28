@@ -15,11 +15,6 @@ table Validations
 		summarizeBy: none
 		sourceColumn: Departement
 
-	column Recent
-		dataType: int64
-		summarizeBy: none
-		sourceColumn: Recent
-
 	column Nombre
 		dataType: int64
 		summarizeBy: none
@@ -28,25 +23,31 @@ table Validations
 	measure 'Participations validées' = SUM(Validations[Nombre])
 		formatString: #,0
 
-	measure 'Validées sur 12 mois' = CALCULATE([Participations validées], Validations[Recent] = 1)
+	measure 'Validées sur 12 mois' = IF(CALCULATE(COUNTROWS(Periode), KEEPFILTERS(Periode[Recent] = 1)) > 0, COALESCE(CALCULATE([Participations validées], KEEPFILTERS(Periode[Recent] = 1)), 0))
 		formatString: #,0
 
-	measure 'Ratio validations / relations' = DIVIDE([Participations validées], [Mises en relation])
+	measure 'Ratio validations / relations' = DIVIDE([Validées sur 12 mois], [Relations sur 12 mois])
 		formatString: 0.0%
+
+	measure 'Départements représentés' = COALESCE(CALCULATE(DISTINCTCOUNT(Validations[Departement]), KEEPFILTERS(Validations[Departement] <> "Inconnu")), 0)
+		formatString: #,0
+
+	measure 'Département inconnu' = COALESCE(CALCULATE([Participations validées], KEEPFILTERS(Validations[Departement] = "Inconnu")), 0)
+		formatString: #,0
 
 	partition Validations = m
 		mode: import
 		source =
-			#table(type table [Mois = text, Domaine = text, Departement = text, Recent = Int64.Type, Nombre = Int64.Type], {
-				{"2026-10", "ANIMAUX", "74", 1, 1},
-				{"2026-10", "CULTURE", "73", 1, 1},
-				{"2026-10", "EDUCATION", "69", 1, 1},
-				{"2026-10", "EMPLOI", "38", 1, 1},
-				{"2026-10", "ENVIRONNEMENT", "26", 1, 1},
-				{"2026-10", "HUMANITAIRE", "63", 1, 1},
-				{"2026-10", "SANTE", "21", 1, 1},
-				{"2026-10", "SOLIDARITE", "25", 1, 1},
-				{"2026-10", "SPORT", "44", 1, 1},
-				{"2026-10", "VIVRE_ENSEMBLE", "31", 1, 1},
-				{"2026-12", "ENVIRONNEMENT", "Inconnu", 1, 1}
+			#table(type table [Mois = text, Domaine = text, Departement = text, Nombre = Int64.Type], {
+				{"2026-10", "ANIMAUX", "74", 1},
+				{"2026-10", "CULTURE", "73", 1},
+				{"2026-10", "EDUCATION", "69", 1},
+				{"2026-10", "EMPLOI", "38", 1},
+				{"2026-10", "ENVIRONNEMENT", "26", 1},
+				{"2026-10", "HUMANITAIRE", "63", 1},
+				{"2026-10", "SANTE", "21", 1},
+				{"2026-10", "SOLIDARITE", "25", 1},
+				{"2026-10", "SPORT", "44", 1},
+				{"2026-10", "VIVRE_ENSEMBLE", "31", 1},
+				{"2026-12", "ENVIRONNEMENT", "Inconnu", 1}
 			})

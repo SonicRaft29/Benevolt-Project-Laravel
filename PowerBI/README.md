@@ -1,47 +1,47 @@
-# Benevolt · Statistiques hors ligne
+# Benevolt · Tableau de bord de direction
 
-Ouvrir **[Benevolt_BI.pbix](Benevolt_BI.pbix)** dans Power BI Desktop. Les données du 28 décembre 2026 sont incluses. Aucun serveur, compte Microsoft ou mot de passe n'est nécessaire pour lire le rapport.
+**[Ouvrir le rapport autonome](Benevolt_BI.pbix)** pour consulter les quatre pages hors ligne. Les données du 28 décembre 2026 sont intégrées. Les filtres, sélections et calculs s'exécutent sur le PC.
 
-Le [projet PBIP](Benevolt_BI.pbip) sert à modifier le rapport. Conserver les dossiers voisins `.Report` et `.SemanticModel`. Au premier chargement, cliquer sur **Accueil → Actualiser** pour calculer les tables locales. L'actualisation dans Desktop relit uniquement les valeurs intégrées au modèle.
+## Vérification des user stories
 
-## Périmètre et contrôles au 28 décembre 2026
+| US | Lecture du rapport | Contrôle du 28 décembre 2026 |
+| --- | --- | --- |
+| 59 · Missions | Comparer les domaines par ordre croissant, puis croiser les missions publiées avec les activités. | 62 missions distinctes dans 10 domaines. Humanitaire, Santé, Solidarité et insertion, Sport et Vivre ensemble ont chacun 3 missions. Aucune activité n'est précisée pour 4 missions. |
+| 60 · Suivi mensuel | Comparer les engagements créés et les participations validées sur 12 mois calendaires, mois en cours inclus. | De janvier à septembre, les deux séries valent zéro. Octobre compte 60 mises en relation et 10 validations, novembre 6 et 0, décembre 17 et 1 au 28 du mois. Total de 83 et 11. |
+| 61 · Territoires | Croiser les domaines et les départements sur tout l'historique disponible. Sélectionner une barre mensuelle pour isoler un mois. | 11 participations validées, dont une par département dans 10 départements identifiés et une sans département. Les départements connus sont à égalité. |
+| 62 · Revenus | Lire les contrats et le CA par formule, département et ville. Sélectionner une formule pour filtrer les territoires, puis cliquer de nouveau pour annuler. | 16 contrats, tous actifs. Basique regroupe 6 contrats et 195 € encaissés, Confort 5 et 495 €, Découverte 5 et 0 €. Annecy totalise 3 contrats et 99 €. |
 
-| Page | Résultat et règle de calcul |
-| --- | --- |
-| 59 · Missions | 62 missions publiées dans 10 domaines. Chaque mission compte une seule fois dans le total, même si plusieurs activités lui sont associées. Quatre missions publiées n'ont aucune activité renseignée. |
-| 60 · Suivi mensuel | 83 engagements, inscriptions comprises, et 11 participations validées. Les mois correspondent respectivement à la création et à la validation. Le ratio de 13,3 % compare les volumes de la période et ne suit pas une cohorte. |
-| 61 · Participations | 11 validations du 29 décembre 2025 au 28 décembre 2026 inclus. Le département provient du lieu de l'offre, ou du siège si l'offre n'a pas de lieu. Une validation a un département inconnu. |
-| 62 · Abonnements | 16 contrats au statut ACTIF, soit 729 € au tarif annuel cumulé. Le CA encaissé de 690 € additionne uniquement les paiements validés (statut `VALIDE`), indépendamment du statut actuel du contrat. Le territoire est celui du siège. |
-| 63 · Candidatures | 35 candidatures dont 6 au statut `ACCEPTEE` et 1 au statut `PARTICIPATION_VALIDEE`, soit 7 sur 35 (20 %). Les 48 engagements sans candidature sont exclus du dénominateur. Les 3 archives ne sont pas assimilées à des refus. Aucune candidature ne porte le statut `REFUSEE`. |
+### Règles de calcul
 
-Le taux de la page 63 utilise les candidatures comme indicateur des sollicitations. La base ne distingue pas ici les invitations initiées par les associations. Le passage à une participation validée est compté comme une issue positive.
+- Le domaine provient de l'association. Une mission peut avoir plusieurs activités. Le décompte distinct évite les doublons dans les totaux. La matrice conserve les domaines à zéro.
+- Une mise en relation correspond à un engagement, inscriptions comprises. L'axe temporel utilise la date de création pour l'engagement et la date de validation pour la participation. Le ratio de 13,3 % compare deux volumes et ne suit pas une cohorte.
+- La fenêtre de l'US 60 se termine à la date d'extraction. L'US 61 conserve aussi les mois plus anciens. Le département provient du lieu de l'offre, ou du siège quand l'offre n'a pas de lieu.
+- Pour les abonnements, le territoire est celui du siège. Le CA de 690 € additionne les paiements au statut `VALIDE`. Les 729 € correspondent aux tarifs annuels cumulés des contrats actifs. Les contrats et les paiements sont agrégés séparément.
 
-## Modèle
+## Mettre à jour sans SSH
 
-Cinq tables de faits partagent six dimensions, avec onze relations à sens unique de la dimension vers les faits. Chaque clé de dimension est contrôlée avant écriture.
+**Sur le PC équipé**, double-cliquer sur [Actualiser.cmd](Actualiser.cmd), saisir la phrase de passe du projet, puis ouvrir `.local/Benevolt_Local.pbix` et cliquer sur **Accueil → Actualiser**. Enregistrer pour conserver les nouveaux chiffres. Le fichier autonome de diffusion reste inchangé.
 
-- Missions contient une ligne par paire mission–activité et une clé de mission locale à l'extraction. Le calcul utilise un décompte distinct.
-- Relations regroupe les engagements par mois, domaine et statut de candidature. Validations regroupe les participations par mois, domaine, département et appartenance aux douze derniers mois à la date d'extraction.
-- Abonnements et Paiements sont agrégés séparément par formule et territoire pour éviter de multiplier les contrats par le nombre de paiements.
-- Les dimensions sont Domaine, Activite, Periode, Departement, Formule et Territoire. Les départements des participations et les territoires des sièges ont des rôles différents.
-
-Les données sont intégrées dans les expressions Power Query M `#table`. L'extrait statistique exclut les noms des personnes, coordonnées, identifiants de bénévoles, références de paiement et secrets de connexion.
-
-## Renouveler la copie
-
-1. Fermer le projet dans Desktop. Utiliser Node.js, age et psql avec la [configuration chiffrée du dépôt](../docs/secrets.md). Si psql est absent du PATH, définir `$env:PSQL = 'C:\Program Files\PostgreSQL\18\bin\psql.exe'` dans PowerShell.
-2. Depuis la racine du dépôt, exécuter `node PowerBI/actualiser.mjs` et saisir la phrase de passe dans le terminal. La [requête](instantane.sql) s'exécute dans une transaction PostgreSQL en lecture seule. Elle n'installe aucune vue. Le script contrôle les totaux et régénère les tables TMDL.
-3. Ouvrir le PBIP et cliquer sur **Accueil → Actualiser**. Vérifier les chiffres imprimés par le script dans l'ordre missions, engagements, validations, contrats actifs, encaissements et candidatures.
-4. Utiliser **Fichier → Enregistrer sous → Parcourir cet appareil** et choisir le format Power BI (.pbix). Mettre à jour le fichier de diffusion et les résultats datés de ce guide ensemble.
-
-## Accès direct éventuel
-
-Le connecteur natif **Base de données PostgreSQL** de Desktop permet l'import ou DirectQuery. Pour utiliser un tunnel SSH, il faut un accès autorisé à l'hôte PostgreSQL. Exemple à adapter si PostgreSQL écoute sur le port 5432 de cet hôte.
+**Sur une autre machine**, installer Node.js, age et psql avec la [configuration chiffrée du dépôt](../docs/secrets.md). Le script cherche psql dans le dossier standard de PostgreSQL 18 sur Windows ou dans le PATH. La variable `PSQL` peut aussi indiquer son chemin. Depuis la racine du dépôt, exécuter la commande suivante.
 
 ```powershell
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15432:127.0.0.1:5432 utilisateur@serveur
+node PowerBI/actualiser.mjs --local
 ```
 
-Dans une copie du projet destinée aux données en ligne, indiquer `127.0.0.1:15432` et la base cible au connecteur, avec un rôle de lecture. Garder le tunnel ouvert pendant les requêtes. Le tunnel protège le trajet jusqu'à l'hôte SSH. Si le serveur PostgreSQL est sur une autre machine, protéger aussi le dernier trajet. Ne pas désactiver le chiffrement sur un réseau public.
+La première exécution crée `PowerBI/.local/Benevolt_Local.pbip`. L'ouvrir dans Power BI Desktop, cliquer sur **Actualiser**, puis enregistrer sous `Benevolt_Local.pbix` dans le même dossier. Les exécutions suivantes remplacent uniquement le fichier statistique après les contrôles. Le projet local contient un chemin propre au PC. En cas de déplacement ou de nouvelle version du modèle, renommer le dossier `.local` pour garder une sauvegarde et recréer la copie locale.
 
-Références — [Connecteur PostgreSQL de Power Query](https://learn.microsoft.com/fr-fr/power-query/connectors/postgresql) et [tunnels SSH pour PostgreSQL](https://www.postgresql.org/docs/current/ssh-tunnels.html).
+### Charge et sécurité
+
+Le [script](actualiser.mjs) lance une seule [requête statistique](instantane.sql) dans une transaction PostgreSQL en lecture seule. La requête est limitée à 30 secondes. Aucun service permanent, tunnel, montage SSHFS ou changement de schéma n'est nécessaire. Les 11 tables Power Query lisent ensuite le même fichier JSON local. Le bouton **Actualiser** de Desktop seul ne contacte jamais PostgreSQL.
+
+Le script impose au minimum TLS avec `sslmode=require` et conserve les modes plus stricts configurés. Le serveur a présenté un certificat autosigné non reconnu sur ce PC. Le chiffrement seul ne garantit pas son identité. Pour la valider, obtenir auprès de l'IUT le certificat de confiance et le nom de serveur correspondant, puis utiliser `verify-full` avec `DB_SSLROOTCERT`. Voir la [documentation PostgreSQL](https://www.postgresql.org/docs/current/libpq-ssl.html).
+
+Le [connecteur PostgreSQL natif de Power BI](https://learn.microsoft.com/fr-fr/power-query/connectors/postgresql) permet aussi un import direct si l'IUT l'autorise et si Windows reconnaît le certificat. Le mode [Import](https://learn.microsoft.com/fr-fr/power-bi/connect-data/desktop-directquery-about) limite les appels à la source aux actualisations. Le rapport livré n'utilise pas DirectQuery.
+
+## Maintenance de la version autonome
+
+Le [projet PBIP](Benevolt_BI.pbip) est modifiable avec ses deux dossiers voisins. Depuis la racine du dépôt, exécuter `node PowerBI/actualiser.mjs` sans option pour renouveler les valeurs intégrées aux tables M. Ouvrir le PBIP, cliquer sur **Accueil → Actualiser** puis enregistrer sous **Benevolt_BI.pbix**. Le PBIX autonome peut être déplacé seul.
+
+Cinq tables de faits partagent six dimensions avec onze relations à sens unique. Les tables ne contiennent ni coordonnées individuelles, ni identifiants de bénévoles, ni références de paiement. La clé des missions est locale à chaque extraction. Les [noms de départements](departements.json) sont issus du [référentiel géographique de l'État](https://geo.api.gouv.fr/departements?fields=nom,code) et sont lus hors ligne.
+
+Lancer `node --test PowerBI/actualiser.test.mjs` pour vérifier la préparation des données sans accès à la base. Pour contrôler le rapport dans Desktop, comparer les résultats des quatre pages aux agrégats de la même extraction. Les chiffres ci-dessus décrivent l'instantané du 28 décembre 2026.

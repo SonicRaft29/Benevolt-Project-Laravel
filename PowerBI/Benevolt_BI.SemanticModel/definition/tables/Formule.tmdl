@@ -5,11 +5,16 @@ table Formule
 		summarizeBy: none
 		sourceColumn: Formule
 
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+
 	partition Formule = m
 		mode: import
 		source =
-			#table(type table [Formule = text], {
-				{"BASIQUE"},
-				{"CONFORT"},
-				{"DECOUVERTE"}
+			#table(type table [Formule = text, Libelle = text], {
+				{"BASIQUE", "Basique"},
+				{"CONFORT", "Confort"},
+				{"DECOUVERTE", "Découverte"}
 			})

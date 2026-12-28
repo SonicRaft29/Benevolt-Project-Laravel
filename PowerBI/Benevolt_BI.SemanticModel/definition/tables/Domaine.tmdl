@@ -15,13 +15,13 @@ table Domaine
 		source =
 			#table(type table [Code = text, Libelle = text], {
 				{"ANIMAUX", "Animaux"},
-				{"CULTURE", "Culture / Loisirs"},
-				{"EDUCATION", "Education"},
+				{"CULTURE", "Culture et loisirs"},
+				{"EDUCATION", "Éducation"},
 				{"EMPLOI", "Emploi"},
 				{"ENVIRONNEMENT", "Environnement"},
 				{"HUMANITAIRE", "Humanitaire"},
-				{"SANTE", "Sante"},
-				{"SOLIDARITE", "Solidarite / Insertion"},
+				{"SANTE", "Santé"},
+				{"SOLIDARITE", "Solidarité et insertion"},
 				{"SPORT", "Sport"},
 				{"VIVRE_ENSEMBLE", "Vivre ensemble"}
 			})

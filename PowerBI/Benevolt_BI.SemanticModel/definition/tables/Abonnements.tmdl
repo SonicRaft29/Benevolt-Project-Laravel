@@ -15,12 +15,20 @@ table Abonnements
 		summarizeBy: none
 		sourceColumn: Nombre
 
+	column Actifs
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Actifs
+
 	column Montant
 		dataType: decimal
 		summarizeBy: none
 		sourceColumn: Montant
 
-	measure 'Abonnements actifs' = SUM(Abonnements[Nombre])
+	measure 'Abonnements souscrits' = SUM(Abonnements[Nombre])
+		formatString: #,0
+
+	measure 'Abonnements actifs' = SUM(Abonnements[Actifs])
 		formatString: #,0
 
 	measure 'CA théorique' = SUM(Abonnements[Montant])
@@ -29,21 +37,21 @@ table Abonnements
 	partition Abonnements = m
 		mode: import
 		source =
-			#table(type table [Formule = text, Cle = text, Nombre = Int64.Type, Montant = Currency.Type], {
-				{"BASIQUE", "21 | Dijon", 1, 39},
-				{"BASIQUE", "25 | Besançon", 1, 39},
-				{"BASIQUE", "31 | Toulouse", 1, 39},
-				{"BASIQUE", "44 | Nantes", 1, 39},
-				{"BASIQUE", "63 | Clermont-Ferrand", 1, 39},
-				{"BASIQUE", "74 | Annecy", 1, 39},
-				{"CONFORT", "26 | Valence", 1, 99},
-				{"CONFORT", "38 | Grenoble", 1, 99},
-				{"CONFORT", "69 | Lyon", 1, 99},
-				{"CONFORT", "73 | Chambéry", 1, 99},
-				{"CONFORT", "74 | Annecy", 1, 99},
-				{"DECOUVERTE", "26 | Valence", 1, 0},
-				{"DECOUVERTE", "38 | Grenoble", 1, 0},
-				{"DECOUVERTE", "69 | Lyon", 1, 0},
-				{"DECOUVERTE", "73 | Chambéry", 1, 0},
-				{"DECOUVERTE", "74 | Annecy", 1, 0}
+			#table(type table [Formule = text, Cle = text, Nombre = Int64.Type, Actifs = Int64.Type, Montant = Currency.Type], {
+				{"BASIQUE", "21 | Dijon", 1, 1, 39},
+				{"BASIQUE", "25 | Besançon", 1, 1, 39},
+				{"BASIQUE", "31 | Toulouse", 1, 1, 39},
+				{"BASIQUE", "44 | Nantes", 1, 1, 39},
+				{"BASIQUE", "63 | Clermont-Ferrand", 1, 1, 39},
+				{"BASIQUE", "74 | Annecy", 1, 1, 39},
+				{"CONFORT", "26 | Valence", 1, 1, 99},
+				{"CONFORT", "38 | Grenoble", 1, 1, 99},
+				{"CONFORT", "69 | Lyon", 1, 1, 99},
+				{"CONFORT", "73 | Chambéry", 1, 1, 99},
+				{"CONFORT", "74 | Annecy", 1, 1, 99},
+				{"DECOUVERTE", "26 | Valence", 1, 1, 0},
+				{"DECOUVERTE", "38 | Grenoble", 1, 1, 0},
+				{"DECOUVERTE", "69 | Lyon", 1, 1, 0},
+				{"DECOUVERTE", "73 | Chambéry", 1, 1, 0},
+				{"DECOUVERTE", "74 | Annecy", 1, 1, 0}
 			})

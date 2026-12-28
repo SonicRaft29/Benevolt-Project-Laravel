@@ -3,8 +3,8 @@
   "name": "93fb4ae074704cdf958d",
   "displayName": "59 · Missions",
   "displayOption": "FitToPage",
-  "width": 1280,
-  "height": 720,
+  "width": 1440,
+  "height": 900,
   "objects": {
     "background": [
       {
@@ -14,7 +14,7 @@
               "color": {
                 "expr": {
                   "Literal": {
-                    "Value": "'#EDF3F5'"
+                    "Value": "'#F2F5F7'"
                   }
                 }
               }
@@ -23,7 +23,7 @@
           "transparency": {
             "expr": {
               "Literal": {
-                "Value": "0"
+                "Value": "0D"
               }
             }
           }

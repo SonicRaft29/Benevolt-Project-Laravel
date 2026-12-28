@@ -15,10 +15,16 @@ table Missions
 		summarizeBy: none
 		sourceColumn: Activite
 
-	measure 'Missions publiées' = DISTINCTCOUNT(Missions[Mission])
+	measure 'Missions publiées' = COALESCE(DISTINCTCOUNT(Missions[Mission]), 0)
 		formatString: #,0
 
-	measure 'Domaines sans mission' = COALESCE(COUNTROWS(FILTER(VALUES(Domaine[Code]), ISBLANK([Missions publiées]))), 0)
+	measure 'Domaines sans mission' = COALESCE(COUNTROWS(FILTER(VALUES(Domaine[Code]), [Missions publiées] = 0)), 0)
+		formatString: #,0
+
+	measure 'Domaines couverts' = COALESCE(DISTINCTCOUNT(Missions[Domaine]), 0)
+		formatString: #,0
+
+	measure 'Activité non renseignée' = CALCULATE([Missions publiées], KEEPFILTERS(Activite[Code] = "-"))
 		formatString: #,0
 
 	partition Missions = m

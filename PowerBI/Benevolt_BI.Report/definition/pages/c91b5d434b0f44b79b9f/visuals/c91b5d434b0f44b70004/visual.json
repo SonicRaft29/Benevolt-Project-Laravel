@@ -2,88 +2,33 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "c91b5d434b0f44b70004",
   "position": {
-    "x": 24,
-    "y": 182,
-    "width": 754,
-    "height": 516,
+    "x": 1280,
+    "y": 12,
+    "width": 135,
+    "height": 58,
     "z": 4,
     "tabOrder": 4
   },
   "visual": {
-    "visualType": "tableEx",
+    "visualType": "card",
     "query": {
       "queryState": {
         "Values": {
           "projections": [
             {
               "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Formule"
-                    }
-                  },
-                  "Property": "Formule"
-                }
-              },
-              "queryRef": "Formule.Formule",
-              "nativeQueryRef": "Formule"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Territoire"
-                    }
-                  },
-                  "Property": "Departement"
-                }
-              },
-              "queryRef": "Territoire.Departement",
-              "nativeQueryRef": "Département"
-            },
-            {
-              "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Abonnements"
+                      "Entity": "Periode"
                     }
                   },
-                  "Property": "Abonnements actifs"
+                  "Property": "Date de référence"
                 }
               },
-              "queryRef": "Abonnements.Abonnements actifs",
-              "nativeQueryRef": "Abonnements actifs"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Abonnements"
-                    }
-                  },
-                  "Property": "CA théorique"
-                }
-              },
-              "queryRef": "Abonnements.CA théorique",
-              "nativeQueryRef": "CA théorique"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Paiements"
-                    }
-                  },
-                  "Property": "CA encaissé"
-                }
-              },
-              "queryRef": "Paiements.CA encaissé",
-              "nativeQueryRef": "CA encaissé"
+              "queryRef": "Periode.Date de référence",
+              "nativeQueryRef": "Date de référence",
+              "displayName": "Date de référence"
             }
           ]
         }
@@ -96,14 +41,14 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             },
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Abonnements par formule et département'"
+                  "Value": "''"
                 }
               }
             },
@@ -112,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#143E51'"
+                      "Value": "'#19384A'"
                     }
                   }
                 }
@@ -121,7 +66,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "13"
+                  "Value": "13D"
                 }
               }
             },
@@ -157,7 +102,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#152F41'"
                     }
                   }
                 }
@@ -166,7 +111,7 @@
             "transparency": {
               "expr": {
                 "Literal": {
-                  "Value": "0"
+                  "Value": "0D"
                 }
               }
             }
@@ -179,25 +124,66 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "labels": [
+        {
+          "properties": {
             "color": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D6E4E8'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
               }
             },
-            "radius": {
+            "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10"
+                  "Value": "15D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
                 }
               }
             }

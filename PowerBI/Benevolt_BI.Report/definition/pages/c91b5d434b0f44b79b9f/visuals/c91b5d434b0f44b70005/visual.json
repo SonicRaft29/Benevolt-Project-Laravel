@@ -2,50 +2,33 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "c91b5d434b0f44b70005",
   "position": {
-    "x": 794,
-    "y": 182,
-    "width": 462,
-    "height": 516,
+    "x": 28,
+    "y": 104,
+    "width": 334,
+    "height": 112,
     "z": 5,
     "tabOrder": 5
   },
   "visual": {
-    "visualType": "clusteredBarChart",
+    "visualType": "card",
     "query": {
       "queryState": {
-        "Category": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Territoire"
-                    }
-                  },
-                  "Property": "Ville"
-                }
-              },
-              "queryRef": "Territoire.Ville",
-              "nativeQueryRef": "Ville"
-            }
-          ]
-        },
-        "Y": {
+        "Values": {
           "projections": [
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Paiements"
+                      "Entity": "Abonnements"
                     }
                   },
-                  "Property": "CA encaissé"
+                  "Property": "Abonnements souscrits"
                 }
               },
-              "queryRef": "Paiements.CA encaissé",
-              "nativeQueryRef": "CA encaissé"
+              "queryRef": "Abonnements.Abonnements souscrits",
+              "nativeQueryRef": "Contrats",
+              "displayName": "Contrats"
             }
           ]
         }
@@ -65,7 +48,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'CA encaissé par ville'"
+                  "Value": "'Abonnements souscrits'"
                 }
               }
             },
@@ -74,7 +57,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#143E51'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -83,7 +66,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "13"
+                  "Value": "12D"
                 }
               }
             },
@@ -97,7 +80,7 @@
             "alignment": {
               "expr": {
                 "Literal": {
-                  "Value": "'left'"
+                  "Value": "'center'"
                 }
               }
             }
@@ -119,7 +102,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#D73D50'"
                     }
                   }
                 }
@@ -128,7 +111,7 @@
             "transparency": {
               "expr": {
                 "Literal": {
-                  "Value": "0"
+                  "Value": "0D"
                 }
               }
             }
@@ -141,25 +124,73 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "labels": [
+        {
+          "properties": {
             "color": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D6E4E8'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
               }
             },
-            "radius": {
+            "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10"
+                  "Value": "29D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             }

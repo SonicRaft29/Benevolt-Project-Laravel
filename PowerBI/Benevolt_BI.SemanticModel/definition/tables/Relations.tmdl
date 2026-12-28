@@ -10,11 +10,6 @@ table Relations
 		summarizeBy: none
 		sourceColumn: Domaine
 
-	column Statut
-		dataType: string
-		summarizeBy: none
-		sourceColumn: Statut
-
 	column Nombre
 		dataType: int64
 		summarizeBy: none
@@ -23,53 +18,24 @@ table Relations
 	measure 'Mises en relation' = SUM(Relations[Nombre])
 		formatString: #,0
 
-	measure 'Candidatures' = CALCULATE([Mises en relation], KEEPFILTERS(Relations[Statut] <> "SANS_CANDIDATURE"))
+	measure 'Relations sur 12 mois' = IF(CALCULATE(COUNTROWS(Periode), KEEPFILTERS(Periode[Recent] = 1)) > 0, COALESCE(CALCULATE([Mises en relation], KEEPFILTERS(Periode[Recent] = 1)), 0))
 		formatString: #,0
-
-	measure 'Acceptées' = CALCULATE([Candidatures], Relations[Statut] IN {"ACCEPTEE", "PARTICIPATION_VALIDEE"})
-		formatString: #,0
-
-	measure 'Refusées' = COALESCE(CALCULATE([Candidatures], Relations[Statut] = "REFUSEE"), 0)
-		formatString: #,0
-
-	measure 'Taux d’acceptation' = DIVIDE(COALESCE([Acceptées], 0), [Candidatures])
-		formatString: 0.0%
 
 	partition Relations = m
 		mode: import
 		source =
-			#table(type table [Mois = text, Domaine = text, Statut = text, Nombre = Int64.Type], {
-				{"2026-10", "ANIMAUX", "ACCEPTEE", 1},
-				{"2026-10", "ANIMAUX", "EN_COURS", 4},
-				{"2026-10", "ANIMAUX", "SANS_CANDIDATURE", 3},
-				{"2026-10", "CULTURE", "EN_COURS", 3},
-				{"2026-10", "CULTURE", "SANS_CANDIDATURE", 5},
-				{"2026-10", "EDUCATION", "ACCEPTEE", 1},
-				{"2026-10", "EDUCATION", "EN_COURS", 4},
-				{"2026-10", "EDUCATION", "SANS_CANDIDATURE", 3},
-				{"2026-10", "EMPLOI", "EN_COURS", 3},
-				{"2026-10", "EMPLOI", "SANS_CANDIDATURE", 5},
-				{"2026-10", "ENVIRONNEMENT", "ACCEPTEE", 1},
-				{"2026-10", "ENVIRONNEMENT", "ARCHIVEE", 1},
-				{"2026-10", "ENVIRONNEMENT", "EN_COURS", 3},
-				{"2026-10", "ENVIRONNEMENT", "SANS_CANDIDATURE", 3},
-				{"2026-10", "HUMANITAIRE", "EN_COURS", 1},
-				{"2026-10", "HUMANITAIRE", "SANS_CANDIDATURE", 3},
-				{"2026-10", "SANTE", "ACCEPTEE", 1},
-				{"2026-10", "SANTE", "EN_COURS", 2},
-				{"2026-10", "SANTE", "SANS_CANDIDATURE", 1},
-				{"2026-10", "SOLIDARITE", "EN_COURS", 1},
-				{"2026-10", "SOLIDARITE", "SANS_CANDIDATURE", 3},
-				{"2026-10", "SPORT", "ACCEPTEE", 1},
-				{"2026-10", "SPORT", "EN_COURS", 2},
-				{"2026-10", "SPORT", "SANS_CANDIDATURE", 1},
-				{"2026-10", "VIVRE_ENSEMBLE", "EN_COURS", 1},
-				{"2026-10", "VIVRE_ENSEMBLE", "SANS_CANDIDATURE", 3},
-				{"2026-11", "ANIMAUX", "SANS_CANDIDATURE", 5},
-				{"2026-11", "CULTURE", "SANS_CANDIDATURE", 1},
-				{"2026-12", "ENVIRONNEMENT", "ACCEPTEE", 1},
-				{"2026-12", "ENVIRONNEMENT", "ARCHIVEE", 2},
-				{"2026-12", "ENVIRONNEMENT", "EN_COURS", 1},
-				{"2026-12", "ENVIRONNEMENT", "PARTICIPATION_VALIDEE", 1},
-				{"2026-12", "ENVIRONNEMENT", "SANS_CANDIDATURE", 12}
+			#table(type table [Mois = text, Domaine = text, Nombre = Int64.Type], {
+				{"2026-10", "ANIMAUX", 8},
+				{"2026-10", "CULTURE", 8},
+				{"2026-10", "EDUCATION", 8},
+				{"2026-10", "EMPLOI", 8},
+				{"2026-10", "ENVIRONNEMENT", 8},
+				{"2026-10", "HUMANITAIRE", 4},
+				{"2026-10", "SANTE", 4},
+				{"2026-10", "SOLIDARITE", 4},
+				{"2026-10", "SPORT", 4},
+				{"2026-10", "VIVRE_ENSEMBLE", 4},
+				{"2026-11", "ANIMAUX", 5},
+				{"2026-11", "CULTURE", 1},
+				{"2026-12", "ENVIRONNEMENT", 17}
 			})

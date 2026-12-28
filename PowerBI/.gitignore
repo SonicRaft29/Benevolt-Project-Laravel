@@ -1,4 +1,5 @@
 **/.pbi/
+.local/
 *.abf
 *.tmp
 ~$*
