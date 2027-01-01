@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Compte;
+use App\Notifications\AlerteEngagement;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -256,6 +258,20 @@ class EngagementBenevoleTest extends TestCase
         $this->assertSame($this->creneauLibre, (int) $engagement->idoffremission);
         $this->assertSame('CONFIRMEE', DB::table('inscription')->where('idengagement', $engagement->idengagement)->value('statut'));
         $this->assertSame(0, DB::table('candidature')->count());
+    }
+
+    public function test_linscription_envoie_un_seul_mail_de_confirmation_avec_le_creneau(): void
+    {
+        Notification::fake();
+        $compte = $this->compte();
+        $url = route('missions.inscrire', $this->ponctuelle);
+        $this->actingAs($compte)->post($url, ['offre' => $this->creneauLibre])->assertSessionHasNoErrors();
+        $this->post($url, ['offre' => $this->creneauLibre])->assertSessionHasErrors('engagement');
+
+        Notification::assertSentToTimes($compte, AlerteEngagement::class, 1);
+        $texte = Notification::sent($compte, AlerteEngagement::class)->first()->texte;
+        $this->assertStringContainsString(DB::table('mission')->where('idmission', $this->ponctuelle)->value('titre'), $texte);
+        $this->assertMatchesRegularExpression('~le \d{2}/\d{2}/\d{4} de \d{2}h\d{2} à \d{2}h\d{2}~u', $texte);
     }
 
     public function test_la_page_mission_propose_le_bouton_puis_indique_linscription(): void
