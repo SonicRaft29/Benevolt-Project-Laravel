@@ -219,7 +219,9 @@ class EngagementController extends Controller
             DB::afterCommit(fn () => $this->notifierCandidature($mission, $benevole, $idConversation, $donnees['message']));
         }
 
-        return $this->retour($mission, $request)->with('status', 'Votre message a été transmis à l’association. Elle vous répondra bientôt.');
+        return $this->retour($mission, $request)->with('status', $mission->sensible
+            ? 'Votre candidature est enregistrée. Elle doit être examinée avant sa transmission à l’association.'
+            : 'Votre message a été transmis à l’association. Elle vous répondra bientôt.');
     }
 
     private function notifierCandidature(Mission $mission, Benevole $benevole, ?int $idConversation, string $message): void

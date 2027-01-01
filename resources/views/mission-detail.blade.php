@@ -106,14 +106,18 @@
                 @endif
             @endforeach
             @if($dejaCandidat)
-                <p class="muted">Vous avez déjà proposé votre aide pour cette mission. L’association vous répondra par message.</p>
+                @if ($mission->sensible && $engagementsCandidats->whereIn('idoffremission', $offresChoisies->pluck('idoffremission'))->contains(fn ($e) => $e->candidature && ! $e->candidature->date_transmise))
+                    <p class="muted">Vous avez déjà proposé votre aide pour cette mission. Votre candidature doit être examinée par Benevolt avant sa transmission à l’association.</p>
+                @else
+                    <p class="muted">Vous avez déjà proposé votre aide pour cette mission. L’association vous répondra par message.</p>
+                @endif
             @elseif ($mission->modalitepresence === 'PRESENTIEL' && ! $lieuChoisi)
                 <p class="muted">Choisissez d’abord un lieu pour proposer votre aide.</p>
                 <a class="btn btn-outline" href="#localites">Choisir un lieu</a>
             @elseif ($offresChoisies->isEmpty())
                 <p class="muted">Aucune offre n’est encore disponible pour proposer votre aide.</p>
             @elseif($benevole)
-                <p class="muted">Présentez-vous en quelques mots : votre message sera transmis à {{ $mission->association->nom }}.</p>
+                <p class="muted">Présentez-vous en quelques mots : votre message sera transmis à {{ $mission->association->nom }}{{ $mission->sensible ? ' après examen de votre candidature par Benevolt' : '' }}.</p>
                 @php
                     $compteFormulaire = auth()->user();
                 @endphp
