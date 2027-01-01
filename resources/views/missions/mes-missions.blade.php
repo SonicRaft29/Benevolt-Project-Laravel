@@ -65,7 +65,7 @@
                     • {{ $mission->modalitepresence === 'DISTANCE' ? 'À distance' : ($mission->offres->first()?->lieu?->ville ?? 'Présentiel') }}
                 </p>
 
-                <h3>{{ $mission->titre }}</h3>
+                <h2>{{ $mission->titre }}</h2>
 
                 <p class="muted">{{ \Illuminate\Support\Str::limit($mission->description, 120) }}</p>
 
@@ -117,7 +117,7 @@
             </article>
         @empty
             <div class="mission-empty panel">
-                <h3>Aucune mission créée pour le moment</h3>
+                <h2>Aucune mission créée pour le moment</h2>
                 <p class="muted">Créez votre première mission pour commencer à recruter des bénévoles.</p>
                 <a href="{{ route('missions.create') }}" class="btn btn-primary" style="margin-top: 0.75rem;">
                     Créer une mission

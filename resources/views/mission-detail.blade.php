@@ -24,7 +24,7 @@
             - {{ $mission->modalitepresence === 'DISTANCE' ? 'À distance' : 'En présentiel' }}
         </p>
 
-        <h2 class="intro-title">{{ $mission->titre }}</h2>
+        <h1 class="intro-title">{{ $mission->titre }}</h1>
 
 <div class="identite-ligne">
             <x-image-identite :src="$mission->association->logo_url" :nom="$mission->association->nom" :alt="'Logo de '.$mission->association->nom" type="logo" taille="grande" />
@@ -48,7 +48,7 @@
     </article>
 
     <article class="panel">
-        <h3>Description de la mission</h3>
+        <h2>Description de la mission</h2>
         <p>{!! nl2br(e($mission->description)) !!}</p>
     </article>
     @php
@@ -57,7 +57,7 @@
     @endphp
     @if($videoYoutube)
         <article class="panel video-presentation">
-            <h3>{{ $videoMission ? 'Vidéo de présentation de la mission' : 'Vidéo de présentation de l’association' }}</h3>
+            <h2>{{ $videoMission ? 'Vidéo de présentation de la mission' : 'Vidéo de présentation de l’association' }}</h2>
             <div class="video-cadre"><div class="video-attente">
                 <p>Le lecteur YouTube sera chargé uniquement après votre clic. Votre navigateur se connectera alors à YouTube.</p>
                 <button class="btn btn-primary" type="button" data-charger-youtube="{{ $videoYoutube }}" data-titre-video="Présentation : {{ $mission->titre }}">Charger la vidéo YouTube</button>
@@ -67,26 +67,26 @@
     @endif
 
     <article class="panel">
-        <h3>Informations pratiques</h3>
+        <h2>Informations pratiques</h2>
 
         @if($mission->competencessouhaitees)
-            <h4>Savoir-être &amp; savoir-faire</h4>
+            <h3>Savoir-être &amp; savoir-faire</h3>
             <p class="muted">{{ $mission->competencessouhaitees }}</p>
         @endif
 
         @if($mission->informationspratiques)
-            <h4>Sur place</h4>
+            <h3>Sur place</h3>
             <p class="muted">{{ $mission->informationspratiques }}</p>
         @endif
 
         @if($mission->formationproposee)
-            <h4>Formation</h4>
+            <h3>Formation</h3>
             <p class="muted">{{ $mission->formationproposee }}</p>
         @endif
     </article>
 
     <article class="panel">
-        <h3>En pratique</h3>
+        <h2>En pratique</h2>
         <p><strong>Début :</strong>
             {{ $mission->debutsouhaite ? $mission->debutsouhaite->format('d/m/Y') : 'Dès que possible' }}</p>
         <p><strong>Durée :</strong> {{ $mission->duree ?? 'Non précisée' }}</p>
@@ -97,7 +97,7 @@
 
     @unless($mission->inscriptiondirecte)
         <article class="panel" id="engagement">
-            <h3>Proposer mon aide</h3>
+            <h2>Proposer mon aide</h2>
             @foreach ($engagementsCandidats as $engagement)
                 @if ($offresChoisies->contains('idoffremission', $engagement->idoffremission))
                     @if ($engagement->offre?->creneau)<p>@include('partials.date-creneau', ['creneau' => $engagement->offre->creneau])</p>@endif

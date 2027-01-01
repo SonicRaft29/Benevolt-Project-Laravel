@@ -77,6 +77,8 @@ return [
             'search_path' => env('DB_SEARCH_PATH', 'public'),
             'sslmode' => env('DB_SSLMODE', 'verify-full'),
             'sslrootcert' => env('DB_SSLROOTCERT'),
+            // Base distante : un seul aller-retour par requête au lieu de deux, toujours avec des paramètres liés.
+            'options' => extension_loaded('pdo_pgsql') ? [PDO::PGSQL_ATTR_DISABLE_PREPARES => true] : [],
         ],
 
         'sqlsrv' => [

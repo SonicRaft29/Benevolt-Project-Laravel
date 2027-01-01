@@ -5,14 +5,17 @@
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
+        <meta name="description" content="@yield('description', 'Benevolt met en relation les bénévoles et les associations : trouvez une mission près de chez vous ou à distance.')">
         <title>@yield('title', 'Benevolt')</title>
         <link rel="stylesheet" type="text/css" href="{{ asset('css/app.css') }}"/>
         <link rel="stylesheet" href="{{ asset('css/medias.css') }}">
         <link rel="stylesheet" href="{{ asset('css/profil.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/accessibilite.css') }}">
         <script src="{{ asset('js/medias.js') }}" defer></script>
         @yield('styles')
     </head>
     <body>
+        <a class="lien-evitement" href="#contenu">Aller au contenu</a>
         <header class="site-header">
             <div class="container">
                 <a href="{{ url('/') }}" class="brand" aria-label="Benevolt accueil">benevolt</a>
@@ -38,7 +41,7 @@
             </div>
         </header>
 
-        <main class="site-main">
+        <main class="site-main" id="contenu" tabindex="-1">
             <div class="container">
                 @yield('content')
             </div>
