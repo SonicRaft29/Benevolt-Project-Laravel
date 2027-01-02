@@ -1,0 +1,8 @@
+.visuellement-masque { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lien-evitement { position: absolute; left: 16px; top: -100px; z-index: 1000; padding: 12px 18px; border-radius: 0 0 10px 10px; background: #a62330; color: #fff; }
+.lien-evitement:focus { top: 0; }
+a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid #a62330; outline-offset: 3px; }
+main:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

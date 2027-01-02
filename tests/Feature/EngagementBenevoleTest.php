@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Compte;
+use App\Notifications\AlerteEngagement;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -92,6 +94,7 @@ class EngagementBenevoleTest extends TestCase
             $table->string('nature');
             $table->string('modalitepresence');
             $table->boolean('inscriptiondirecte');
+            $table->boolean('sensible')->default(false);
             $table->string('statut');
             $table->timestamp('publieele')->nullable();
         });
@@ -257,6 +260,20 @@ class EngagementBenevoleTest extends TestCase
         $this->assertSame(0, DB::table('candidature')->count());
     }
 
+    public function test_linscription_envoie_un_seul_mail_de_confirmation_avec_le_creneau(): void
+    {
+        Notification::fake();
+        $compte = $this->compte();
+        $url = route('missions.inscrire', $this->ponctuelle);
+        $this->actingAs($compte)->post($url, ['offre' => $this->creneauLibre])->assertSessionHasNoErrors();
+        $this->post($url, ['offre' => $this->creneauLibre])->assertSessionHasErrors('engagement');
+
+        Notification::assertSentToTimes($compte, AlerteEngagement::class, 1);
+        $texte = Notification::sent($compte, AlerteEngagement::class)->first()->texte;
+        $this->assertStringContainsString(DB::table('mission')->where('idmission', $this->ponctuelle)->value('titre'), $texte);
+        $this->assertMatchesRegularExpression('~le \d{2}/\d{2}/\d{4} de \d{2}h\d{2} à \d{2}h\d{2}~u', $texte);
+    }
+
     public function test_la_page_mission_propose_le_bouton_puis_indique_linscription(): void
     {
         $compte = $this->compte();
@@ -379,6 +396,32 @@ class EngagementBenevoleTest extends TestCase
     {
         $this->actingAs($this->compte())->get(route('missions.show', ['mission' => $this->reguliere, 'lieu' => 1]))
             ->assertOk()->assertSee('Proposer mon aide')->assertSee('Envoyer mon message');
+    }
+
+    public function test_le_benevole_sait_si_son_message_est_transmis_ou_doit_etre_examine(): void
+    {
+        $page = route('missions.show', ['mission' => $this->reguliere, 'lieu' => 1]);
+        $envoi = ['lieu' => 1, 'message' => 'Bonjour, je propose mon aide.'];
+
+        // Mission ordinaire : le message part directement à l'association.
+        $this->actingAs($this->compte())->get($page)->assertOk()->assertDontSee('après examen de votre candidature');
+        $this->followingRedirects()->post(route('missions.candidater', $this->reguliere), $envoi)->assertOk()
+            ->assertSee('Votre message a été transmis')->assertSee('L’association vous répondra')
+            ->assertDontSee('avant sa transmission');
+
+        // Mission sensible : Benevolt examine la candidature avant de la transmettre.
+        DB::table('candidature')->delete();
+        DB::table('mission')->where('idmission', $this->reguliere)->update(['sensible' => true]);
+        $this->get($page)->assertOk()->assertSee('après examen de votre candidature par Benevolt');
+        $this->followingRedirects()->post(route('missions.candidater', $this->reguliere), $envoi)->assertOk()
+            ->assertSee('Votre candidature est enregistrée.')
+            ->assertSee('doit être examinée par Benevolt avant sa transmission à l’association')
+            ->assertDontSee('Votre message a été transmis')->assertDontSee('L’association vous répondra');
+        $this->assertNull(DB::table('candidature')->value('date_transmise'));
+
+        // Une fois transmise, la candidature n'est plus annoncée comme à examiner.
+        DB::table('candidature')->update(['date_transmise' => now()]);
+        $this->get($page)->assertOk()->assertSee('L’association vous répondra')->assertDontSee('doit être examinée');
     }
 
     public function test_la_candidature_est_refusee_sans_connexion_et_sur_une_mission_a_inscription_directe(): void

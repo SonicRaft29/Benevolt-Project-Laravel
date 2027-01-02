@@ -127,7 +127,7 @@
         <div id="creneaux-section" class="panel" style="margin-bottom: 1.5rem; display: none; background: #f9fafb;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
                 <div>
-                    <h3 style="margin: 0;">Créneaux et nombre de places</h3>
+                    <h2 style="margin: 0;">Créneaux et nombre de places</h2>
                     <p class="muted" style="margin: 0;">Définissez chaque créneau horaire et la capacité maximale.</p>
                 </div>
                 <button type="button" id="add-creneau-btn" class="btn btn-outline">+ Ajouter un créneau</button>
@@ -145,14 +145,14 @@
                         <div class="field">
                             <label>Début *</label>
                             <input type="datetime-local"
-                                   name="creneaux[{{ $index }}][debut_creneau]"
+                                   name="creneaux[{{ $index }}][debut_creneau]" aria-label="Début du créneau"
                                    value="{{ $creneau['debut_creneau'] ?? '' }}">
                         </div>
 
                         <div class="field">
                             <label>Fin *</label>
                             <input type="datetime-local"
-                                   name="creneaux[{{ $index }}][fin_creneau]"
+                                   name="creneaux[{{ $index }}][fin_creneau]" aria-label="Fin du créneau"
                                    value="{{ $creneau['fin_creneau'] ?? '' }}">
                         </div>
 
@@ -160,7 +160,7 @@
                             <label>Places *</label>
                             <input type="number"
                                    min="1"
-                                   name="creneaux[{{ $index }}][capacite]"
+                                   name="creneaux[{{ $index }}][capacite]" aria-label="Nombre de places"
                                    value="{{ $creneau['capacite'] ?? 10 }}">
                         </div>
 
@@ -305,15 +305,15 @@ document.addEventListener('DOMContentLoaded', function () {
         row.innerHTML = `
             <div class="field">
                 <label>Début *</label>
-                <input type="datetime-local" name="creneaux[${creneauIndex}][debut_creneau]" required>
+                <input type="datetime-local" name="creneaux[${creneauIndex}][debut_creneau]" aria-label="Début du créneau" required>
             </div>
             <div class="field">
                 <label>Fin *</label>
-                <input type="datetime-local" name="creneaux[${creneauIndex}][fin_creneau]" required>
+                <input type="datetime-local" name="creneaux[${creneauIndex}][fin_creneau]" aria-label="Fin du créneau" required>
             </div>
             <div class="field">
                 <label>Places *</label>
-                <input type="number" min="1" name="creneaux[${creneauIndex}][capacite]" value="10" required>
+                <input type="number" min="1" name="creneaux[${creneauIndex}][capacite]" aria-label="Nombre de places" value="10" required>
             </div>
             <div>
                 <button type="button" class="btn btn-outline remove-creneau-btn">Supprimer</button>

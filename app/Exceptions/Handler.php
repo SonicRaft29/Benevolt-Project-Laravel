@@ -26,5 +26,9 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+
+        // Nombre hors limites ou mal formé refusé par PostgreSQL : la ressource demandée n'existe pas.
+        $this->map(\Illuminate\Database\QueryException::class, fn (\Illuminate\Database\QueryException $e) => in_array($e->getCode(), ['22003', '22P02'], true)
+            ? new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException('Ressource introuvable.', $e) : $e);
     }
 }

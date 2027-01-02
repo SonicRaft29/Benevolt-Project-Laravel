@@ -37,6 +37,8 @@ class MissionController extends Controller
             'rayon' => ['nullable', 'integer', 'min:1', 'max:500'],
             'activite' => ['nullable', 'string', 'max:40'],
             'modalite' => ['nullable', 'string', Rule::in(['PRESENTIEL', 'DISTANCE'])],
+            'categorie' => ['nullable', 'string', 'max:40'],
+            'disponibilite' => ['nullable', 'string', 'max:20'],
         ], [
             'recherche.string' => 'La recherche doit être un texte.',
             'recherche.max' => 'La recherche ne doit pas dépasser 200 caractères.',
@@ -49,7 +51,8 @@ class MissionController extends Controller
             ->rechercher($recherche);
 
         $lieuReference = null;
-        $rayon = $request->filled('rayon') ? (int) $request->input('rayon') : null;
+        // 25 km par défaut ; un rayon vide, choisi dans la liste, demande la ville exacte.
+        $rayon = $request->has('rayon') ? ($request->filled('rayon') ? (int) $request->input('rayon') : null) : 25;
 
         // Recherche par ville / code postal et rayon (formule de Haversine)
         if ($request->filled('ville')) {

@@ -7,6 +7,7 @@ use App\Models\Benevole;
 use App\Models\Candidature;
 use App\Models\Compte;
 use App\Models\Conversation;
+use App\Models\Creneau;
 use App\Models\Engagement;
 use App\Models\Inscription;
 use App\Models\Message;
@@ -50,7 +51,8 @@ class EngagementController extends Controller
             ]);
         }
 
-        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $request) {
+        $creneau = null;
+        $erreur = DB::transaction(function () use ($donnees, $mission, $benevole, $request, &$creneau) {
             // Verrou sur l'offre : deux inscriptions simultanées ne peuvent pas dépasser la capacité.
             $offre = OffreMission::with('creneau')
                 ->where('idoffremission', $donnees['offre'])
@@ -99,6 +101,8 @@ class EngagementController extends Controller
                 'date_confirmation' => now(),
             ]);
 
+            $creneau = $offre->creneau;
+
             // L’inscription directe ouvre aussi une conversation avec l’association.
             Conversation::create([
                 'adh_idadhesionmembre' => $mission->idadhesionmembre,
@@ -115,6 +119,8 @@ class EngagementController extends Controller
         if ($erreur) {
             return $this->retour($mission, $request)->withErrors(['engagement' => $erreur]);
         }
+
+        $this->confirmerInscription($request->user(), $mission, $creneau);
 
         return $this->retour($mission, $request)->with('status', 'Votre inscription est confirmée. Merci pour votre engagement !');
     }
@@ -219,7 +225,9 @@ class EngagementController extends Controller
             DB::afterCommit(fn () => $this->notifierCandidature($mission, $benevole, $idConversation, $donnees['message']));
         }
 
-        return $this->retour($mission, $request)->with('status', 'Votre message a été transmis à l’association. Elle vous répondra bientôt.');
+        return $this->retour($mission, $request)->with('status', $mission->sensible
+            ? 'Votre candidature est enregistrée. Elle doit être examinée avant sa transmission à l’association.'
+            : 'Votre message a été transmis à l’association. Elle vous répondra bientôt.');
     }
 
     private function notifierCandidature(Mission $mission, Benevole $benevole, ?int $idConversation, string $message): void
@@ -243,6 +251,20 @@ class EngagementController extends Controller
             }
         } catch (Throwable $e) {
             Log::warning('Notification de candidature indisponible ; la candidature reste en messagerie.', ['mission' => $mission->idmission]);
+        }
+    }
+
+    /** Sujet p. 9 : le bénévole reçoit un mail de confirmation après son inscription à un créneau. */
+    private function confirmerInscription(Compte $compte, Mission $mission, Creneau $creneau): void
+    {
+        try {
+            $compte->notify(new \App\Notifications\AlerteEngagement('Votre inscription est confirmée — Benevolt',
+                'Vous êtes inscrit(e) à la mission « '.$mission->titre.' » le '.$creneau->debut_creneau->format('d/m/Y')
+                .' de '.$creneau->debut_creneau->format('H\hi').' à '.$creneau->fin_creneau->format('H\hi')
+                .'. Vous pouvez vous désinscrire jusqu’à la veille.',
+                route('benevole.engagements')));
+        } catch (Throwable $e) {
+            Log::warning('Confirmation d’inscription non envoyée ; l’inscription reste enregistrée.', ['mission' => $mission->idmission]);
         }
     }
 

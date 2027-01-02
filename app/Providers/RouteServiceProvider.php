@@ -28,6 +28,11 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Un identifiant non numérique ou trop grand pour PostgreSQL donne une page 404, jamais une erreur 500.
+        foreach (['mission', 'association', 'compte', 'benevole', 'engagement', 'conversation', 'candidature', 'id'] as $identifiant) {
+            Route::pattern($identifiant, '[0-9]{1,9}');
+        }
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')
